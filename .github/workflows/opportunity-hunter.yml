@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths-ignore:
       - 'public/opportunities.json'
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
@@ -29,10 +31,12 @@ jobs:
       - name: Validate dashboard and JavaScript syntax
         run: python3 scripts/validate_dashboard.py
       - name: Scan public GitHub issues
+        if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/opportunity_hunter.py
       - name: Commit changed report
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
