@@ -49,28 +49,19 @@ def fetch(query):
         return json.load(response).get("items", [])
 
 def cash_reward(title, body):
-    # A title may contain a bounty amount only when the amount is explicitly
-    # adjacent to the bounty label (e.g. "[$25 USDC Bounty]"). Never infer a
-    # payout from a bug description such as "$500 portfolio sizing".
-    title_lower = title.lower()
-    if "bounty" in title_lower:
-        near_bounty = re.search(
-            r"(?:\\$|€)\\s?[1-9][0-9,.]*(?:\\s?(?:usd|usdc|eur))?\\s+bounty\\b|\\bbounty\\s*[:—-]?\\s*(?:\\$|€)\\s?[1-9][0-9,.]*",
-            title, re.I,
-        )
-        if near_bounty:
-            for pattern in CASH_PATTERNS:
-                match = pattern.search(near_bounty.group(0))
-                if match:
-                    return match.group(0)
-
+    # Require an explicit reward statement in the issue body. A dollar amount
+    # in a bug description or title is not proof of compensation.
     for line in (body or "").splitlines():
         lower = line.lower()
         if not any(term in lower for term in ("bounty", "reward", "prize", "worker price")):
             continue
-        if any(term in lower for term in ("proposed", "not reserved", "not funded", "candidate", "not income")):
+        if any(term in lower for term in (
+            "proposed", "not reserved", "not funded", "candidate", "not income",
+            "slots: 1 (filled)", "status: delivered", "status: filled",
+            "calon tugasan", "not a payment", "not the payer",
+        )):
             continue
-        if "typing $" in lower or "portfolio sizing" in lower:
+        if any(term in lower for term in ("typing $", "portfolio sizing", "not eligible")):
             continue
         for pattern in CASH_PATTERNS:
             match = pattern.search(line)
@@ -112,6 +103,14 @@ for query in QUERIES:
             text = title + "\n" + body
             lower = text.lower()
             if any(term in lower for term in EXCLUDE):
+                continue
+            # Reject aggregator/index posts and crypto-only payout instructions;
+            # they are not direct, verified, actionable client engagements.
+            if any(term in lower for term in (
+                "source: jobbi", "status: calon tugasan", "payment details",
+                "wallet address", "bitcoin", "ethereum", "usdc bounty",
+                "slots: 1 (filled)", "status: delivered",
+            )):
                 continue
             reward = cash_reward(title, body)
             if not reward:
