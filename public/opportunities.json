@@ -1,23 +1,9 @@
 {
-  "generated_at": "2026-12-03T05:53:54.335611+00:00",
+  "generated_at": "2026-12-03T05:55:33.404351+00:00",
   "source": "GitHub public issue search",
   "scope": "Candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms before work.",
-  "count": 13,
+  "count": 10,
   "opportunities": [
-    {
-      "title": "Backlog: what is not finished",
-      "url": "https://github.com/rohan2pt0/ai-cloud-cyber-range/issues/127",
-      "repository": "rohan2pt0/ai-cloud-cyber-range",
-      "created_at": "2026-10-22T08:17:22Z",
-      "updated_at": "2026-12-03T05:47:36Z",
-      "comments": 0,
-      "labels": [
-        "backlog"
-      ],
-      "advertised_cash_reward": "$10",
-      "score": 9,
-      "status": "unverified_manual_review_required"
-    },
     {
       "title": "🧟 Toyol Radar — calon ganjaran untuk disahkan",
       "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/1",
@@ -38,19 +24,7 @@
       "updated_at": "2026-12-02T22:52:15Z",
       "comments": 0,
       "labels": [],
-      "advertised_cash_reward": "$500",
-      "score": 7,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "[Bug Bounty] Out-of-order rebalance responses overwrite current portfolio value and order sizing",
-      "url": "https://github.com/Ayush441-python/AUREN/issues/547",
-      "repository": "Ayush441-python/AUREN",
-      "created_at": "2026-12-02T19:12:21Z",
-      "updated_at": "2026-12-02T19:39:06Z",
-      "comments": 0,
-      "labels": [],
-      "advertised_cash_reward": "$100,000",
+      "advertised_cash_reward": "$125",
       "score": 7,
       "status": "unverified_manual_review_required"
     },
@@ -137,24 +111,6 @@
       ],
       "advertised_cash_reward": "$25",
       "score": 6,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "[Contribution] BusKill",
-      "url": "https://github.com/QubesOS/qubes-issues/issues/10567",
-      "repository": "QubesOS/qubes-issues",
-      "created_at": "2026-01-12T04:43:57Z",
-      "updated_at": "2026-12-02T19:49:53Z",
-      "comments": 20,
-      "labels": [
-        "P: major",
-        "community dev",
-        "S: needs review",
-        "bounty",
-        "C: contrib package"
-      ],
-      "advertised_cash_reward": "$2,600",
-      "score": 5,
       "status": "unverified_manual_review_required"
     },
     {
