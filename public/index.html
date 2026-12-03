@@ -90,6 +90,7 @@ let currentOfferId=null;
 let scanLoading=false;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function safeHttpsUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch(_){return "";}}
 const money=(n,c="EUR")=>new Intl.NumberFormat("de-DE",{style:"currency",currency:c,maximumFractionDigits:2}).format(Number(n)||0);
 const stageLabel=id=>(STAGES.find(s=>s.id===id)||{label:id||"—"}).label;
 const dateLabel=v=>{if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("cs-CZ",{dateStyle:"medium",timeStyle:"short"})};
@@ -220,15 +221,20 @@ function pageSales(){
  const sel=dealSelect(eligible,"Případ pro obchodního agenta");
  if(!state.deals.some(eligible))return '<div class="section-head"><div><h2>Sales Agent</h2><p>Příprava nabídek a kontrola obchodních podmínek.</p></div></div><div class="empty">Nejprve ověř příležitost a přesuň ji do stavu Kvalifikovaná.</div>';
  const d=activeDeal();if(!d||!eligible(d))return sel;
- const offer=d.offerText||buildOffer(d);
- return '<div class="section-head"><div><h2>Sales Agent</h2><p>Vytvoří návrh nabídky podle zadání. Odeslání stále provádíš ručně.</p></div></div><div class="panel"><div class="formgrid">'+sel+'<label>Cena nabídky ('+esc(d.currency)+')<input id="offerAmount" type="number" min="0" step="0.01" value="'+Number(d.amount||0)+'"></label></div><div class="formgrid" style="margin-top:12px"><label class="wide">Rozsah a zadání<textarea id="dealDescription">'+esc(d.description)+'</textarea></label><label>Požadovaný termín<input id="dealDeadline" type="date" value="'+esc(d.deadline||"")+'"></label><label>Výstupy / deliverables<input id="dealDeliverables" value="'+esc(d.deliverables||"")+'" placeholder="Zdrojový kód, testy, dokumentace…"></label></div><div class="toolbar"><button class="small" id="generateOffer">Vygenerovat návrh</button><button class="small ghost" id="copyOffer">Kopírovat nabídku</button><button class="small primary" id="saveOffer">Uložit návrh</button></div><label style="margin-top:12px">Návrh nabídky — zkontroluj fakta, cenu a termín<textarea id="offerText" style="min-height:270px">'+esc(offer)+'</textarea></label>'+
+ const offer=d.offerText||buildOffer(d,d.offerLanguage||(d.sourceUrl?"en":"de"));
+ return '<div class="section-head"><div><h2>Sales Agent</h2><p>Vytvoří návrh nabídky podle zadání. Odeslání stále provádíš ručně.</p></div></div><div class="panel"><div class="formgrid">'+sel+'<label>Cena nabídky ('+esc(d.currency)+')<input id="offerAmount" type="number" min="0" step="0.01" value="'+Number(d.amount||0)+'"></label></div><div class="formgrid" style="margin-top:12px"><label>Jazyk nabídky<select id="offerLanguage"><option value="en" '+((d.offerLanguage||(d.sourceUrl?"en":"de"))==="en"?"selected":"")+' >English</option><option value="de" '+((d.offerLanguage||(d.sourceUrl?"en":"de"))==="de"?"selected":"")+' >Deutsch</option><option value="cs" '+((d.offerLanguage||(d.sourceUrl?"en":"de"))==="cs"?"selected":"")+' >Čeština</option></select></label><label class="wide">Rozsah a zadání<textarea id="dealDescription">'+esc(d.description)+'</textarea></label><label>Požadovaný termín<input id="dealDeadline" type="date" value="'+esc(d.deadline||"")+'"></label><label>Výstupy / deliverables<input id="dealDeliverables" value="'+esc(d.deliverables||"")+'" placeholder="Zdrojový kód, testy, dokumentace…"></label></div><div class="toolbar"><button class="small" id="generateOffer">Vygenerovat návrh</button><button class="small ghost" id="copyOffer">Kopírovat nabídku</button><button class="small primary" id="saveOffer">Uložit návrh</button></div><label style="margin-top:12px">Návrh nabídky — zkontroluj fakta, cenu a termín<textarea id="offerText" style="min-height:270px">'+esc(offer)+'</textarea></label>'+
  (d.status==="qualified"||d.status==="offer_draft"?'<div class="toolbar"><button class="good" id="markOfferReady">Označit jako připravenou</button></div>':'')+
  (d.status==="offer_draft"?'<div class="panel" style="margin-top:14px"><h3>Evidence odeslání</h3><p class="tiny">Odeslání musíš provést na zdrojové platformě nebo e-mailem. Zde pouze zaznamenáme, že už skutečně odešlo.</p><label>Odkaz / ID odeslané nabídky<input id="offerSentRef" placeholder="URL, ID přihlášky nebo e-mailové vlákno"></label><div class="toolbar"><button class="primary" id="markOfferSent">Potvrdit ruční odeslání</button></div></div>':'')+
  (d.status==="offer_sent"?'<div class="panel" style="margin-top:14px"><h3>Kontrola přijetí a platebních podmínek</h3><p class="tiny">Práci nelze zahájit jen na základě odeslané nabídky. Vyžadujeme písemné přijetí a dohledatelné potvrzení podmínek platby nebo escrow.</p><div class="formgrid"><label>Písemné přijetí / smlouva — reference<input id="buyerAcceptanceRef" value="'+esc(d.buyerAcceptanceRef)+'" placeholder="ID smlouvy, URL, e-mail…"></label><label>Funding / escrow / dohodnuté platební podmínky<input id="fundingTermsRef" value="'+esc(d.fundingTermsRef)+'" placeholder="ID escrow, smlouva, milestone…"></label></div><div class="toolbar"><button class="good" id="confirmAcceptance">Potvrdit přijetí a podmínky</button></div></div>':'')+'</div>';
 }
-function buildOffer(d){
- const name=d.name||"Zadavateli";
- return "Dobrý den,\\n\\nrád bych se ucházel o zakázku: "+name+".\\n\\nNavrhovaný rozsah:\\n"+(d.description||"[DOPLNIT přesný rozsah a akceptační kritéria]")+"\\n\\nVýstupy:\\n"+(d.deliverables||"[DOPLNIT konkrétní výstupy]")+"\\n\\nCena: "+money(d.amount,d.currency)+"\\nTermín: "+(d.deadline||"[DOPLNIT termín po potvrzení rozsahu]")+"\\n\\nPostup: nejprve potvrzení rozsahu, akceptačních kritérií a platebních podmínek; poté realizace, kontrola kvality a předání.\\n\\nProsím o potvrzení, že je zakázka stále dostupná, odměna je financovaná a výše uvedené podmínky jsou přijatelné.\\n\\nS pozdravem";
+function buildOffer(d,language){
+ const name=d.name||"";
+ const scope=d.description||"[add the exact scope and acceptance criteria]";
+ const outputs=d.deliverables||"[specify concrete deliverables]";
+ const price=money(d.amount,d.currency),deadline=d.deadline||"[agree the delivery date after scope confirmation]";
+ if(language==="de")return "Guten Tag,\n\nich möchte mich für folgenden Auftrag bewerben: "+name+".\n\nVorgeschlagener Leistungsumfang:\n"+scope+"\n\nLiefergegenstände:\n"+outputs+"\n\nVergütung: "+price+"\nTermin: "+deadline+"\n\nVorgehen: Zuerst bestätigen wir Leistungsumfang, Abnahmekriterien und Zahlungsbedingungen. Anschließend erfolgt die Umsetzung, Qualitätssicherung und Übergabe.\n\nBitte bestätigen Sie, dass der Auftrag noch verfügbar ist, die Vergütung finanziell gesichert ist und die genannten Bedingungen akzeptiert werden.\n\nMit freundlichen Grüßen";
+ if(language==="cs")return "Dobrý den,\n\nrád bych se ucházel o zakázku: "+name+".\n\nNavrhovaný rozsah:\n"+scope+"\n\nVýstupy:\n"+outputs+"\n\nCena: "+price+"\nTermín: "+deadline+"\n\nPostup: nejprve potvrzení rozsahu, akceptačních kritérií a platebních podmínek; poté realizace, kontrola kvality a předání.\n\nProsím o potvrzení, že je zakázka stále dostupná, odměna je financovaná a výše uvedené podmínky jsou přijatelné.\n\nS pozdravem";
+ return "Hello,\n\nI would like to submit a proposal for: "+name+".\n\nProposed scope:\n"+scope+"\n\nDeliverables:\n"+outputs+"\n\nFee: "+price+"\nTimeline: "+deadline+"\n\nProcess: we first confirm the scope, acceptance criteria, and payment terms. I will then complete the work, run quality checks, and hand over the agreed deliverables.\n\nPlease confirm that this task is still available, the reward is funded or the payment terms are contractually clear, and the proposed scope is acceptable.\n\nKind regards";
 }
 function defaultTasks(d){
  const base=[
@@ -320,7 +326,7 @@ function saveVerification(d){
 }
 function verificationWorkspace(d){
  return '<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>Ověřovací brána</h3><p>'+esc(d.name)+'</p></div>'+stageBadge(d.status)+'</div><p class="tiny">Otevři původní zadání a potvrď každý bod na základě zdroje. Nikdy nezaškrtávej podle odhadu nebo jen podle textu scanneru.</p>'+
- (d.sourceUrl?'<p><a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Otevřít původní zadání ↗</a></p>':'')+
+ (safeHttpsUrl(d.sourceUrl)?'<p><a href="'+esc(safeHttpsUrl(d.sourceUrl))+'" target="_blank" rel="noopener noreferrer">Otevřít původní zadání ↗</a></p>':'')+
  [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<label class="checkline"><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><span><strong>'+x[1]+'</strong><span>Potvrď pouze po ověření u původního zadavatele.</span></span></label>').join("")+
  '<label style="margin-top:10px">Reference ověření / URL důkazu<input id="verifyEvidence" value="'+esc(d.verification.evidence||"")+'" placeholder="Odkaz na escrow, oficiální bounty stránku, podmínky výplaty…"></label><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit ověření</button></div></div>';
 }
@@ -329,6 +335,7 @@ function saveDealEdits(d){
  const amount=$("offerAmount");if(amount)d.amount=Math.max(0,Number(amount.value)||0);
  const dl=$("dealDeadline");if(dl)d.deadline=dl.value;
  const del=$("dealDeliverables");if(del)d.deliverables=del.value.trim();
+ const lang=$("offerLanguage");if(lang)d.offerLanguage=lang.value;
 }
 function runAction(action,d){
  if(!d)return;
@@ -348,7 +355,7 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="refreshScan"){loadScanner();return;}
  if(e.target.id==="startVerification"&&d){d.status="verifying";addEvent(d,"Zahájeno ověření","Kontrolní body se nyní ověřují u původního zadavatele.");save();render();return;}
  if(e.target.id==="saveVerification"&&d){saveVerification(d);return;}
- if(e.target.id==="generateOffer"&&d){saveDealEdits(d);d.offerText=buildOffer(d);$("offerText").value=d.offerText;save();return;}
+ if(e.target.id==="generateOffer"&&d){saveDealEdits(d);d.offerLanguage=$("offerLanguage").value;d.offerText=buildOffer(d,d.offerLanguage);$("offerText").value=d.offerText;save();return;}
  if(e.target.id==="copyOffer"){const t=$("offerText");if(t){t.select();try{await navigator.clipboard.writeText(t.value);alert("Návrh zkopírován.");}catch{alert("Označ text a zkopíruj jej ručně.");}}return;}
  if(e.target.id==="saveOffer"&&d){saveDealEdits(d);d.offerText=$("offerText").value;addEvent(d,"Návrh nabídky uložen","Text zůstává konceptem, nebyl odeslán.");save();render();return;}
  if(e.target.id==="markOfferReady"&&d){saveDealEdits(d);d.offerText=$("offerText").value;d.status="offer_draft";addEvent(d,"Nabídka připravena","Návrh je uložen; před odesláním vyžaduje kontrolu člověkem.");save();render();return;}
