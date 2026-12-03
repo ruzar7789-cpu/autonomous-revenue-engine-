@@ -1,22 +1,41 @@
 {
-  "generated_at": "2026-12-03T07:12:42.268897+00:00",
+  "generated_at": "2026-12-03T16:38:53.586247+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
-  "queries_succeeded": 7,
-  "query_failures": [],
-  "count": 1,
+  "queries_succeeded": 5,
+  "query_failures": [
+    {
+      "query": "is:issue is:open \"reward\" \"$\"",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "query": "is:issue is:open \"reward\" \"€\"",
+      "error": "HTTP Error 403: Forbidden"
+    }
+  ],
+  "count": 2,
   "opportunities": [
     {
-      "title": "[bounty] stdlib.grugbot.core tutorial on weighted action selection",
-      "url": "https://github.com/bad-antics/lateralus-lang/issues/1501",
+      "title": "[bounty] stdlib.totp tutorial",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1520",
       "repository": "bad-antics/lateralus-lang",
-      "created_at": "2026-12-03T05:46:35Z",
-      "updated_at": "2026-12-03T06:12:47Z",
-      "comments": 1,
-      "labels": [
-        "enhancement"
-      ],
+      "created_at": "2026-12-03T16:38:28Z",
+      "updated_at": "2026-12-03T16:38:28Z",
+      "comments": 0,
+      "labels": [],
       "advertised_cash_reward": "$25",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "💰 Toyol Paid Tasks — kerja ejen, bukan iklan jawatan kosong",
+      "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/4",
+      "repository": "ilhamraduanbis-source/toyol-digital",
+      "created_at": "2026-11-10T02:36:32Z",
+      "updated_at": "2026-12-03T13:25:57Z",
+      "comments": 1,
+      "labels": [],
+      "advertised_cash_reward": "$200",
       "score": 6,
       "status": "unverified_manual_review_required"
     }
