@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 
 import agent, { sanitizePayload, isSameOriginRequest } from "../api/agent.mjs";
 import health from "../api/health.mjs";
+import authStart from "../api/auth-start.mjs";
+import authStatus from "../api/auth-status.mjs";
+import authCallback from "../api/auth-callback.mjs";
+import authLogout from "../api/auth-logout.mjs";
 
 test("payload accepts a supported agent and language", () => {
   const result = sanitizePayload({
@@ -103,6 +107,78 @@ test("health endpoint exposes status only, never credential values", async () =>
     assert.equal(body.aiEnabled, false);
     assert.equal(serialized.includes("VERCEL_OIDC_TOKEN"), false);
     assert.equal(serialized.includes("AI_GATEWAY_API_KEY"), false);
+  } finally {
+    if (previousEnabled === undefined) delete process.env.AI_AGENT_ENABLED;
+    else process.env.AI_AGENT_ENABLED = previousEnabled;
+    if (previousKey === undefined) delete process.env.AI_GATEWAY_API_KEY;
+    else process.env.AI_GATEWAY_API_KEY = previousKey;
+  }
+});
+
+
+test("GitHub OAuth start fails closed when credentials are absent", async () => {
+  const previous = process.env.GITHUB_OAUTH_CLIENT_ID;
+  delete process.env.GITHUB_OAUTH_CLIENT_ID;
+  try {
+    const response = await authStart.fetch(new Request("https://example.vercel.app/api/auth-start"));
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(body.code, "GITHUB_OAUTH_NOT_CONFIGURED");
+  } finally {
+    if (previous === undefined) delete process.env.GITHUB_OAUTH_CLIENT_ID;
+    else process.env.GITHUB_OAUTH_CLIENT_ID = previous;
+  }
+});
+
+test("auth status returns unauthenticated when no HttpOnly session cookie exists", async () => {
+  const response = await authStatus.fetch(new Request("https://example.vercel.app/api/auth-status"));
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.authenticated, false);
+  assert.equal(body.authorized, false);
+});
+
+test("OAuth callback rejects a missing or mismatched state before exchanging a token", async () => {
+  const response = await authCallback.fetch(new Request("https://example.vercel.app/api/auth-callback?code=not-a-real-code&state=wrong"));
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get("location"), /auth=invalid-state/);
+});
+
+test("logout clears the HttpOnly session cookie only for same-origin requests", async () => {
+  const response = await authLogout.fetch(new Request("https://example.vercel.app/api/auth-logout", {
+    method: "POST",
+    headers: {
+      origin: "https://example.vercel.app",
+      "sec-fetch-site": "same-origin"
+    }
+  }));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("set-cookie"), /__Host-are_session=; Path=\/; Max-Age=0; HttpOnly; Secure; SameSite=Lax/);
+});
+
+test("AI endpoint requires an authenticated GitHub owner session", async () => {
+  const previousEnabled = process.env.AI_AGENT_ENABLED;
+  const previousKey = process.env.AI_GATEWAY_API_KEY;
+  process.env.AI_AGENT_ENABLED = "true";
+  process.env.AI_GATEWAY_API_KEY = "test-only-not-a-real-key";
+  try {
+    const response = await agent.fetch(new Request("https://example.vercel.app/api/agent", {
+      method: "POST",
+      headers: {
+        origin: "https://example.vercel.app",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        agent: "orchestrator",
+        language: "cs",
+        task: "Vyhodnoť další krok pro tento případ.",
+        context: {}
+      })
+    }));
+    const body = await response.json();
+    assert.equal(response.status, 401);
+    assert.equal(body.code, "AUTH_REQUIRED");
   } finally {
     if (previousEnabled === undefined) delete process.env.AI_AGENT_ENABLED;
     else process.env.AI_AGENT_ENABLED = previousEnabled;
