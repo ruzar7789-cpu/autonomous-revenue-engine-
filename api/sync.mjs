@@ -1,5 +1,3 @@
-import { get, list, put, del } from "@vercel/blob";
-
 const MAX_ENVELOPE_BYTES = 5 * 1024 * 1024;
 const MAX_SNAPSHOTS = 10;
 
@@ -46,7 +44,7 @@ async function githubOwner(request) {
   }
 }
 
-function sameOrigin(request) {
+export function isSameOriginRequest(request) {
   const site = request.headers.get("sec-fetch-site");
   const origin = request.headers.get("origin");
   // GET only reads encrypted snapshots; browsers commonly omit Origin on same-origin GET.
@@ -54,11 +52,13 @@ function sameOrigin(request) {
   if (!origin) return false;
   try {
     if (new URL(origin).origin !== new URL(request.url).origin) return false;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
   return !site || site === "same-origin";
 }
 
-function validEnvelope(value) {
+export function isValidEncryptedEnvelope(value) {
   return value && typeof value === "object" &&
     value.format === "are-encrypted-transfer" &&
     value.version === 1 &&
@@ -72,65 +72,134 @@ function validEnvelope(value) {
     value.ciphertext.length <= Math.ceil(MAX_ENVELOPE_BYTES * 4 / 3);
 }
 
-export default {
-  async fetch(request) {
-    if (!["GET", "POST"].includes(request.method)) {
-      return json({ error: "Method not allowed." }, 405);
+async function readBodyLimited(request) {
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    size += part.value.byteLength;
+    if (size > MAX_ENVELOPE_BYTES) {
+      try { await reader.cancel(); } catch { /* The request is already being rejected. */ }
+      return { tooLarge: true };
     }
-    if (!sameOrigin(request)) return json({ error: "Same-origin requests only." }, 403);
-    const owner = await githubOwner(request);
-    if (!owner) return json({ error: "Authorized GitHub sign-in required." }, 401);
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
-      return json({ error: "Private sync storage is not configured." }, 503);
-    }
+    chunks.push(part.value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+}
 
-    const prefix = "are-private-sync/" + owner + "/snapshots/";
-    try {
-      if (request.method === "POST") {
-        const length = Number(request.headers.get("content-length") || 0);
-        if (length > MAX_ENVELOPE_BYTES) return json({ error: "Encrypted snapshot is too large." }, 413);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > MAX_ENVELOPE_BYTES) {
-          return json({ error: "Encrypted snapshot is too large." }, 413);
-        }
-        let envelope;
-        try { envelope = JSON.parse(raw); } catch { return json({ error: "Invalid JSON envelope." }, 400); }
-        if (!validEnvelope(envelope)) return json({ error: "Unsupported encrypted envelope." }, 400);
+/**
+ * Dependency injection keeps security and storage behavior testable without
+ * requiring a live GitHub session or a real Blob store in CI.
+ */
+export function createSyncHandler(options = {}) {
+  const authenticate = options.authenticate || githubOwner;
+  const injectedStorage = options.storage || null;
 
-        const pathname = prefix + Date.now() + "-" + crypto.randomUUID() + ".json";
-        const saved = await put(pathname, JSON.stringify(envelope), {
-          access: "private",
-          addRandomSuffix: false,
-          contentType: "application/json"
-        });
-        const current = await list({ prefix, limit: 50, access: "private" });
-        const ordered = (current.blobs || []).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
-        const expired = ordered.slice(MAX_SNAPSHOTS);
-        if (expired.length) await del(expired.map(item => item.pathname), { access: "private" });
-        return json({ ok: true, snapshotId: saved.pathname, savedAt: new Date().toISOString() }, 201);
+  return {
+    async fetch(request) {
+      if (!["GET", "POST"].includes(request.method)) {
+        return json({ error: "Method not allowed." }, 405);
+      }
+      if (!isSameOriginRequest(request)) return json({ error: "Same-origin requests only." }, 403);
+
+      let owner = null;
+      try { owner = await authenticate(request); } catch { owner = null; }
+      if (!owner || typeof owner !== "string") {
+        return json({ error: "Authorized GitHub sign-in required." }, 401);
+      }
+      if (!process.env.BLOB_READ_WRITE_TOKEN) {
+        return json({ error: "Private sync storage is not configured." }, 503);
       }
 
-      const result = await list({ prefix, limit: 50, access: "private" });
-      const snapshots = (result.blobs || [])
-        .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
-        .slice(0, MAX_SNAPSHOTS);
-      const output = [];
-      for (const item of snapshots) {
-        const file = await get(item.pathname, { access: "private" });
-        if (!file || file.statusCode !== 200) continue;
-        const raw = await new Response(file.stream).text();
-        if (raw.length <= MAX_ENVELOPE_BYTES) {
+      let storage = injectedStorage;
+      if (!storage) {
+        try {
+          storage = await import("@vercel/blob");
+        } catch {
+          return json({ error: "Private synchronization storage is unavailable." }, 503);
+        }
+      }
+
+      const safeOwner = owner.toLowerCase();
+      if (!/^[a-z0-9-]{1,39}$/.test(safeOwner)) {
+        return json({ error: "Authorized owner identity is invalid." }, 401);
+      }
+      const prefix = "are-private-sync/" + safeOwner + "/snapshots/";
+      try {
+        if (request.method === "POST") {
+          const contentLength = Number(request.headers.get("content-length") || 0);
+          if (Number.isFinite(contentLength) && contentLength > MAX_ENVELOPE_BYTES) {
+            return json({ error: "Encrypted snapshot is too large." }, 413);
+          }
+          const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+          if (contentType !== "application/json") {
+            return json({ error: "Content-Type must be application/json." }, 415);
+          }
+          let body;
+          try { body = await readBodyLimited(request); } catch {
+            return json({ error: "Request body must be valid UTF-8." }, 400);
+          }
+          if (body.tooLarge) return json({ error: "Encrypted snapshot is too large." }, 413);
+
+          let envelope;
+          try { envelope = JSON.parse(body.text); } catch {
+            return json({ error: "Invalid JSON envelope." }, 400);
+          }
+          if (!isValidEncryptedEnvelope(envelope)) {
+            return json({ error: "Unsupported encrypted envelope." }, 400);
+          }
+
+          const pathname = prefix + Date.now() + "-" + crypto.randomUUID() + ".json";
+          const saved = await storage.put(pathname, JSON.stringify(envelope), {
+            access: "private",
+            addRandomSuffix: false,
+            contentType: "application/json"
+          });
+          const current = await storage.list({ prefix, limit: 50, access: "private" });
+          const ordered = (current.blobs || []).sort((a, b) =>
+            new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+          );
+          const expired = ordered.slice(MAX_SNAPSHOTS);
+          if (expired.length) {
+            await storage.del(expired.map(item => item.pathname), { access: "private" });
+          }
+          return json({ ok: true, snapshotId: saved.pathname, savedAt: new Date().toISOString() }, 201);
+        }
+
+        const result = await storage.list({ prefix, limit: 50, access: "private" });
+        const snapshots = (result.blobs || [])
+          .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
+          .slice(0, MAX_SNAPSHOTS);
+        const output = [];
+        for (const item of snapshots) {
+          const file = await storage.get(item.pathname, { access: "private" });
+          if (!file || file.statusCode !== 200 || !file.stream) continue;
+          const raw = await new Response(file.stream).text();
+          if (new TextEncoder().encode(raw).byteLength > MAX_ENVELOPE_BYTES) continue;
           try {
             const envelope = JSON.parse(raw);
-            if (validEnvelope(envelope)) {
+            if (isValidEncryptedEnvelope(envelope)) {
               output.push({ snapshotId: item.pathname, uploadedAt: item.uploadedAt, envelope });
             }
-          } catch { /* Ignore malformed stored snapshots; never expose raw content. */ }
+          } catch {
+            // Ignore malformed stored snapshots; never expose raw content.
+          }
         }
+        return json({ ok: true, snapshots: output });
+      } catch {
+        return json({ error: "Private synchronization storage is temporarily unavailable." }, 502);
       }
-      return json({ ok: true, snapshots: output });
-    } catch {
-      return json({ error: "Private synchronization storage is temporarily unavailable." }, 502);
     }
-  }
-};
+  };
+}
+
+export default createSyncHandler();
