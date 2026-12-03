@@ -124,3 +124,11 @@ python3 scripts/validate_dashboard.py
 ```
 
 A green CI run verifies syntax and local tests. It does not prove that OAuth credentials, project access, Gateway billing, or a live model request are configured. Those require a deployment-level check.
+
+### Read-only AI tool use
+
+The AI function can make up to two read-only lookups of a public GitHub issue using a fixed `api.github.com` endpoint. It can inspect current state, open/closed status, pull-request status, assignees, labels, comments count, and issue description. It cannot post comments, assign or claim issues, create branches, edit repositories, or make payments. The fetched issue content is treated as untrusted data.
+
+### Budget caveat
+
+Vercel AI Gateway budgets are a spend-control mechanism, but the limit is a soft cap: a request that starts before the budget check blocks further requests can finish and push spend slightly above the configured amount. Choose a low, acceptable limit and monitor usage. AI must remain disabled until a budget is explicitly approved.
