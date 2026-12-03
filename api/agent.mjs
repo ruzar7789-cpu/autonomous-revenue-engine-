@@ -258,7 +258,7 @@ export default {
       return json({ error: error.message || "Invalid request." }, 400);
     }
 
-    const gatewayToken = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+    const gatewayToken = process.env.AI_GATEWAY_API_KEY || request.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
     if (!gatewayToken) {
       return json({
         error: "No server-side AI Gateway credential is available. Configure Vercel OIDC or AI_GATEWAY_API_KEY in Vercel Environment Variables.",
