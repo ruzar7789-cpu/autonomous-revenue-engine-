@@ -1,25 +1,11 @@
 {
-  "generated_at": "2026-12-03T06:50:03.721889+00:00",
+  "generated_at": "2026-12-03T06:53:34.736567+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
   "query_failures": [],
-  "count": 2,
+  "count": 1,
   "opportunities": [
-    {
-      "title": "[bounty] Power-of-two multiplication rewrite emits invalid shifts for float operands",
-      "url": "https://github.com/bad-antics/lateralus-lang/issues/1482",
-      "repository": "bad-antics/lateralus-lang",
-      "created_at": "2026-12-02T17:03:27Z",
-      "updated_at": "2026-12-03T05:25:09Z",
-      "comments": 2,
-      "labels": [
-        "bug"
-      ],
-      "advertised_cash_reward": "$10",
-      "score": 7,
-      "status": "unverified_manual_review_required"
-    },
     {
       "title": "[bounty] stdlib.grugbot.core tutorial on weighted action selection",
       "url": "https://github.com/bad-antics/lateralus-lang/issues/1501",
