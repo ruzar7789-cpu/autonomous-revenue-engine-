@@ -20,8 +20,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Validate scanner syntax
-        run: python3 -m py_compile scripts/opportunity_hunter.py
+      - name: Validate Python syntax
+        run: python3 -m py_compile scripts/opportunity_hunter.py scripts/validate_dashboard.py
+      - name: Run scanner unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Validate dashboard and JavaScript syntax
+        run: python3 scripts/validate_dashboard.py
       - name: Scan public GitHub issues
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
