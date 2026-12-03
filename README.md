@@ -57,3 +57,70 @@ The scanner uses the public GitHub search API. An optional \`GITHUB_TOKEN\` incr
 ## Deployment
 
 The static Vercel output is served from \`public/\`. Keep \`index.html\` and \`public/index.html\` byte-for-byte identical; CI validates this before scanning.
+
+## Secure server-side AI workspace
+
+The dashboard includes a server-side AI Gateway integration and owner-only GitHub OAuth sign-in.
+
+### AI functions
+
+- `api/agent.mjs` routes dashboard requests to Vercel AI Gateway using a server-side credential. It supports fixed agent profiles (orchestrator, qualification, sales, engineer, QA, research) and returns drafts and analysis only.
+- `api/auth-start.mjs` and `api/auth-callback.mjs` implement GitHub OAuth authorization-code login with CSRF state validation.
+- `api/auth-status.mjs` verifies the session against GitHub and permits only `GITHUB_ALLOWED_USER` (default: `ruzar7789-cpu`).
+- `api/auth-logout.mjs` clears the session.
+- `api/health.mjs` reports configuration booleans and model name only; it never returns secret values.
+
+The GitHub access token is held in an `HttpOnly; Secure; SameSite=Lax` cookie and checked server-side. It is not written to local storage, browser JavaScript, or the Git repository. The OAuth flow requests only the `read:user` scope.
+
+### Required Vercel Environment Variables
+
+Configure these through the Vercel project settings as **Encrypted** environment variables. Do not commit values or paste credentials into chat.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GITHUB_OAUTH_CLIENT_ID` | Yes | GitHub OAuth App client ID |
+| `GITHUB_OAUTH_CLIENT_SECRET` | Yes | GitHub OAuth App client secret |
+| `GITHUB_ALLOWED_USER` | Optional | Allowed GitHub username; defaults to `ruzar7789-cpu` |
+| `AI_AGENT_ENABLED` | Yes, after safeguards | Must remain `false` until budget and authentication are configured |
+| `AI_GATEWAY_MODEL` | Optional | Defaults to `alibaba/qwen3-coder-next` |
+| `AI_GATEWAY_API_KEY` | Optional | Encrypted server-side Gateway key; Vercel OIDC is preferred when available |
+
+The AI route uses `AI_GATEWAY_API_KEY` when present, otherwise the Vercel deployment OIDC token from request header `x-vercel-oidc-token` (with the runtime environment token as a fallback). The credential is never sent to the browser.
+
+### GitHub OAuth App setup
+
+Create an OAuth App in GitHub settings:
+- Homepage URL: `https://autonomous-revenue-engine-beta.vercel.app`
+- Authorization callback URL: `https://autonomous-revenue-engine-beta.vercel.app/api/auth-callback`
+- Requested scope: `read:user`
+
+Add the resulting client ID and client secret to Vercel Environment Variables for Production (and Preview only if you intend to use Preview deployments). Keep the OAuth App owner allowlist set to `ruzar7789-cpu`.
+
+### Activation and spend guard
+
+- Keep `AI_AGENT_ENABLED=false` until the project-level AI Gateway spend budget is configured and checked.
+- The API enforces same-origin browser requests, GitHub owner authentication, request-size limits, a per-instance rate limit, output token limits, and a request timeout.
+- The in-memory rate limit is per serverless instance, not a global WAF limit. Use a Vercel Firewall rate-limit rule if a global edge-level limit is required.
+- Set an AI Gateway **project budget** before activation. A budget can permit paid model calls up to its configured limit. Do not enable the AI flag without understanding and approving that maximum spend.
+- The AI feature does not send offers, accept contracts, execute arbitrary code, submit deliverables, access financial accounts, or mark revenue paid.
+
+### Activation checklist
+
+1. Confirm the Vercel project and Production environment are the intended Revenue Engine project, not `ice-card`.
+2. Add the GitHub OAuth client ID and secret as encrypted Vercel Production variables.
+3. Confirm the Vercel deployment OIDC token reaches the function, or add an AI Gateway API key as an encrypted Production variable.
+4. Configure and verify an AI Gateway project budget with an explicitly approved limit.
+5. Set `AI_AGENT_ENABLED=true` only after all of the above.
+6. Redeploy and verify `/api/health`, GitHub sign-in, `/api/auth-status`, and one live AI request.
+7. Keep `AI_AGENT_ENABLED=false` whenever access or spend controls are uncertain.
+
+### Verification
+
+Run the AI route tests:
+
+```bash
+node --test tests/test_agent_api.mjs
+python3 scripts/validate_dashboard.py
+```
+
+A green CI run verifies syntax and local tests. It does not prove that OAuth credentials, project access, Gateway billing, or a live model request are configured. Those require a deployment-level check.
