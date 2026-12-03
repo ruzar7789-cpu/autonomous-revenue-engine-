@@ -18,7 +18,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
 .candidate{box-shadow:none}.candidate h3{font-size:14px;line-height:1.35;margin:5px 0}.candidate .candidate-foot{display:flex;justify-content:space-between;gap:9px;align-items:center;flex-wrap:wrap;margin-top:10px}.task{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid #2b435e;border-radius:10px;background:#0d192a}.task input{width:17px;height:17px;margin:2px 0 0;accent-color:#52c9a0}.task.done{opacity:.65}.task.done .task-name{text-decoration:line-through}.task-name{font-size:12px;font-weight:700}.task-desc{font-size:11px;color:var(--muted)}
 .table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:10px 8px;border-bottom:1px solid #263950;font-size:12px;vertical-align:top}.table th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}.table td select{min-width:145px;margin:0;padding:7px;font-size:11px}
 .module{border:1px solid var(--line);border-radius:13px;background:#101d30;padding:14px}.module .topline{display:flex;justify-content:space-between;gap:8px;align-items:center}.module h3{font-size:14px;margin:0}.module p{font-size:11px;color:var(--muted);margin:7px 0}.module .module-status{font-size:10px;color:var(--green)}
-.hidden{display:none!important}.file-label{display:inline-block}.file-label input{display:none}.footer{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;color:var(--muted);font-size:11px}.footer strong{color:var(--text)}
+.ai-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto;background:#081525;border:1px solid #2b435e;border-radius:10px;padding:14px;color:#e4edf9;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}.module-status{white-space:nowrap}.hidden{display:none!important}.file-label{display:inline-block}.file-label input{display:none}.footer{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;color:var(--muted);font-size:11px}.footer strong{color:var(--text)}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.shell{padding:16px 12px 40px}.grid,.grid.two,.grid.three{grid-template-columns:1fr 1fr}.metric{padding:12px}.metric .value{font-size:23px}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.hero{padding-top:18px}.panel{padding:13px}.header-actions button{padding:8px;font-size:11px}.tabs button{padding:9px 10px}.tablewrap{overflow-x:auto}.table{min-width:570px}}
 </style>
@@ -39,6 +39,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
  <button data-page="pipeline">Obchod</button>
  <button data-page="delivery">Realizace</button>
  <button data-page="qa">QA kontrola</button>
+ <button data-page="ai">AI Agent</button>
  <button data-page="finance">Finance</button>
  <button data-page="activity">Historie</button>
 </nav>
@@ -88,6 +89,7 @@ const QA_ITEMS=[
 let state={version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}};
 let currentOfferId=null;
 let scanLoading=false;
+let aiUi={health:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:""};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function safeHttpsUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch(_){return "";}}
@@ -280,13 +282,40 @@ function pageFinance(){
  (d.status==="delivered"?'<div class="notice" style="margin:12px 0">Neoznačuj platbu jako přijatou na základě faktury, slibu nebo screenshotu od zadavatele. Potvrď ji až po ověření ve vlastním účtu nebo na platební platformě.</div><div class="formgrid"><label>Skutečně přijatá částka ('+esc(d.currency)+')<input id="paidAmount" type="number" min="0.01" step="0.01" value="'+Number(d.amount||0)+'"></label><label>Reference platby / bankovní transakce<input id="paymentRef" placeholder="Transakce ID, účetní reference…"></label><label class="wide">Datum přijetí<input id="paidDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label></div><label class="checkline"><input id="paymentConfirmed" type="checkbox"><span><strong>Potvrzuji, že peníze jsou skutečně připsané a dostupné.</strong><span>Bez tohoto potvrzení a reference se příjem nezaúčtuje.</span></span></label><div class="toolbar"><button class="good" id="markPaid">Potvrdit skutečně přijatou platbu</button></div>':'<div class="success-note" style="margin-top:14px">Platba byla v této lokální evidenci potvrzena částkou '+money(d.paidAmount,d.currency)+' dne '+esc(d.paidAt?new Date(d.paidAt).toLocaleDateString("cs-CZ"):"—")+'. Ulož si zálohu včetně reference.</div>')+
  '</div>';
 }
+function pageAI(){
+ const health=aiUi.health;
+ const enabled=!!(health&&health.aiEnabled);
+ const selected=getDeal(aiUi.dealId||state.activeDealId||"");
+ const status=health
+  ? (enabled?"AI server a přístup k modelu jsou připravené.":"AI server je nasazený, ale volání modelu je bezpečně vypnuté nebo chybí serverová autentizace.")
+  : "Ověřuji stav serverového AI endpointu…";
+ const dealOptions='<option value="">Bez konkrétní zakázky</option>'+state.deals.map(d=>'<option value="'+esc(d.id)+'" '+(selected&&selected.id===d.id?"selected":"")+'>'+esc(d.name)+' · '+esc(stageLabel(d.status))+'</option>').join("");
+ const output=aiUi.output?'<div class="panel" style="margin-top:14px"><div class="section-head"><h3>Výsledek AI agenta</h3><span class="badge">'+esc(aiUi.model||"AI Gateway")+'</span></div><pre class="ai-output">'+esc(aiUi.output)+'</pre><div class="row between"><span class="tiny">Tokeny: '+Number(aiUi.usage?.totalTokens||0)+' · AI výstup je návrh, nikoli provedená akce.</span><div class="row"><button class="small ghost" id="copyAI">Kopírovat</button>'+(selected?'<button class="small primary" id="saveAIToDeal">Uložit do případu</button>':'')+'</div></div></div>':'';
+ return '<div class="section-head"><div><h2>AI Agent Workspace</h2><p>Serverová AI vrstva přes Vercel AI Gateway. Klíče zůstávají na serveru; v prohlížeči se žádné tajemství neukládá.</p></div><button class="ghost small" id="refreshAIHealth">Obnovit stav</button></div>'+
+ '<div class="'+(enabled?"success-note":"notice")+'">'+esc(status)+'<div class="tiny" style="margin-top:5px">'+(health?"Model: "+esc(health.configured?.model||"nevybrán"):"")+'</div></div>'+
+ '<div class="grid two" style="margin-top:14px"><div class="panel"><div class="kicker">AI Orchestrator</div><h3 style="margin:5px 0 8px">Zadání pro specializovaného agenta</h3><p class="tiny">Agenti připravují návrhy, plány, analýzy a testovací scénáře. Nemají oprávnění odesílat nabídky, přijímat smlouvy, provádět platby ani tvrdit, že práci provedli.</p>'+
+ '<div class="formgrid"><label>Agent<select id="aiAgent"><option value="orchestrator" '+(aiUi.agent==="orchestrator"?"selected":"")+'>Operations Orchestrator</option><option value="qualification" '+(aiUi.agent==="qualification"?"selected":"")+'>Qualification Agent</option><option value="sales" '+(aiUi.agent==="sales"?"selected":"")+'>Sales Agent</option><option value="engineer" '+(aiUi.agent==="engineer"?"selected":"")+'>Production / Engineer</option><option value="qa" '+(aiUi.agent==="qa"?"selected":"")+'>QA Agent</option><option value="researcher" '+(aiUi.agent==="researcher"?"selected":"")+'>Research Agent</option></select></label>'+
+ '<label>Jazyk<select id="aiLanguage"><option value="cs" '+(aiUi.language==="cs"?"selected":"")+'>Čeština</option><option value="de" '+(aiUi.language==="de"?"selected":"")+'>Deutsch</option><option value="en" '+(aiUi.language==="en"?"selected":"")+'>English</option></select></label>'+
+ '<label class="wide">Navázat na zakázku<select id="aiDeal">'+dealOptions+'</select></label>'+
+ '<label class="wide">Úkol / pokyn<textarea id="aiTask" maxlength="5000" placeholder="Např. analyzuj toto zadání, připrav nabídku v němčině, sestav technický plán nebo vytvoř QA testovací scénáře.">'+esc(aiUi.task)+'</textarea><span class="field-help">Maximálně 5 000 znaků. Text zadání a popisů považuje server za nedůvěryhodná data.</span></label></div>'+
+ '<div class="toolbar"><button class="primary" id="runAI" '+(!enabled||aiUi.busy?"disabled":"")+'>'+(aiUi.busy?"AI pracuje…":"Spustit AI agenta")+'</button><span class="tiny">Limit výstupu: 850 tokenů · 3 požadavky/minutu na instanci.</span></div>'+
+ (aiUi.error?'<div class="notice" style="margin-top:12px">'+esc(aiUi.error)+'</div>':'')+
+ '<p class="tiny" style="margin-top:12px">Pro spuštění musí být v projektu povoleno AI_AGENT_ENABLED a dostupné serverové ověření Vercel OIDC nebo AI_GATEWAY_API_KEY. Žádné API klíče se nevkládají do formuláře.</p></div>'+
+ '<div class="panel"><div class="kicker">Bezpečnostní a nákladové brány</div><h3 style="margin:5px 0 10px">Aktuální ochrany</h3>'+
+ '<div class="checkline"><span><strong>Serverový model</strong><span>Vercel AI Gateway — model '+esc(health?.configured?.model||"alibaba/qwen3-coder-next")+'</span></span></div>'+
+ '<div class="checkline"><span><strong>Klíč mimo prohlížeč</strong><span>OIDC token nebo šifrovaná Vercel proměnná; nikdy ne frontend.</span></span></div>'+
+ '<div class="checkline"><span><strong>Výchozí stav vypnuto</strong><span>AI_AGENT_ENABLED musí být výslovně true.</span></span></div>'+
+ '<div class="checkline"><span><strong>Omezení požadavku</strong><span>12 KB tělo, 5 000 znaků úkolu, 850 výstupních tokenů.</span></span></div>'+
+ '<div class="checkline"><span><strong>Omezení přístupu</strong><span>Stejný origin, Fetch Metadata a lokální limit 3 požadavky/minutu na instanci.</span></span></div>'+
+ '<div class="notice" style="margin-top:12px">Poznámka: lokální limit serverless instance není globální WAF limit. Před zapnutím veřejné AI služby je nutné nastavit projektový AI Gateway spend budget a ověřené řízení přístupu.</div></div></div>'+output;
+}
 function pageActivity(){
  return '<div class="section-head"><div><h2>Auditní historie</h2><p>Lokální záznamy důležitých akcí. Nejde o serverový audit ani synchronizovanou evidenci.</p></div></div>'+(state.events.length?'<div class="panel"><div class="timeline">'+state.events.map(eventHTML).join("")+'</div></div>':'<div class="empty">Zatím nebyly zaznamenány žádné události.</div>');
 }
 function render(){
  metrics();
  document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===state.activePage));
- const pageMap={overview:pageOverview,opportunities:pageOpportunities,pipeline:pagePipeline,delivery:pageDelivery,qa:pageQA,finance:pageFinance,activity:pageActivity};
+ const pageMap={overview:pageOverview,opportunities:pageOpportunities,pipeline:pagePipeline,delivery:pageDelivery,qa:pageQA,ai:pageAI,finance:pageFinance,activity:pageActivity};
  $("page").innerHTML=(pageMap[state.activePage]||pageOverview)();
  save();
 }
@@ -299,6 +328,14 @@ function importCandidate(url){
  const currency=String(c.advertised_cash_reward||"").includes("€")?"EUR":String(c.advertised_cash_reward||"").includes("£")?"GBP":"USD";
  const d=defaultDeal({name:c.title,source:"GitHub Opportunity Hunter",sourceUrl:url,amount:n,currency,description:"Kandidát ze scanneru. Před kvalifikací ověřit skutečnou odměnu, financování, dostupnost, způsobilost, akceptační kritéria a způsob výplaty."});
  d.status="new";state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Import kandidáta","Případ vytvořen pouze jako neověřená příležitost.");save();goto("pipeline");
+}
+async function loadAIStatus(){
+ try{
+  const response=await fetch("/api/health?ts="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw new Error("AI health endpoint HTTP "+response.status);
+  aiUi.health=await response.json();aiUi.error="";
+ }catch(error){aiUi.health={aiEnabled:false,configured:{model:"alibaba/qwen3-coder-next"}};aiUi.error="Serverový AI endpoint zatím není dostupný: "+String(error.message||error);}
+ if(state.activePage==="ai")render();
 }
 async function loadScanner(){
  if(scanLoading)return;scanLoading=true;render();
@@ -352,6 +389,24 @@ $("page").addEventListener("click",async e=>{
  const open=e.target.closest("[data-open-deal]");if(open){const d=getDeal(open.dataset.openDeal);if(d)runAction("open-deal",d);return;}
  const imp=e.target.closest("[data-import-candidate]");if(imp){importCandidate(imp.dataset.importCandidate);return;}
  const id=state.activeDealId;const d=activeDeal();
+ if(e.target.id==="refreshAIHealth"){loadAIStatus();return;}
+ if(e.target.id==="runAI"){
+  if(!aiUi.health||!aiUi.health.aiEnabled){aiUi.error="AI služba zatím není aktivována.";render();return;}
+  const task=$("aiTask").value.trim(),agent=$("aiAgent").value,language=$("aiLanguage").value,deal=getDeal($("aiDeal").value);
+  if(task.length<8){aiUi.error="Napiš konkrétní úkol alespoň na 8 znaků.";render();return;}
+  aiUi.agent=agent;aiUi.language=language;aiUi.task=task;aiUi.dealId=deal?deal.id:"";aiUi.busy=true;aiUi.error="";aiUi.output="";render();
+  try{
+   const response=await fetch("/api/agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent,language,task,context:deal?{name:deal.name,source:deal.source,sourceUrl:deal.sourceUrl,description:deal.description,deliverables:deal.deliverables,deadline:deal.deadline,currency:deal.currency,amount:deal.amount,status:stageLabel(deal.status),acceptance:deal.verification?.evidence||"",notes:deal.notes||""}:{})});
+   const result=await response.json().catch(()=>({error:"Server returned an invalid response."}));
+   if(!response.ok)throw new Error(result.error||("AI request failed ("+response.status+")."));
+   aiUi.output=result.output||"";aiUi.model=result.model||"";aiUi.usage=result.usage||null;aiUi.error="";
+   if(deal)addEvent(deal,"AI návrh vytvořen",agent+" · "+Number(result.usage?.totalTokens||0)+" tokenů; nic nebylo automaticky odesláno.");
+  }catch(error){aiUi.error=String(error.message||"AI request failed.");}
+  finally{aiUi.busy=false;save();render();}
+  return;
+ }
+ if(e.target.id==="copyAI"){try{await navigator.clipboard.writeText(aiUi.output);alert("AI výstup zkopírován.");}catch{alert("Zkopíruj výstup ručně.");}return;}
+ if(e.target.id==="saveAIToDeal"){const target=getDeal(aiUi.dealId||state.activeDealId);if(!target||!aiUi.output)return;target.aiNotes=(target.aiNotes?target.aiNotes+"\n\n--- AI "+new Date().toLocaleString("cs-CZ")+" ---\n":"")+aiUi.output;addEvent(target,"AI výstup uložen do případu",aiUi.agent+" · pouze návrh");save();alert("Výstup uložen do lokálního případu.");return;}
  if(e.target.id==="refreshScan"){loadScanner();return;}
  if(e.target.id==="startVerification"&&d){d.status="verifying";addEvent(d,"Zahájeno ověření","Kontrolní body se nyní ověřují u původního zadavatele.");save();render();return;}
  if(e.target.id==="saveVerification"&&d){saveVerification(d);return;}
@@ -371,6 +426,9 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="markPaid"&&d){const amount=Number($("paidAmount").value),ref=$("paymentRef").value.trim(),confirmed=$("paymentConfirmed").checked,dt=$("paidDate").value;if(!confirmed||!(amount>0)||!ref||!dt){alert("Vyžaduji potvrzení skutečného přijetí, částku, datum a referenci.");return;}if(!confirm("Opravdu jsou tyto peníze již připsané a dostupné na účtu nebo platební platformě?"))return;d.paidAmount=amount;d.paymentRef=ref;d.paidAt=dt;d.status="paid";addEvent(d,"Platba ověřena",money(amount,d.currency)+" · "+ref);save();render();return;}
 });
 $("page").addEventListener("change",e=>{
+ if(e.target.id==="aiDeal"){aiUi.dealId=e.target.value;return;}
+ if(e.target.id==="aiAgent"){aiUi.agent=e.target.value;return;}
+ if(e.target.id==="aiLanguage"){aiUi.language=e.target.value;return;}
  if(e.target.id==="dealSelector"){state.activeDealId=e.target.value;render();return;}
  if(e.target.dataset.task){const d=activeDeal();if(!d)return;const t=(d.tasks||[]).find(x=>x.id===e.target.dataset.task);if(t){t.done=e.target.checked;addEvent(d,t.done?"Úkol dokončen":"Úkol znovu otevřen",t.name);save();render();}return;}
  if(e.target.dataset.qa){const d=activeDeal();if(!d)return;d.qa=d.qa||{};d.qa[e.target.dataset.qa]=e.target.checked;save();render();return;}
@@ -393,7 +451,7 @@ $("importFile").addEventListener("change",async e=>{
  }catch(err){alert("Soubor není platná záloha Autonomous Revenue Engine.");}
  e.target.value="";
 });
-load();render();loadScanner();
+load();render();loadScanner();loadAIStatus();
 })();
 </script>
 </body>
