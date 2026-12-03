@@ -48,12 +48,27 @@ def fetch(query):
     with urllib.request.urlopen(request, timeout=25) as response:
         return json.load(response).get("items", [])
 
-def cash_reward(text):
-    # Only accept amounts explicitly tied to a reward/bounty line.
-    # This avoids treating task inputs (e.g. "$500 portfolio size") as payouts.
-    for line in text.splitlines():
+def cash_reward(title, body):
+    # A title may contain a bounty amount only when the amount is explicitly
+    # adjacent to the bounty label (e.g. "[$25 USDC Bounty]"). Never infer a
+    # payout from a bug description such as "$500 portfolio sizing".
+    title_lower = title.lower()
+    if "bounty" in title_lower:
+        near_bounty = re.search(
+            r"(?:\\$|€)\\s?[1-9][0-9,.]*(?:\\s?(?:usd|usdc|eur))?\\s+bounty\\b|\\bbounty\\s*[:—-]?\\s*(?:\\$|€)\\s?[1-9][0-9,.]*",
+            title, re.I,
+        )
+        if near_bounty:
+            for pattern in CASH_PATTERNS:
+                match = pattern.search(near_bounty.group(0))
+                if match:
+                    return match.group(0)
+
+    for line in (body or "").splitlines():
         lower = line.lower()
-        if not any(term in lower for term in ("bounty", "reward", "prize", "worker price", "budget")):
+        if not any(term in lower for term in ("bounty", "reward", "prize", "worker price")):
+            continue
+        if any(term in lower for term in ("proposed", "not reserved", "not funded", "candidate", "not income")):
             continue
         if "typing $" in lower or "portfolio sizing" in lower:
             continue
@@ -98,7 +113,7 @@ for query in QUERIES:
             lower = text.lower()
             if any(term in lower for term in EXCLUDE):
                 continue
-            reward = cash_reward(text)
+            reward = cash_reward(title, body)
             if not reward:
                 continue
             labels = [x.get("name", "") for x in item.get("labels", [])]
