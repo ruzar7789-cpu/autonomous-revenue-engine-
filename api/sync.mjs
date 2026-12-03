@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { get, list, put, del } from "@vercel/blob";
 
 const MAX_ENVELOPE_BYTES = 5 * 1024 * 1024;
@@ -48,12 +47,14 @@ async function githubOwner(request) {
 }
 
 function sameOrigin(request) {
+  const site = request.headers.get("sec-fetch-site");
   const origin = request.headers.get("origin");
+  // GET only reads encrypted snapshots; browsers commonly omit Origin on same-origin GET.
+  if (request.method === "GET" && !origin) return !site || site === "same-origin" || site === "none";
   if (!origin) return false;
   try {
     if (new URL(origin).origin !== new URL(request.url).origin) return false;
   } catch { return false; }
-  const site = request.headers.get("sec-fetch-site");
   return !site || site === "same-origin";
 }
 
