@@ -1,21 +1,9 @@
 {
-  "generated_at": "2026-12-03T06:24:08.610612+00:00",
+  "generated_at": "2026-12-03T06:28:36.838064+00:00",
   "source": "GitHub public issue search",
   "scope": "Candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms before work.",
-  "count": 8,
+  "count": 5,
   "opportunities": [
-    {
-      "title": "🧟 Toyol Radar — calon ganjaran untuk disahkan",
-      "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/1",
-      "repository": "ilhamraduanbis-source/toyol-digital",
-      "created_at": "2026-11-08T08:15:43Z",
-      "updated_at": "2026-12-02T17:42:18Z",
-      "comments": 2,
-      "labels": [],
-      "advertised_cash_reward": "$1,000",
-      "score": 8,
-      "status": "unverified_manual_review_required"
-    },
     {
       "title": "[Bug Bounty] Typing $500 in the rebalance sizing field requests a $10,000 portfolio",
       "url": "https://github.com/Ayush441-python/AUREN/issues/553",
@@ -25,20 +13,6 @@
       "comments": 0,
       "labels": [],
       "advertised_cash_reward": "$125",
-      "score": 7,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "[bounty] Automatic differentiation fails for a scalar divided by a Dual",
-      "url": "https://github.com/bad-antics/lateralus-lang/issues/1466",
-      "repository": "bad-antics/lateralus-lang",
-      "created_at": "2026-12-02T09:17:35Z",
-      "updated_at": "2026-12-03T05:01:59Z",
-      "comments": 1,
-      "labels": [
-        "bug"
-      ],
-      "advertised_cash_reward": "$10",
       "score": 7,
       "status": "unverified_manual_review_required"
     },
@@ -54,6 +28,18 @@
       ],
       "advertised_cash_reward": "$10",
       "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[API Integration Bounty] AUREN Portfolio Risk Monitor — external agent with snapshot diffing ($25 USDC)",
+      "url": "https://github.com/Ayush441-python/AUREN/issues/564",
+      "repository": "Ayush441-python/AUREN",
+      "created_at": "2026-12-03T06:24:59Z",
+      "updated_at": "2026-12-03T06:24:59Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$25",
+      "score": 6,
       "status": "unverified_manual_review_required"
     },
     {
@@ -77,37 +63,6 @@
       "comments": 1,
       "labels": [
         "enhancement"
-      ],
-      "advertised_cash_reward": "$25",
-      "score": 6,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "Frantic bounty #154: Independent audit of a fast CSV parser (csv-reader-speed-01)",
-      "url": "https://github.com/auscaster/frantic-board/issues/615",
-      "repository": "auscaster/frantic-board",
-      "created_at": "2026-12-02T12:24:11Z",
-      "updated_at": "2026-12-03T03:28:03Z",
-      "comments": 1,
-      "labels": [
-        "bounty",
-        "funded",
-        "delivered"
-      ],
-      "advertised_cash_reward": "$10",
-      "score": 6,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "🪙 [Web3] [$25 USDC Bounty] Chain-Feed Control-Plane Mismatc",
-      "url": "https://github.com/alfrexo95/bounty-bot/issues/85",
-      "repository": "alfrexo95/bounty-bot",
-      "created_at": "2026-11-15T10:18:13Z",
-      "updated_at": "2026-12-02T19:58:48Z",
-      "comments": 2,
-      "labels": [
-        "bounty",
-        "web3"
       ],
       "advertised_cash_reward": "$25",
       "score": 6,
