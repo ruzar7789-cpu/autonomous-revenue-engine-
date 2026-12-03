@@ -35,6 +35,10 @@ section{margin-top:28px}h2{font-size:19px;margin:0 0 13px}.toolbar{display:flex;
 </div><div class="toolbar" style="margin-top:12px"><button class="primary" type="submit">+ Uložit záznam</button><button type="reset">Vymazat formulář</button></div></form></div></section>
 <section><div class="top"><h2>Obchodní pipeline</h2><div class="toolbar"><button id="exportBtn">Exportovat zálohu JSON</button><button id="clearBtn" class="danger">Smazat lokální data</button></div></div>
 <div class="tablewrap"><table><thead><tr><th>Příležitost</th><th>Zdroj</th><th>Odměna</th><th>Stav</th><th>Akce</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Zatím zde nejsou žádné záznamy. Přidej první příležitost výše.</div></div></section>
+<section><div class="top"><h2>Automaticky nalezené příležitosti</h2><button id="refreshOpportunities">Obnovit seznam</button></div>
+<div class="sub" id="scanMeta">Načítám poslední výsledek GitHub scanneru…</div>
+<div id="opportunityList" class="grid"><div class="card">Načítám…</div></div>
+</section>
 <section><h2>Pracovní moduly</h2><div class="grid">
 <div class="card"><div class="label">01 / Discovery</div><strong>Opportunity Hunter</strong><div class="sub">Vyhledávání a kvalifikace placených úkolů.</div></div>
 <div class="card"><div class="label">02 / Sales</div><strong>Sales Agent</strong><div class="sub">Příprava nabídek a obchodní komunikace.</div></div>
@@ -67,6 +71,24 @@ $('rows').addEventListener('change',e=>{const id=e.target.dataset.stage;if(!id)r
 $('rows').addEventListener('click',e=>{const id=e.target.dataset.delete;if(!id)return;if(confirm('Opravdu smazat tento záznam?')){items=items.filter(x=>x.id!==id);save()}});
 $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),items},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='autonomous-revenue-engine-backup.json';a.click();URL.revokeObjectURL(url)});
 $('clearBtn').addEventListener('click',()=>{if(confirm('Opravdu smazat všechny záznamy uložené v tomto prohlížeči? Tuto akci nelze vrátit.')){items=[];save()}});
+async function loadOpportunities(){
+ const box=$('opportunityList'),meta=$('scanMeta');
+ box.innerHTML='<div class="card">Načítám výsledky scanneru…</div>';
+ try{
+  const response=await fetch('/opportunities.json?ts='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Výsledkový soubor zatím není publikován ('+response.status+').');
+  const report=await response.json();
+  const list=Array.isArray(report.opportunities)?report.opportunities:[];
+  meta.textContent='Poslední sken: '+(report.generated_at?new Date(report.generated_at).toLocaleString('cs-CZ'):'neznámý čas')+' · Kandidátů: '+list.length+' · Zdroj: '+(report.source||'GitHub');
+  if(!list.length){box.innerHTML='<div class="card">Scanner zatím nenašel žádné kandidáty. Další kontrola proběhne podle hodinového plánu.</div>';return;}
+  box.innerHTML=list.slice(0,30).map(item=>'<article class="card"><div class="label">'+safe(item.repository||'GitHub issue')+' · skóre '+Number(item.score||0)+'</div><strong>'+safe(item.title||'Bez názvu')+'</strong><div class="sub">Aktualizováno: '+safe(item.updated_at?new Date(item.updated_at).toLocaleDateString('cs-CZ'):'—')+'</div><p class="sub">'+safe((item.labels||[]).join(', '))+'</p><a href="'+safe(item.url||'#')+'" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">Otevřít zadání ↗</a><div class="sub">Stav: nutné ruční ověření odměny, pravidel, termínu a způsobilosti.</div></article>').join('');
+ }catch(err){
+  meta.textContent='Výsledky scanneru zatím nejsou dostupné.';
+  box.innerHTML='<div class="card">'+safe(err.message)+'<div class="sub">To neznamená, že scanner selhal; workflow ještě nemuselo proběhnout.</div></div>';
+ }
+}
+$('refreshOpportunities').addEventListener('click',loadOpportunities);
 load();render();
+loadOpportunities();
 })();
 </script></body></html>
