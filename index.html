@@ -408,7 +408,8 @@ $("page").addEventListener("click",async e=>{
   if(task.length<8){aiUi.error="Napiš konkrétní úkol alespoň na 8 znaků.";render();return;}
   aiUi.agent=agent;aiUi.language=language;aiUi.task=task;aiUi.dealId=deal?deal.id:"";aiUi.busy=true;aiUi.error="";aiUi.output="";render();
   try{
-   const response=await fetch("/api/agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent,language,task,context:deal?{name:deal.name,source:deal.source,sourceUrl:deal.sourceUrl,description:deal.description,deliverables:deal.deliverables,deadline:deal.deadline,currency:deal.currency,amount:deal.amount,status:stageLabel(deal.status),acceptance:deal.verification?.evidence||"",notes:deal.notes||""}:{})});
+   const requestPayload={agent,language,task,context:deal?{name:deal.name,source:deal.source,sourceUrl:deal.sourceUrl,description:deal.description,deliverables:deal.deliverables,deadline:deal.deadline,currency:deal.currency,amount:deal.amount,status:stageLabel(deal.status),acceptance:deal.verification?.evidence||"",notes:deal.notes||""}:{}};
+   const response=await fetch("/api/agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestPayload)});
    const result=await response.json().catch(()=>({error:"Server returned an invalid response."}));
    if(!response.ok)throw new Error(result.error||("AI request failed ("+response.status+")."));
    aiUi.output=result.output||"";aiUi.model=result.model||"";aiUi.usage=result.usage||null;aiUi.error="";
