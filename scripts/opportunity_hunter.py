@@ -93,6 +93,8 @@ def candidate_from_issue(item):
     """Convert one open issue to an unverified candidate, or reject it."""
     if item.get("pull_request") or item.get("assignees"):
         return None
+    if item.get("state") and item.get("state") != "open":
+        return None
     if int(item.get("comments") or 0) > 50:
         return None
     url = item.get("html_url", "")
