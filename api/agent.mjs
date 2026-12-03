@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 const AGENT_PROFILES = {
   orchestrator: {
     title: "Operations Orchestrator",
@@ -33,6 +34,7 @@ const MAX_CONTEXT_CHARS = 6_000;
 const MAX_OUTPUT_TOKENS = 850;
 const REQUEST_TIMEOUT_MS = 25_000;
 const requestsByIp = new Map();
+const verifiedSessions = new Map();
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -106,6 +108,52 @@ export function isSameOriginRequest(request) {
   return true;
 }
 
+function readCookie(request, name) {
+  const raw = request.headers.get("cookie") || "";
+  for (const part of raw.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) {
+      return part.slice(index + 1).trim();
+    }
+  }
+  return "";
+}
+
+async function verifyGithubSession(request) {
+  const token = readCookie(request, "__Host-are_session");
+  if (!token || token.length > 500) return false;
+
+  const digest = createHash("sha256").update(token).digest("hex");
+  const cached = verifiedSessions.get(digest);
+  if (cached && cached.expiresAt > Date.now()) return cached.allowed;
+
+  try {
+    const response = await fetch("https://api.github.com/user", {
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "autonomous-revenue-engine"
+      },
+      signal: AbortSignal.timeout(8_000)
+    });
+    if (!response.ok) return false;
+    const user = await response.json();
+    const allowedUser = (process.env.GITHUB_ALLOWED_USER || "ruzar7789-cpu").toLowerCase();
+    const allowed = typeof user.login === "string" && user.login.toLowerCase() === allowedUser;
+    verifiedSessions.set(digest, { allowed, expiresAt: Date.now() + 60_000 });
+    if (verifiedSessions.size > 200) {
+      for (const [key, value] of verifiedSessions) {
+        if (value.expiresAt <= Date.now()) verifiedSessions.delete(key);
+      }
+    }
+    return allowed;
+  } catch {
+    return false;
+  }
+}
+
 function consumeRateLimit(request) {
   const forwarded = request.headers.get("x-forwarded-for") || "";
   const ip = (forwarded.split(",")[0] || request.headers.get("x-real-ip") || "unknown").trim();
@@ -171,6 +219,10 @@ export default {
 
     if (!isSameOriginRequest(request)) {
       return json({ error: "Same-origin browser requests only." }, 403);
+    }
+
+    if (!(await verifyGithubSession(request))) {
+      return json({ error: "Sign in with the authorized GitHub account to use AI agents.", code: "AUTH_REQUIRED" }, 401);
     }
 
     if (!consumeRateLimit(request)) {
