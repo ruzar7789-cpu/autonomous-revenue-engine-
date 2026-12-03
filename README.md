@@ -30,3 +30,13 @@ The scanner only keeps issues with an explicit cash amount on a bounty/reward li
 The workflow ignores commits that change only `public/opportunities.json` and rebases generated report commits onto the latest `main` to avoid recursive runs and concurrent push conflicts.
 
 Latest verified scanner checkpoint: a GitHub Actions push run completed successfully on 2026-12-03 and wrote the first machine-readable candidate report. The workflow now refreshes from the newest main branch before publishing the report, avoiding stale-branch conflicts.
+
+
+## Dashboard workflow features
+
+- GitHub scanner candidates can be imported into the local sales pipeline with one click.
+- The pipeline remains browser-local by design; it is not synchronized between devices and does not constitute a CRM backend.
+- Candidate reward values are unverified until the original task source confirms availability, funding, eligibility, acceptance criteria and payout method.
+- The scanner now requires a cash amount on an explicit bounty/reward/prize/worker-price line in the issue body and filters common aggregator, delivered/filled and crypto-only false positives.
+- The scheduled workflow runs a Python syntax check before scanning.
+- Sales drafting, delivery, QA and payment verification remain human-reviewed workflows; they are not autonomous agents or payment integrations yet.
