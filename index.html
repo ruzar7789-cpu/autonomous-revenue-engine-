@@ -195,9 +195,18 @@ function progressFor(d){const i=STAGES.findIndex(s=>s.id===d.status);return d.st
 function pagePipeline(){
  const list=state.deals.filter(d=>!["paid","rejected"].includes(d.status));
  const closed=state.deals.filter(d=>["paid","rejected"].includes(d.status));
- const stages=["new","verifying","qualified","offer_draft","offer_sent","accepted","in_progress","qa","ready","delivered"];
- return '<div class="section-head"><div><h2>Obchodní pipeline</h2><p>Každý případ má vlastní stav, doklady, další krok a auditní historii.</p></div><button data-page="overview">+ Nová příležitost</button></div>'+
+ const selected=activeDeal();
+ let workspace="";
+ if(selected&&["new","verifying"].includes(selected.status)){
+  workspace=verificationWorkspace(selected);
+ }else if(selected&&["qualified","offer_draft","offer_sent"].includes(selected.status)){
+  workspace=pageSales();
+ }else if(selected){
+  workspace='<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>'+esc(selected.name)+'</h3><p>Další krok: '+esc(nextAction(selected))+'</p></div>'+stageBadge(selected.status)+'</div><button class="primary" data-open-deal="'+esc(selected.id)+'">Otevřít pracovní modul</button></div>';
+ }
+ return '<div class="section-head"><div><h2>Obchodní pipeline</h2><p>Vyber případ. Ověření a návrh nabídky jsou součástí tohoto workflow.</p></div><button data-page="overview">+ Nová příležitost</button></div>'+
  (list.length?'<div class="grid two">'+list.map(d=>dealCard(d,'<button class="small primary" data-open-deal="'+esc(d.id)+'">Otevřít případ</button>')).join("")+'</div>':'<div class="empty">Pipeline je prázdná. Přidej vlastní poptávku nebo importuj kandidáta.</div>')+
+ (workspace?'<div class="section">'+workspace+'</div>':'')+
  '<div class="section"><div class="section-head"><h2>Uzavřené případy</h2><span class="badge">'+closed.length+'</span></div>'+(closed.length?'<div class="list">'+closed.map(d=>dealCard(d,'<button class="small ghost" data-open-deal="'+esc(d.id)+'">Detail</button>')).join("")+'</div>':'<div class="empty">Zatím žádné uzavřené případy.</div>')+'</div>';
 }
 function dealSelect(filter,caption){
@@ -233,7 +242,7 @@ function defaultTasks(d){
  return base.map(x=>({id:x[0],name:x[1],detail:x[2],done:false}));
 }
 function pageDelivery(){
- const eligible=d=>["accepted","in_progress"].includes(d.status);
+ const eligible=d=>["accepted","in_progress","ready"].includes(d.status);
  const sel=dealSelect(eligible,"Aktivní financovaná zakázka");
  if(!state.deals.some(eligible))return '<div class="section-head"><div><h2>Production Agent</h2><p>Plánování a evidence realizace.</p></div></div><div class="empty">Zakázka se objeví po doloženém přijetí a platebních podmínkách v obchodním modulu.</div>';
  const d=activeDeal();if(!d||!eligible(d))return sel;
@@ -241,7 +250,8 @@ function pageDelivery(){
  const done=tasks.filter(t=>t.done).length;
  return '<div class="section-head"><div><h2>Production Agent</h2><p>Strukturovaný plán práce. Tento modul práci eviduje a vede; sám neprovádí úpravy cizího kódu ani nepředstírá hotové výstupy.</p></div></div><div class="panel">'+sel+'<div class="grid two" style="margin-top:12px"><div><div class="kicker">Zakázka</div><h3>'+esc(d.name)+'</h3><p class="tiny">'+esc(d.description||"Rozsah nebyl doplněn.")+'</p></div><div><div class="kicker">Průběh</div><div class="value" style="font-size:25px">'+done+'/'+tasks.length+'</div><div class="progress"><span style="width:'+(tasks.length?Math.round(done/tasks.length*100):0)+'%"></span></div><p class="tiny">Dokončené úkoly</p></div></div>'+
  (tasks.length?'<div class="section"><div class="section-head"><h3>Realizační plán</h3><button class="ghost small" id="resetTasks">Obnovit plán</button></div><div class="list">'+tasks.map(t=>'<label class="task '+(t.done?"done":"")+'"><input type="checkbox" data-task="'+esc(t.id)+'" '+(t.done?"checked":"")+'><span><span class="task-name">'+esc(t.name)+'</span><span class="task-desc">'+esc(t.detail)+'</span></span></label>').join("")+'</div></div>':'<div class="empty" style="margin-top:14px">Zatím není vytvořen plán realizace.</div>')+
- '<div class="toolbar">'+(d.status==="accepted"?'<button class="primary" id="createPlan">Vytvořit realizační plán a zahájit evidenci práce</button>':'')+(tasks.length&&done===tasks.length?'<button class="good" id="moveToQA">Všechny úkoly hotové — předat do QA</button>':'')+'</div></div>';
+ '<div class="toolbar">'+(d.status==="accepted"?'<button class="primary" id="createPlan">Vytvořit realizační plán a zahájit evidenci práce</button>':'')+(d.status==="in_progress"&&tasks.length&&done===tasks.length?'<button class="good" id="moveToQA">Všechny úkoly hotové — předat do QA</button>':'')+'</div>'+
+ (d.status==="ready"?'<div class="panel" style="margin-top:14px"><h3>Předávací brána</h3><p class="tiny">Zapiš skutečný odkaz na doručené soubory, commit, dokument nebo platformní předání.</p><label>Reference předání / URL výstupu<input id="deliveryRef" value="'+esc(d.deliveryRef||"")+'" placeholder="Odkaz na hotový výstup / submission ID"></label><div class="toolbar"><button class="good" id="markDelivered">Potvrdit ruční předání</button></div></div>':'')+'</div>';
 }
 function pageQA(){
  const eligible=d=>d.status==="qa";
@@ -309,8 +319,9 @@ function saveVerification(d){
 }
 function verificationWorkspace(d){
  return '<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>Ověřovací brána</h3><p>'+esc(d.name)+'</p></div>'+stageBadge(d.status)+'</div><p class="tiny">Otevři původní zadání a potvrď každý bod na základě zdroje. Nikdy nezaškrtávej podle odhadu nebo jen podle textu scanneru.</p>'+
- [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<label class="checkline"><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><span><strong>'+x[1]+'</strong></span></label>').join("")+
- '<label style="margin-top:10px">Reference ověření / URL důkazu<input id="verifyEvidence" value="'+esc(d.verification.evidence||"")+'" placeholder="Odkaz na escrow, oficiální bounty stránku, podmínky výplaty…"></label><div class="toolbar"><button class="primary" id="saveVerification">Uložit ověření</button></div></div>';
+ (d.sourceUrl?'<p><a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Otevřít původní zadání ↗</a></p>':'')+
+ [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<label class="checkline"><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><span><strong>'+x[1]+'</strong><span>Potvrď pouze po ověření u původního zadavatele.</span></span></label>').join("")+
+ '<label style="margin-top:10px">Reference ověření / URL důkazu<input id="verifyEvidence" value="'+esc(d.verification.evidence||"")+'" placeholder="Odkaz na escrow, oficiální bounty stránku, podmínky výplaty…"></label><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit ověření</button></div></div>';
 }
 function saveDealEdits(d){
  const desc=$("dealDescription");if(desc)d.description=desc.value.trim();
@@ -320,7 +331,11 @@ function saveDealEdits(d){
 }
 function runAction(action,d){
  if(!d)return;
- if(action==="open-deal"){state.activeDealId=d.id;goto(d.status==="accepted"||d.status==="in_progress"?"delivery":d.status==="qa"?"qa":d.status==="delivered"||d.status==="paid"?"finance":d.status==="qualified"||d.status==="offer_draft"||d.status==="offer_sent"?"pipeline":"pipeline");}
+ if(action==="open-deal"){
+  state.activeDealId=d.id;
+  const target=["accepted","in_progress","ready"].includes(d.status)?"delivery":d.status==="qa"?"qa":["delivered","paid"].includes(d.status)?"finance":"pipeline";
+  goto(target);
+ }
  if(action==="start-verification"){state.activeDealId=d.id;d.status="verifying";addEvent(d,"Zahájeno ověření","Případ čeká na ověření všech podmínek.");save();goto("pipeline");}
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)goto(b.dataset.page);});
@@ -330,6 +345,7 @@ $("page").addEventListener("click",async e=>{
  const imp=e.target.closest("[data-import-candidate]");if(imp){importCandidate(imp.dataset.importCandidate);return;}
  const id=state.activeDealId;const d=activeDeal();
  if(e.target.id==="refreshScan"){loadScanner();return;}
+ if(e.target.id==="startVerification"&&d){d.status="verifying";addEvent(d,"Zahájeno ověření","Kontrolní body se nyní ověřují u původního zadavatele.");save();render();return;}
  if(e.target.id==="saveVerification"&&d){saveVerification(d);return;}
  if(e.target.id==="generateOffer"&&d){saveDealEdits(d);d.offerText=buildOffer(d);$("offerText").value=d.offerText;save();return;}
  if(e.target.id==="copyOffer"){const t=$("offerText");if(t){t.select();try{await navigator.clipboard.writeText(t.value);alert("Návrh zkopírován.");}catch{alert("Označ text a zkopíruj jej ručně.");}}return;}
@@ -342,6 +358,7 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="moveToQA"&&d){if(!d.tasks.length||d.tasks.some(t=>!t.done)){alert("Nejdřív dokonči všechny úkoly.");return;}d.status="qa";d.qa={};addEvent(d,"Předáno do QA","Realizační plán dokončen; čeká na kontrolu.");save();goto("qa");return;}
  if(e.target.id==="saveQANotes"&&d){d.qaNotes=$("qaNotes").value.trim();addEvent(d,"QA poznámky uloženy",d.qaNotes);save();render();return;}
  if(e.target.id==="qaPass"&&d){if(QA_ITEMS.some(x=>!d.qa[x[0]])){alert("Nejsou dokončené všechny QA kontroly.");return;}if(!d.qaNotes||d.qaNotes.length<5){alert("Zapiš stručný výsledek testů a kontroly.");return;}d.status="ready";addEvent(d,"QA prošlo","Všechny kontroly potvrzeny; případ připraven k předání.");save();render();return;}
+ if(e.target.id==="markDelivered"&&d){const ref=$("deliveryRef").value.trim();if(!ref){alert("Doplň odkaz nebo referenci skutečně předaného výstupu.");return;}if(!confirm("Potvrzuješ, že výstup byl skutečně předán zadavateli?"))return;d.deliveryRef=ref;d.status="delivered";addEvent(d,"Výstup předán","Reference: "+ref);save();goto("finance");return;}
  if(e.target.id==="markPaid"&&d){const amount=Number($("paidAmount").value),ref=$("paymentRef").value.trim(),confirmed=$("paymentConfirmed").checked,dt=$("paidDate").value;if(!confirmed||!(amount>0)||!ref||!dt){alert("Vyžaduji potvrzení skutečného přijetí, částku, datum a referenci.");return;}if(!confirm("Opravdu jsou tyto peníze již připsané a dostupné na účtu nebo platební platformě?"))return;d.paidAmount=amount;d.paymentRef=ref;d.paidAt=dt;d.status="paid";addEvent(d,"Platba ověřena",money(amount,d.currency)+" · "+ref);save();render();return;}
 });
 $("page").addEventListener("change",e=>{
