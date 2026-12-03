@@ -266,3 +266,102 @@ test("read-only GitHub issue tool classifies missing issues", async () => {
   assert.equal(result.found, false);
   assert.match(result.error, /not found/i);
 });
+
+
+test("agent performs only a bounded read-only GitHub lookup before its final answer", async () => {
+  const keys = ["AI_AGENT_ENABLED", "AI_GATEWAY_API_KEY", "GITHUB_ALLOWED_USER"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const originalFetch = globalThis.fetch;
+  let gatewayCalls = 0;
+  let issueRead = false;
+
+  process.env.AI_AGENT_ENABLED = "true";
+  process.env.AI_GATEWAY_API_KEY = "test-only-not-a-real-key";
+  process.env.GITHUB_ALLOWED_USER = "ruzar7789-cpu";
+
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url === "https://api.github.com/user") {
+      return new Response(JSON.stringify({ login: "ruzar7789-cpu" }), { status: 200 });
+    }
+    if (url === "https://api.github.com/repos/octo/demo/issues/7") {
+      issueRead = true;
+      return new Response(JSON.stringify({
+        title: "Example bounty issue",
+        html_url: "https://github.com/octo/demo/issues/7",
+        state: "open",
+        created_at: "2026-12-01T10:00:00Z",
+        updated_at: "2026-12-02T10:00:00Z",
+        closed_at: null,
+        comments: 1,
+        locked: false,
+        assignees: [],
+        labels: [{ name: "bounty" }],
+        body: "A sample issue body."
+      }), { status: 200 });
+    }
+    if (url === "https://ai-gateway.vercel.sh/v1/chat/completions") {
+      gatewayCalls += 1;
+      const body = JSON.parse(init.body);
+      if (gatewayCalls === 1) {
+        assert.equal(body.tools[0].function.name, "get_github_issue");
+        return new Response(JSON.stringify({
+          choices: [{
+            message: {
+              role: "assistant",
+              content: null,
+              tool_calls: [{
+                id: "call_1",
+                type: "function",
+                function: {
+                  name: "get_github_issue",
+                  arguments: JSON.stringify({ owner: "octo", repo: "demo", issue_number: 7 })
+                }
+              }]
+            }
+          }],
+          usage: { prompt_tokens: 120, completion_tokens: 12 }
+        }), { status: 200 });
+      }
+      assert.equal(body.messages.some(message => message.role === "tool"), true);
+      return new Response(JSON.stringify({
+        choices: [{ message: { role: "assistant", content: "The issue is currently open and unassigned in the supplied test data." } }],
+        usage: { prompt_tokens: 80, completion_tokens: 24 }
+      }), { status: 200 });
+    }
+    throw new Error("Unexpected outbound URL in test: " + url);
+  };
+
+  try {
+    const response = await agent.fetch(new Request("https://example.vercel.app/api/agent", {
+      method: "POST",
+      headers: {
+        origin: "https://example.vercel.app",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
+        cookie: "__Host-are_session=mock-github-session-token"
+      },
+      body: JSON.stringify({
+        agent: "qualification",
+        language: "en",
+        task: "Verify the current status of this GitHub bounty issue and list remaining checks.",
+        context: { sourceUrl: "https://github.com/octo/demo/issues/7" }
+      })
+    }));
+
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.output, "The issue is currently open and unassigned in the supplied test data.");
+    assert.equal(body.readOnlyToolCalls, 1);
+    assert.equal(body.usage.totalTokens, 236);
+    assert.equal(gatewayCalls, 2);
+    assert.equal(issueRead, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
