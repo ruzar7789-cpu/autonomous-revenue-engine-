@@ -1,95 +1,391 @@
 <!doctype html>
 <html lang="cs">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Autonomous Revenue Engine — evidence příležitostí, zakázek a ověřených příjmů.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09111f">
+<meta name="description" content="Autonomous Revenue Engine — workflow pro příležitosti, obchod, realizaci, QA a ověřené příjmy.">
 <title>Autonomous Revenue Engine</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#263451;--text:#edf3ff;--muted:#9aabc7;--cyan:#62d9e8;--green:#68d6a5;--amber:#f4c66b;--red:#f18a8a}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#18304b 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
-main{max-width:1120px;margin:auto;padding:30px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.brand{font-size:12px;letter-spacing:.18em;color:var(--cyan);font-weight:800}.status{border:1px solid #386a5b;color:var(--green);padding:6px 11px;border-radius:30px;font-size:12px}
-h1{font-size:clamp(34px,6vw,54px);line-height:1.04;letter-spacing:-.04em;margin:28px 0 12px}.lead{color:var(--muted);max-width:740px;font-size:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:26px 0}.card,.panel{background:linear-gradient(145deg,#17233b,#10182a);border:1px solid var(--line);border-radius:15px;padding:17px}.label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em}.value{font-size:26px;font-weight:750;margin-top:7px}.sub{color:var(--muted);font-size:12px;margin-top:3px}
-section{margin-top:28px}h2{font-size:19px;margin:0 0 13px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}button,.button{border:1px solid #3a526f;border-radius:9px;padding:10px 13px;background:#1a2a43;color:var(--text);font:inherit;font-weight:650;cursor:pointer}button.primary{background:#176578;border-color:#268ba0}button.danger{border-color:#70444b;color:#ffc1c1}button:focus,input:focus,select:focus{outline:2px solid var(--cyan);outline-offset:2px}
-.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}label{display:block;color:var(--muted);font-size:12px}input,select,textarea{width:100%;margin-top:5px;border:1px solid #344763;border-radius:8px;background:#0c1527;color:var(--text);padding:11px;font:inherit}textarea{min-height:75px;resize:vertical}.wide{grid-column:1/-1}
-.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:600;background:#111b2d}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-block;border:1px solid #3b526e;border-radius:20px;padding:3px 8px;font-size:11px}.empty{padding:25px;text-align:center;color:var(--muted)}
-.notice{border-left:3px solid var(--amber);padding:12px 15px;background:#201d19;color:#e8d9b8;border-radius:0 9px 9px 0;font-size:12px;margin-top:20px}footer{border-top:1px solid var(--line);margin-top:35px;padding-top:16px;color:var(--muted);font-size:12px}
-@media(max-width:600px){main{padding:22px 14px 45px}.card{padding:14px}th,td{padding:9px}}
-</style></head>
-<body><main>
-<div class="top"><div class="brand">AUTONOMOUS REVENUE ENGINE</div><div class="status">● SAMOSTATNÝ PROJEKT · BETA</div></div>
-<h1>Od příležitosti<br>k ověřenému příjmu.</h1>
-<p class="lead">Pracovní evidence obchodních příležitostí, nabídek, zakázek a plateb. Záznamy se ukládají pouze v tomto prohlížeči — bez serverové databáze.</p>
-<div class="grid">
-<div class="card"><div class="label">Potvrzené příjmy</div><div class="value" id="income">€0.00</div><div class="sub">Pouze položky označené jako zaplacené</div></div>
-<div class="card"><div class="label">Aktivní zakázky</div><div class="value" id="active">0</div><div class="sub">Přijaté a rozpracované</div></div>
-<div class="card"><div class="label">Otevřené nabídky</div><div class="value" id="offers">0</div><div class="sub">Odeslané nebo čekající na rozhodnutí</div></div>
-<div class="card"><div class="label">Příležitosti</div><div class="value" id="leads">0</div><div class="sub">Celkem evidovaných záznamů</div></div>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--panel2:#14243b;--line:#263c59;--text:#eef5ff;--muted:#9db0ca;--cyan:#62d9e8;--green:#73d8a8;--amber:#f2c56b;--red:#f18d93;--blue:#8eb8ff;--shadow:0 12px 35px #0003}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% -10%,#1b3853 0,transparent 35%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid #3a5877;border-radius:10px;padding:10px 13px;background:#1a304a;color:var(--text);font-weight:650}button:hover{filter:brightness(1.13)}button:disabled{opacity:.45;cursor:not-allowed;filter:none}button.primary{background:#126477;border-color:#25889b}button.good{background:#164a3e;border-color:#2d806b}button.warn{background:#4b3a1c;border-color:#846526}button.danger{background:#45272e;border-color:#844953}button.ghost{background:transparent;border-color:var(--line)}button.small{font-size:12px;padding:7px 9px;border-radius:8px}
+input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-radius:9px;background:#0a1728;color:var(--text);padding:11px;outline:none}input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #62d9e822}textarea{min-height:110px;resize:vertical}label{display:block;color:var(--muted);font-size:12px}a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.shell{max-width:1280px;margin:auto;padding:22px 18px 55px}.header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}.brand{font-size:12px;letter-spacing:.18em;color:var(--cyan);font-weight:850}.brand small{display:block;letter-spacing:.04em;color:var(--muted);font-weight:500;margin-top:3px}.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.status{border:1px solid #376957;color:var(--green);padding:6px 11px;border-radius:30px;font-size:11px;white-space:nowrap}.tabs{display:flex;gap:7px;overflow:auto;padding:14px 0 3px;scrollbar-width:thin}.tabs button{white-space:nowrap;background:transparent;border-color:transparent;color:var(--muted);font-size:13px}.tabs button.active{background:#18324a;border-color:#31536d;color:var(--text)}
+.hero{padding:24px 0 12px}.eyebrow{font-size:11px;letter-spacing:.15em;color:var(--cyan);font-weight:800;text-transform:uppercase}.hero h1{font-size:clamp(29px,5vw,46px);letter-spacing:-.04em;line-height:1.04;margin:8px 0}.hero p{color:var(--muted);max-width:800px;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.panel,.metric,.deal-card,.candidate{background:linear-gradient(145deg,#14243a,#0e1a2c);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow)}.metric .label,.kicker{color:var(--muted);font-size:10px;letter-spacing:.11em;text-transform:uppercase}.metric .value{font-size:28px;font-weight:800;letter-spacing:-.03em;margin-top:5px}.metric .hint{color:var(--muted);font-size:11px;margin-top:2px}.section{margin-top:24px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.section-head h2,.panel h2{font-size:18px;margin:0}.section-head p{margin:3px 0 0;color:var(--muted);font-size:12px}.panel h3{margin:0 0 10px;font-size:15px}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}.smalltext{font-size:12px}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.wide{grid-column:1/-1}.field-help{font-size:10px;color:var(--muted);margin-top:4px}.stack{display:grid;gap:10px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.notice{border-left:3px solid var(--amber);background:#292519;color:#f0dfb8;padding:12px 14px;border-radius:0 10px 10px 0;font-size:12px}.success-note{border-left:3px solid var(--green);background:#11271f;color:#ccebdc;padding:12px 14px;border-radius:0 10px 10px 0;font-size:12px}.empty{padding:24px;text-align:center;border:1px dashed #3a506b;border-radius:12px;color:var(--muted);font-size:13px}.badge{display:inline-flex;align-items:center;border:1px solid #39536f;border-radius:30px;padding:3px 8px;font-size:10px;color:var(--muted);white-space:nowrap}.badge.green{border-color:#39775f;color:var(--green)}.badge.amber{border-color:#876a30;color:var(--amber)}.badge.red{border-color:#8a4c55;color:#ffb1b5}.badge.blue{border-color:#426797;color:var(--blue)}
+.list{display:grid;gap:9px}.deal-card{box-shadow:none;padding:13px}.deal-title{font-size:14px;font-weight:750}.deal-meta{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}.deal-card p{color:var(--muted);font-size:12px;margin:5px 0}.money{font-weight:800;font-variant-numeric:tabular-nums}.progress{height:6px;border-radius:30px;background:#23364d;overflow:hidden}.progress>span{display:block;height:100%;background:var(--cyan)}.checkline{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid #263950}.checkline:last-child{border-bottom:0}.checkline input{width:17px;height:17px;flex:0 0 auto;margin:1px 0 0;accent-color:#52c9a0}.checkline strong{font-size:12px;color:var(--text);display:block}.checkline span{font-size:11px;color:var(--muted);display:block}.timeline{display:grid;gap:0}.event{padding:10px 0 10px 14px;border-left:2px solid #31516a;position:relative}.event:before{content:"";position:absolute;left:-5px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--cyan)}.event strong{font-size:12px}.event p{font-size:11px;color:var(--muted);margin:2px 0}
+.candidate{box-shadow:none}.candidate h3{font-size:14px;line-height:1.35;margin:5px 0}.candidate .candidate-foot{display:flex;justify-content:space-between;gap:9px;align-items:center;flex-wrap:wrap;margin-top:10px}.task{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid #2b435e;border-radius:10px;background:#0d192a}.task input{width:17px;height:17px;margin:2px 0 0;accent-color:#52c9a0}.task.done{opacity:.65}.task.done .task-name{text-decoration:line-through}.task-name{font-size:12px;font-weight:700}.task-desc{font-size:11px;color:var(--muted)}
+.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:10px 8px;border-bottom:1px solid #263950;font-size:12px;vertical-align:top}.table th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}.table td select{min-width:145px;margin:0;padding:7px;font-size:11px}
+.module{border:1px solid var(--line);border-radius:13px;background:#101d30;padding:14px}.module .topline{display:flex;justify-content:space-between;gap:8px;align-items:center}.module h3{font-size:14px;margin:0}.module p{font-size:11px;color:var(--muted);margin:7px 0}.module .module-status{font-size:10px;color:var(--green)}
+.hidden{display:none!important}.file-label{display:inline-block}.file-label input{display:none}.footer{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;color:var(--muted);font-size:11px}.footer strong{color:var(--text)}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.shell{padding:16px 12px 40px}.grid,.grid.two,.grid.three{grid-template-columns:1fr 1fr}.metric{padding:12px}.metric .value{font-size:23px}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.hero{padding-top:18px}.panel{padding:13px}.header-actions button{padding:8px;font-size:11px}.tabs button{padding:9px 10px}.tablewrap{overflow-x:auto}.table{min-width:570px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="header">
+ <div class="brand">AUTONOMOUS REVENUE ENGINE<small>OPERATIONS CONSOLE · INDEPENDENT WORKSPACE</small></div>
+ <div class="header-actions">
+  <span class="status" id="systemStatus">● LOCAL WORKSPACE</span>
+  <button class="ghost small" id="exportBtn">Export zálohy</button>
+  <label class="file-label"><span class="ghost small" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 9px;cursor:pointer">Import zálohy</span><input id="importFile" type="file" accept="application/json"></label>
+ </div>
+</header>
+<nav class="tabs" id="tabs">
+ <button class="active" data-page="overview">Přehled</button>
+ <button data-page="opportunities">Příležitosti</button>
+ <button data-page="pipeline">Obchod</button>
+ <button data-page="delivery">Realizace</button>
+ <button data-page="qa">QA kontrola</button>
+ <button data-page="finance">Finance</button>
+ <button data-page="activity">Historie</button>
+</nav>
+<div class="hero">
+ <div class="eyebrow">Řízený proces od objevení po zaplacení</div>
+ <h1>Od příležitosti k ověřenému příjmu.</h1>
+ <p>Jeden pracovní tok pro vyhledávání zakázek, kvalifikaci, nabídky, realizaci, testování a evidenci skutečně přijatých plateb. Každý krok má vlastní kontrolní bránu.</p>
 </div>
-<section><h2>Nová příležitost / zakázka</h2><div class="panel"><form id="entryForm"><div class="formgrid">
-<label>Název / klient<input id="name" required maxlength="100" placeholder="Např. Landing page pro firmu"></label>
-<label>Zdroj<input id="source" maxlength="100" placeholder="GitHub, přímá poptávka…"></label>
-<label>Odhad odměny (€)<input id="amount" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
-<label>Stav<select id="stage"><option value="lead">Nová příležitost</option><option value="draft">Nabídka připravena</option><option value="sent">Nabídka odeslána</option><option value="active">Zakázka přijata</option><option value="done">Práce dokončena</option><option value="paid">Platba ověřena</option><option value="lost">Nezískáno</option></select></label>
-<label class="wide">Poznámka<textarea id="notes" maxlength="1000" placeholder="Rozsah práce, termín, odkaz nebo další poznámky"></textarea></label>
-</div><div class="toolbar" style="margin-top:12px"><button class="primary" type="submit">+ Uložit záznam</button><button type="reset">Vymazat formulář</button></div></form></div></section>
-<section><div class="top"><h2>Obchodní pipeline</h2><div class="toolbar"><button id="exportBtn">Exportovat zálohu JSON</button><button id="clearBtn" class="danger">Smazat lokální data</button></div></div>
-<div class="tablewrap"><table><thead><tr><th>Příležitost</th><th>Zdroj</th><th>Odměna</th><th>Stav</th><th>Akce</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Zatím zde nejsou žádné záznamy. Přidej první příležitost výše.</div></div></section>
-<section><div class="top"><h2>Automaticky nalezené příležitosti</h2><button id="refreshOpportunities">Obnovit seznam</button></div>
-<div class="sub" id="scanMeta">Načítám poslední výsledek GitHub scanneru…</div>
-<div id="opportunityList" class="grid"><div class="card">Načítám…</div></div>
-</section>
-<section><h2>Pracovní moduly</h2><div class="grid">
-<div class="card"><div class="label">01 / Discovery</div><strong>Opportunity Hunter</strong><div class="sub">Vyhledávání a kvalifikace placených úkolů.</div></div>
-<div class="card"><div class="label">02 / Sales</div><strong>Sales Agent</strong><div class="sub">Příprava nabídek a obchodní komunikace.</div></div>
-<div class="card"><div class="label">03 / Delivery</div><strong>Production Agent</strong><div class="sub">Vývoj webů, software a automatizací.</div></div>
-<div class="card"><div class="label">04 / Quality</div><strong>QA Agent</strong><div class="sub">Testování, kontrola a předání výstupů.</div></div>
-<div class="card"><div class="label">05 / Revenue</div><strong>Revenue & Finance</strong><div class="sub">Evidence odměn a skutečně přijatých plateb.</div></div>
-</div></section>
-<div class="notice"><strong>Důležité:</strong> Tato beta verze je lokální evidence, nikoli automatický scanner ani platební systém. Záznamy zůstávají v úložišti tohoto prohlížeče; exportuj si zálohu. Žádné nabídky se automaticky neodesílají, smlouvy nepřijímají a výdaje ani převody se neprovádějí bez výslovného schválení. Příjem se započítá až po skutečném ověření platby.</div>
-<footer>Nezávislý projekt, oddělený od EmergencyCard. Neukládej sem hesla, API klíče, osobní zdravotní údaje ani platební tajemství.</footer>
-</main>
+<div class="notice" style="margin:15px 0">
+ <strong>Provozní pravidlo:</strong> kandidát není zakázka, nabídka není přijetí a dokončení není platba. Práci zahajujeme až po doloženém přijetí a jasných platebních podmínkách. Žádné automatické závazné nabídky, nákupy ani převody.
+</div>
+<div class="grid" id="metrics"></div>
+<main id="page" class="section"></main>
+<footer class="footer">
+ <strong>Izolace a soukromí:</strong> tento dashboard používá pouze místní úložiště prohlížeče, bez serverové databáze a bez ukládání hesel či API klíčů. Záznamy nejsou synchronizované mezi zařízeními. Exportuj zálohu pravidelně. GitHub scanner je oddělený serverový plánovaný proces; všechny kandidáty je nutné ověřit na původním zdroji.
+ <div style="margin-top:5px">Samostatný projekt. EmergencyCard, jeho repozitář, doména i Stripe zůstávají nedotčené.</div>
+</footer>
+</div>
 <script>
-(()=>{'use strict';
-const KEY='are_pipeline_v1';let items=[];
+(function(){
+"use strict";
+const STORE="are_ops_v3";
+const STAGES=[
+ {id:"new",label:"Nová",group:"lead"},
+ {id:"verifying",label:"Ověřování",group:"lead"},
+ {id:"qualified",label:"Kvalifikovaná",group:"sales"},
+ {id:"offer_draft",label:"Nabídka připravena",group:"sales"},
+ {id:"offer_sent",label:"Nabídka odeslána",group:"sales"},
+ {id:"accepted",label:"Přijata + financování ověřeno",group:"delivery"},
+ {id:"in_progress",label:"Probíhá",group:"delivery"},
+ {id:"qa",label:"QA kontrola",group:"qa"},
+ {id:"ready",label:"Připraveno k předání",group:"delivery"},
+ {id:"delivered",label:"Předáno",group:"finance"},
+ {id:"paid",label:"Zaplaceno — ověřeno",group:"closed"},
+ {id:"rejected",label:"Nezískáno",group:"closed"}
+];
+const QA_ITEMS=[
+ ["scope","Výstup odpovídá dohodnutému rozsahu a zadání"],
+ ["acceptance","Všechna akceptační kritéria jsou splněna"],
+ ["tests","Automatické testy a kontroly proběhly úspěšně"],
+ ["manual","Ruční test klíčových scénářů je úspěšný"],
+ ["security","Kontrola bezpečnosti, soukromí a práce s daty"],
+ ["responsive","Ověření na mobilu i desktopu"],
+ ["quality","Bez známých blokujících chyb a nedokončených částí"],
+ ["handover","Dokumentace, soubory a instrukce k předání jsou připravené"]
+];
+let state={version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}};
+let currentOfferId=null;
+let scanLoading=false;
 const $=id=>document.getElementById(id);
-const labels={lead:'Nová příležitost',draft:'Nabídka připravena',sent:'Nabídka odeslána',active:'Zakázka přijata',done:'Práce dokončena',paid:'Platba ověřena',lost:'Nezískáno'};
-const euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');items=Array.isArray(x)?x.filter(v=>v&&typeof v.id==='string'):[]}catch{items=[]}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(items));render()}catch{alert('Prohlížeč nemohl uložit data. Exportuj zálohu a uvolni místo v úložišti.')}}
-function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){
-$('income').textContent=euro(items.filter(x=>x.stage==='paid').reduce((s,x)=>s+Number(x.amount||0),0));
-$('active').textContent=items.filter(x=>x.stage==='active'||x.stage==='done').length;
-$('offers').textContent=items.filter(x=>x.stage==='draft'||x.stage==='sent').length;
-$('leads').textContent=items.length;
-$('empty').hidden=items.length>0;
-$('rows').innerHTML=items.slice().reverse().map(x=>'<tr><td><strong>'+safe(x.name)+'</strong><div class="muted">'+safe(x.notes||'')+'</div></td><td>'+safe(x.source||'—')+'</td><td>'+euro(x.amount)+'</td><td><select aria-label="Stav" data-stage="'+safe(x.id)+'">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(x.stage===k?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td><button class="danger" data-delete="'+safe(x.id)+'">Smazat</button></td></tr>').join('');
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=(n,c="EUR")=>new Intl.NumberFormat("de-DE",{style:"currency",currency:c,maximumFractionDigits:2}).format(Number(n)||0);
+const stageLabel=id=>(STAGES.find(s=>s.id===id)||{label:id||"—"}).label;
+const dateLabel=v=>{if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("cs-CZ",{dateStyle:"medium",timeStyle:"short"})};
+const mkId=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+function defaultDeal(x){
+ return {id:mkId(),name:x.name||"Nová příležitost",source:x.source||"Manuální",sourceUrl:x.sourceUrl||"",amount:Number(x.amount)||0,currency:x.currency||"EUR",status:x.status||"new",description:x.description||x.notes||"",deliverables:x.deliverables||"",deadline:x.deadline||"",createdAt:x.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),verification:{funded:false,available:false,eligibility:false,payout:false,criteria:false,evidence:""},buyerAcceptanceRef:"",fundingTermsRef:"",offerText:"",offerSentRef:"",tasks:[],qa:{},deliveryRef:"",paymentRef:"",paidAmount:"",paidAt:"",notes:x.notes||""};
 }
-$('entryForm').addEventListener('submit',e=>{e.preventDefault();const name=$('name').value.trim();const amount=Number($('amount').value);if(!name||!Number.isFinite(amount)||amount<0)return;items.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),name,source:$('source').value.trim(),amount,stage:$('stage').value,notes:$('notes').value.trim(),createdAt:new Date().toISOString()});save();e.target.reset();$('amount').value='0'});
-$('rows').addEventListener('change',e=>{const id=e.target.dataset.stage;if(!id)return;const x=items.find(v=>v.id===id);if(x){x.stage=e.target.value;save()}});
-$('rows').addEventListener('click',e=>{const id=e.target.dataset.delete;if(!id)return;if(confirm('Opravdu smazat tento záznam?')){items=items.filter(x=>x.id!==id);save()}});
-$('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),items},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='autonomous-revenue-engine-backup.json';a.click();URL.revokeObjectURL(url)});
-$('clearBtn').addEventListener('click',()=>{if(confirm('Opravdu smazat všechny záznamy uložené v tomto prohlížeči? Tuto akci nelze vrátit.')){items=[];save()}});
-async function loadOpportunities(){
- const box=$('opportunityList'),meta=$('scanMeta');
- box.innerHTML='<div class="card">Načítám výsledky scanneru…</div>';
+function addEvent(deal,action,detail){
+ state.events.unshift({id:mkId(),at:new Date().toISOString(),dealId:deal?deal.id:null,dealName:deal?deal.name:"System",action,detail:detail||""});
+ state.events=state.events.slice(0,300);
+}
+function save(){
+ try{localStorage.setItem(STORE,JSON.stringify(state));}
+ catch(e){alert("Uložení selhalo. Exportuj zálohu a uvolni místo v prohlížeči.");}
+}
+function load(){
  try{
-  const response=await fetch('/opportunities.json?ts='+Date.now(),{cache:'no-store'});
-  if(!response.ok)throw new Error('Výsledkový soubor zatím není publikován ('+response.status+').');
-  const report=await response.json();
-  const list=Array.isArray(report.opportunities)?report.opportunities:[];
-  meta.textContent='Poslední sken: '+(report.generated_at?new Date(report.generated_at).toLocaleString('cs-CZ'):'neznámý čas')+' · Kandidátů: '+list.length+' · Zdroj: '+(report.source||'GitHub');
-  if(!list.length){box.innerHTML='<div class="card">Scanner zatím nenašel žádné kandidáty. Další kontrola proběhne podle hodinového plánu.</div>';return;}
-  box.innerHTML=list.slice(0,30).map(item=>{const url=typeof item.url==='string'&&item.url.startsWith('https://github.com/')?item.url:'#';const imported=items.some(x=>x.sourceUrl===url);return '<article class="card"><div class="label">'+safe(item.repository||'GitHub issue')+' · skóre '+Number(item.score||0)+'</div><strong>'+safe(item.title||'Bez názvu')+'</strong><div class="sub">Inzerovaná odměna: '+safe(item.advertised_cash_reward||'neznámá')+' · komentářů: '+Number(item.comments||0)+'</div><div class="sub">Aktualizováno: '+safe(item.updated_at?new Date(item.updated_at).toLocaleDateString('cs-CZ'):'—')+'</div><p class="sub">'+safe((item.labels||[]).join(', '))+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">Otevřít zadání ↗</a><div class="toolbar" style="margin-top:10px"><button type="button" '+(imported?'disabled':'data-import="'+safe(url)+'"')+'>'+(imported?'Již v pipeline':'+ Přidat do pipeline')+'</button></div><div class="sub">Pouze kandidát: před nabídkou ověřit, že odměna je stále dostupná a financovaná.</div></article>'}).join('');
- }catch(err){
-  meta.textContent='Výsledky scanneru zatím nejsou dostupné.';
-  box.innerHTML='<div class="card">'+safe(err.message)+'<div class="sub">To neznamená, že scanner selhal; workflow ještě nemuselo proběhnout.</div></div>';
- }
+  const raw=localStorage.getItem(STORE);
+  if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.deals)){state=Object.assign(state,parsed);state.deals=state.deals.map(d=>Object.assign(defaultDeal(d),d));state.events=Array.isArray(state.events)?state.events:[];}}
+  else{
+   const legacy=JSON.parse(localStorage.getItem("are_pipeline_v1")||"[]");
+   if(Array.isArray(legacy)){state.deals=legacy.map(x=>{const d=defaultDeal({name:x.name,source:x.source,sourceUrl:x.sourceUrl,amount:x.amount,notes:x.notes,createdAt:x.createdAt});const map={lead:"new",draft:"offer_draft",sent:"offer_sent",active:"in_progress",done:"delivered",paid:"paid",lost:"rejected"};d.status=map[x.stage]||"new";return d;});}
+  }
+ }catch(e){state={version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}};}
 }
-$('opportunityList').addEventListener('click',e=>{const url=e.target.dataset.import;if(!url)return;const responseTitle=e.target.closest('article')?.querySelector('strong')?.textContent||'GitHub opportunity';if(items.some(x=>x.sourceUrl===url)){alert('Tato příležitost už v pipeline je.');return;}items.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:responseTitle,source:'GitHub scanner',sourceUrl:url,amount:0,stage:'lead',notes:'Kandidát ze scanneru. Před podáním nabídky ověřit financování, dostupnost, způsobilost a payout podmínky.',createdAt:new Date().toISOString()});save();loadOpportunities();});
-$('refreshOpportunities').addEventListener('click',loadOpportunities);
-load();render();
-loadOpportunities();
+function activeDeal(){return state.deals.find(d=>d.id===state.activeDealId)||null;}
+function optionsForDeals(filter){
+ const list=filter?state.deals.filter(filter):state.deals;
+ return list.map(d=>'<option value="'+esc(d.id)+'" '+(d.id===state.activeDealId?"selected":"")+'>'+esc(d.name)+" · "+esc(stageLabel(d.status))+"</option>").join("");
+}
+function stageBadge(id){
+ const color=["paid","accepted","qualified","ready"].includes(id)?"green":["verifying","offer_sent","in_progress","qa","delivered"].includes(id)?"amber":id==="rejected"?"red":"blue";
+ return '<span class="badge '+color+'">'+esc(stageLabel(id))+'</span>';
+}
+function nextAction(d){
+ if(!d)return"Vlož první příležitost nebo importuj kandidáta ze scanneru.";
+ const map={
+ new:"Prověř původní zadání a založ ověření odměny.",
+ verifying:"Doplň důkaz financování, dostupnost, způsobilost, podmínky výplaty a akceptační kritéria.",
+ qualified:"Připrav obchodní nabídku a jasný rozsah práce.",
+ offer_draft:"Zkontroluj návrh a odešli jej ručně přes zdrojovou platformu nebo e-mail.",
+ offer_sent:"Vyčkej na písemné přijetí a ověřené platební podmínky.",
+ accepted:"Vytvoř plán realizace a začni až podle potvrzené dohody.",
+ in_progress:"Dokonči zbývající úkoly a poté spusť QA kontrolu.",
+ qa:"Proveď všechny QA kontroly a dolož výsledky.",
+ ready:"Připrav a předej slíbené výstupy.",
+ delivered:"Sleduj platbu a zaznamenej ji až po skutečném přijetí.",
+ paid:"Zakázka je uzavřená; ulož zálohu a ponech auditní stopu.",
+ rejected:"Příležitost je uzavřená bez příjmu."
+ };
+ return map[d.status]||"Zkontroluj další krok.";
+}
+function metrics(){
+ const open=state.deals.filter(d=>!["paid","rejected"].includes(d.status));
+ const revenue=state.deals.filter(d=>d.status==="paid").reduce((s,d)=>s+(Number(d.paidAmount)||0),0);
+ const pipeline=state.deals.filter(d=>["offer_sent","accepted","in_progress","qa","ready","delivered"].includes(d.status)).reduce((s,d)=>s+(Number(d.amount)||0),0);
+ const candidates=state.scanner.opportunities.length;
+ $("metrics").innerHTML=[
+  ["Otevřené případy",open.length,"Neuzavřené příležitosti a zakázky"],
+  ["Odeslané nabídky",state.deals.filter(d=>["offer_sent","accepted","in_progress","qa","ready","delivered"].includes(d.status)).length,"Pouze ručně zaznamenané odeslání"],
+  ["Hodnota pipeline",money(pipeline),"Odhady, nikoli potvrzené příjmy"],
+  ["Ověřené příjmy",money(revenue),"Jen platby s referencí a potvrzením"]
+ ].map((x,i)=>'<div class="metric"><div class="label">'+x[0]+'</div><div class="value">'+x[1]+'</div><div class="hint">'+x[2]+'</div></div>').join("");
+ $("systemStatus").textContent="● "+candidates+" SCANNER KANDIDÁTŮ · "+state.deals.length+" PŘÍPADŮ";
+}
+function pageOverview(){
+ const d=state.deals.find(x=>!["paid","rejected"].includes(x.status));
+ const recent=state.events.slice(0,6);
+ return '<div class="section-head"><div><h2>Operační přehled</h2><p>Nejbližší bezpečný krok v obchodním procesu.</p></div><div class="row"><button class="primary" data-page="opportunities">Zobrazit kandidáty</button><button data-page="pipeline">Otevřít obchod</button></div></div>'+
+ '<div class="grid two"><section class="panel"><div class="kicker">Další doporučený krok</div><h2 style="margin:7px 0">'+(d?esc(d.name):"Čeká se na první příležitost")+'</h2><p class="muted smalltext">'+esc(nextAction(d))+'</p>'+(d?'<div class="deal-meta">'+stageBadge(d.status)+'</div><button class="primary" data-open-deal="'+esc(d.id)+'">Pokračovat v případu</button>':'<button class="primary" data-page="opportunities">Projít nalezené kandidáty</button>')+'</section>'+
+ '<section class="panel"><div class="kicker">Automatické vyhledávání</div><h2 style="margin:7px 0">'+state.scanner.opportunities.length+' kandidátů z posledního skenu</h2><p class="muted smalltext">Poslední sken: '+esc(dateLabel(state.scanner.generatedAt))+'</p><p class="tiny">Scanner pouze shromažďuje veřejná zadání. Financování a nárok na odměnu se potvrzují u původního zadavatele.</p><button data-page="opportunities">Zkontrolovat kandidáty</button></section></div>'+
+ '<div class="section"><div class="section-head"><div><h2>Pracovní moduly</h2><p>Každý modul provádí konkrétní krok, ne jen zobrazuje stav.</p></div></div><div class="grid three">'+
+ moduleCard("01","Opportunity Hunter","Pravidelný GitHub scan, filtr kandidátů, import do pipeline","Automatický scanner běží")+
+ moduleCard("02","Sales Agent","Generování návrhů nabídek, schválení a evidence odeslání","Pracovní návrhář")+
+ moduleCard("03","Production Agent","Rozpad zakázky na úkoly, průběh a předávací balíček","Řízení realizace")+
+ moduleCard("04","QA Agent","Akceptační kontrola, testy, bezpečnost a předání","Kontrolní brány")+
+ moduleCard("05","Revenue & Finance","Pipeline, reference přijetí, doklad platby a audit","Ruční potvrzení plateb")+
+ moduleCard("06","Orchestrator","Doporučení dalšího kroku a blokování neplatných přechodů","Pravidla workflow")+
+ '</div></div>'+
+ '<div class="section grid two"><div class="panel"><div class="section-head"><h2>Nová příležitost</h2></div><form id="newDealForm"><div class="formgrid"><label>Název / klient<input name="name" required maxlength="140" placeholder="Např. Oprava React aplikace"></label><label>Zdroj<input name="source" maxlength="100" placeholder="GitHub, Bounty, přímá poptávka"></label><label class="wide">Odkaz na původní zadání<input name="sourceUrl" type="url" placeholder="https://..."></label><label>Odhad odměny<input name="amount" type="number" min="0" step="0.01" value="0"></label><label>Měna<select name="currency"><option>EUR</option><option>USD</option><option>GBP</option></select></label><label class="wide">Popis a požadovaný výsledek<textarea name="description" placeholder="Co má být provedeno, jaký je výsledek a jak se pozná dokončení?"></textarea></label></div><div class="toolbar"><button class="primary" type="submit">Založit případ</button></div></form></div>'+
+ '<div class="panel"><div class="section-head"><h2>Poslední události</h2><button class="ghost small" data-page="activity">Celá historie</button></div>'+(recent.length?'<div class="timeline">'+recent.map(eventHTML).join("")+'</div>':'<div class="empty">Zatím žádná aktivita. Události se budou zapisovat při každém kroku workflow.</div>')+'</div></div>';
+}
+function moduleCard(n,name,desc,status){return '<div class="module"><div class="topline"><span class="kicker">'+n+' / MODULE</span><span class="module-status">● '+status+'</span></div><h3>'+name+'</h3><p>'+desc+'</p></div>';}
+function eventHTML(e){return '<div class="event"><strong>'+esc(e.action)+' · '+esc(e.dealName)+'</strong><p>'+esc(e.detail)+' · '+esc(dateLabel(e.at))+'</p></div>';}
+function candidateHTML(x){
+ const url=typeof x.url==="string"&&x.url.startsWith("https://github.com/")?x.url:"";
+ const imported=state.deals.some(d=>d.sourceUrl===url&&url);
+ return '<article class="candidate"><div class="row between"><span class="badge blue">'+esc(x.repository||"GitHub")+'</span><span class="badge amber">NEOVĚŘENO</span></div><h3>'+esc(x.title)+'</h3><div class="deal-meta"><span class="badge">'+esc(x.advertised_cash_reward||"Odměna neurčena")+'</span><span class="badge">Skóre '+Number(x.score||0)+'/9</span><span class="badge">'+Number(x.comments||0)+' komentářů</span></div><p class="tiny">Aktualizováno: '+esc(dateLabel(x.updated_at))+'</p><div class="candidate-foot">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Otevřít originální zadání ↗</a>':'<span class="tiny">Odkaz nedostupný</span>')+'<button class="small '+(imported?"ghost":"primary")+'" '+(imported?"disabled":'data-import-candidate="'+esc(url)+'"')+'>'+(imported?"Již importováno":"+ Importovat")+'</button></div><p class="tiny">Inzerovaná částka není potvrzení financování. Import vytvoří pouze nový případ ve stavu „Nová“.</p></article>';
+}
+function pageOpportunities(){
+ const list=state.scanner.opportunities||[];
+ return '<div class="section-head"><div><h2>Opportunity Hunter</h2><p>Veřejná GitHub zadání s kandidátní odměnou. Žádné automatické claimování ani závazné přihlášky.</p></div><div class="row"><button class="primary" id="refreshScan" '+(scanLoading?"disabled":"")+'>'+(scanLoading?"Načítám…":"Obnovit sken")+'</button></div></div>'+
+ '<div class="notice">Před importem nebo nabídkou ověř u původního zdroje, že úkol není obsazený, odměna je dostupná a financovaná, jsme způsobilí, termín je reálný a způsob výplaty vyhovuje. Sken tyto skutečnosti neumí plně potvrdit.</div>'+
+ '<div class="row between" style="margin:14px 0"><div class="tiny">Poslední aktualizace: '+esc(dateLabel(state.scanner.generatedAt))+' · Nalezeno: '+list.length+'</div><a href="https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/actions" target="_blank" rel="noopener noreferrer">Stav GitHub Actions ↗</a></div>'+
+ (list.length?'<div class="grid two">'+list.map(candidateHTML).join("")+'</div>':'<div class="empty">Scanner zatím nemá žádné kandidáty. Zkus obnovit seznam nebo počkej na další hodinový běh.</div>')+
+ '<div class="section panel"><h3>Jak se kandidát stane zakázkou</h3><div class="grid three"><div><span class="badge">1 · Ověřit</span><p class="tiny">Stav, dostupnost, financování, způsobilost a výplatu.</p></div><div><span class="badge">2 · Nabídnout</span><p class="tiny">Vytvořit návrh ceny, rozsahu, termínu a akceptace.</p></div><div><span class="badge">3 · Přijmout</span><p class="tiny">Zapsat písemné přijetí a platební podmínky před zahájením práce.</p></div></div></div>';
+}
+function dealCard(d,actions){
+ const progress=progressFor(d);
+ return '<article class="deal-card"><div class="row between"><div class="deal-title">'+esc(d.name)+'</div>'+stageBadge(d.status)+'</div><div class="deal-meta"><span class="badge">'+money(d.amount,d.currency)+'</span><span class="badge">'+esc(d.source||"Manuálně")+'</span></div><div class="progress"><span style="width:'+progress+'%"></span></div><p>'+esc((d.description||d.notes||"Bez popisu").slice(0,180))+'</p><div class="toolbar">'+actions+'</div></article>';
+}
+function progressFor(d){const i=STAGES.findIndex(s=>s.id===d.status);return d.status==="rejected"?0:d.status==="paid"?100:Math.max(5,Math.round((i/10)*100));}
+function pagePipeline(){
+ const list=state.deals.filter(d=>!["paid","rejected"].includes(d.status));
+ const closed=state.deals.filter(d=>["paid","rejected"].includes(d.status));
+ const selected=activeDeal();
+ let workspace="";
+ if(selected&&["new","verifying"].includes(selected.status)){
+  workspace=verificationWorkspace(selected);
+ }else if(selected&&["qualified","offer_draft","offer_sent"].includes(selected.status)){
+  workspace=pageSales();
+ }else if(selected){
+  workspace='<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>'+esc(selected.name)+'</h3><p>Další krok: '+esc(nextAction(selected))+'</p></div>'+stageBadge(selected.status)+'</div><button class="primary" data-open-deal="'+esc(selected.id)+'">Otevřít pracovní modul</button></div>';
+ }
+ return '<div class="section-head"><div><h2>Obchodní pipeline</h2><p>Vyber případ. Ověření a návrh nabídky jsou součástí tohoto workflow.</p></div><button data-page="overview">+ Nová příležitost</button></div>'+
+ (list.length?'<div class="grid two">'+list.map(d=>dealCard(d,'<button class="small primary" data-open-deal="'+esc(d.id)+'">Otevřít případ</button>')).join("")+'</div>':'<div class="empty">Pipeline je prázdná. Přidej vlastní poptávku nebo importuj kandidáta.</div>')+
+ (workspace?'<div class="section">'+workspace+'</div>':'')+
+ '<div class="section"><div class="section-head"><h2>Uzavřené případy</h2><span class="badge">'+closed.length+'</span></div>'+(closed.length?'<div class="list">'+closed.map(d=>dealCard(d,'<button class="small ghost" data-open-deal="'+esc(d.id)+'">Detail</button>')).join("")+'</div>':'<div class="empty">Zatím žádné uzavřené případy.</div>')+'</div>';
+}
+function dealSelect(filter,caption){
+ const list=state.deals.filter(filter);
+ if(!list.length)return '<div class="empty">Pro tento modul zatím není vhodná zakázka.</div>';
+ if(!state.activeDealId||!list.some(d=>d.id===state.activeDealId))state.activeDealId=list[0].id;
+ return '<label>'+caption+'<select id="dealSelector">'+list.map(d=>'<option value="'+esc(d.id)+'" '+(d.id===state.activeDealId?"selected":"")+'>'+esc(d.name)+' · '+esc(stageLabel(d.status))+'</option>').join("")+'</select></label>';
+}
+function pageSales(){
+ const eligible=d=>["qualified","offer_draft","offer_sent"].includes(d.status);
+ const sel=dealSelect(eligible,"Případ pro obchodního agenta");
+ if(!state.deals.some(eligible))return '<div class="section-head"><div><h2>Sales Agent</h2><p>Příprava nabídek a kontrola obchodních podmínek.</p></div></div><div class="empty">Nejprve ověř příležitost a přesuň ji do stavu Kvalifikovaná.</div>';
+ const d=activeDeal();if(!d||!eligible(d))return sel;
+ const offer=d.offerText||buildOffer(d);
+ return '<div class="section-head"><div><h2>Sales Agent</h2><p>Vytvoří návrh nabídky podle zadání. Odeslání stále provádíš ručně.</p></div></div><div class="panel"><div class="formgrid">'+sel+'<label>Cena nabídky ('+esc(d.currency)+')<input id="offerAmount" type="number" min="0" step="0.01" value="'+Number(d.amount||0)+'"></label></div><div class="formgrid" style="margin-top:12px"><label class="wide">Rozsah a zadání<textarea id="dealDescription">'+esc(d.description)+'</textarea></label><label>Požadovaný termín<input id="dealDeadline" type="date" value="'+esc(d.deadline||"")+'"></label><label>Výstupy / deliverables<input id="dealDeliverables" value="'+esc(d.deliverables||"")+'" placeholder="Zdrojový kód, testy, dokumentace…"></label></div><div class="toolbar"><button class="small" id="generateOffer">Vygenerovat návrh</button><button class="small ghost" id="copyOffer">Kopírovat nabídku</button><button class="small primary" id="saveOffer">Uložit návrh</button></div><label style="margin-top:12px">Návrh nabídky — zkontroluj fakta, cenu a termín<textarea id="offerText" style="min-height:270px">'+esc(offer)+'</textarea></label>'+
+ (d.status==="qualified"||d.status==="offer_draft"?'<div class="toolbar"><button class="good" id="markOfferReady">Označit jako připravenou</button></div>':'')+
+ (d.status==="offer_draft"?'<div class="panel" style="margin-top:14px"><h3>Evidence odeslání</h3><p class="tiny">Odeslání musíš provést na zdrojové platformě nebo e-mailem. Zde pouze zaznamenáme, že už skutečně odešlo.</p><label>Odkaz / ID odeslané nabídky<input id="offerSentRef" placeholder="URL, ID přihlášky nebo e-mailové vlákno"></label><div class="toolbar"><button class="primary" id="markOfferSent">Potvrdit ruční odeslání</button></div></div>':'')+
+ (d.status==="offer_sent"?'<div class="panel" style="margin-top:14px"><h3>Kontrola přijetí a platebních podmínek</h3><p class="tiny">Práci nelze zahájit jen na základě odeslané nabídky. Vyžadujeme písemné přijetí a dohledatelné potvrzení podmínek platby nebo escrow.</p><div class="formgrid"><label>Písemné přijetí / smlouva — reference<input id="buyerAcceptanceRef" value="'+esc(d.buyerAcceptanceRef)+'" placeholder="ID smlouvy, URL, e-mail…"></label><label>Funding / escrow / dohodnuté platební podmínky<input id="fundingTermsRef" value="'+esc(d.fundingTermsRef)+'" placeholder="ID escrow, smlouva, milestone…"></label></div><div class="toolbar"><button class="good" id="confirmAcceptance">Potvrdit přijetí a podmínky</button></div></div>':'')+'</div>';
+}
+function buildOffer(d){
+ const name=d.name||"Zadavateli";
+ return "Dobrý den,\\n\\nrád bych se ucházel o zakázku: "+name+".\\n\\nNavrhovaný rozsah:\\n"+(d.description||"[DOPLNIT přesný rozsah a akceptační kritéria]")+"\\n\\nVýstupy:\\n"+(d.deliverables||"[DOPLNIT konkrétní výstupy]")+"\\n\\nCena: "+money(d.amount,d.currency)+"\\nTermín: "+(d.deadline||"[DOPLNIT termín po potvrzení rozsahu]")+"\\n\\nPostup: nejprve potvrzení rozsahu, akceptačních kritérií a platebních podmínek; poté realizace, kontrola kvality a předání.\\n\\nProsím o potvrzení, že je zakázka stále dostupná, odměna je financovaná a výše uvedené podmínky jsou přijatelné.\\n\\nS pozdravem";
+}
+function defaultTasks(d){
+ const base=[
+ ["requirements","Upřesnit zadání a akceptační kritéria","Zapsat požadované chování, hranice rozsahu a podmínky dokončení."],
+ ["plan","Připravit technický plán","Rozdělit práci na malé kroky, identifikovat rizika a závislosti."],
+ ["implementation","Provést implementaci","Vytvořit dohodnutý výstup a zaznamenat důležité změny."],
+ ["tests","Spustit testy a kontroly","Ověřit hlavní scénáře, okrajové případy a případné regresní chyby."],
+ ["docs","Připravit dokumentaci","Doplnit návod, přehled změn a instrukce pro převzetí."],
+ ["handoff","Připravit předání","Zabalit výstupy, odkazy a poznámky pro zadavatele."]
+ ];
+ return base.map(x=>({id:x[0],name:x[1],detail:x[2],done:false}));
+}
+function pageDelivery(){
+ const eligible=d=>["accepted","in_progress","ready"].includes(d.status);
+ const sel=dealSelect(eligible,"Aktivní financovaná zakázka");
+ if(!state.deals.some(eligible))return '<div class="section-head"><div><h2>Production Agent</h2><p>Plánování a evidence realizace.</p></div></div><div class="empty">Zakázka se objeví po doloženém přijetí a platebních podmínkách v obchodním modulu.</div>';
+ const d=activeDeal();if(!d||!eligible(d))return sel;
+ const tasks=d.tasks||[];
+ const done=tasks.filter(t=>t.done).length;
+ return '<div class="section-head"><div><h2>Production Agent</h2><p>Strukturovaný plán práce. Tento modul práci eviduje a vede; sám neprovádí úpravy cizího kódu ani nepředstírá hotové výstupy.</p></div></div><div class="panel">'+sel+'<div class="grid two" style="margin-top:12px"><div><div class="kicker">Zakázka</div><h3>'+esc(d.name)+'</h3><p class="tiny">'+esc(d.description||"Rozsah nebyl doplněn.")+'</p></div><div><div class="kicker">Průběh</div><div class="value" style="font-size:25px">'+done+'/'+tasks.length+'</div><div class="progress"><span style="width:'+(tasks.length?Math.round(done/tasks.length*100):0)+'%"></span></div><p class="tiny">Dokončené úkoly</p></div></div>'+
+ (tasks.length?'<div class="section"><div class="section-head"><h3>Realizační plán</h3><button class="ghost small" id="resetTasks">Obnovit plán</button></div><div class="list">'+tasks.map(t=>'<label class="task '+(t.done?"done":"")+'"><input type="checkbox" data-task="'+esc(t.id)+'" '+(t.done?"checked":"")+'><span><span class="task-name">'+esc(t.name)+'</span><span class="task-desc">'+esc(t.detail)+'</span></span></label>').join("")+'</div></div>':'<div class="empty" style="margin-top:14px">Zatím není vytvořen plán realizace.</div>')+
+ '<div class="toolbar">'+(d.status==="accepted"?'<button class="primary" id="createPlan">Vytvořit realizační plán a zahájit evidenci práce</button>':'')+(d.status==="in_progress"&&tasks.length&&done===tasks.length?'<button class="good" id="moveToQA">Všechny úkoly hotové — předat do QA</button>':'')+'</div>'+
+ (d.status==="ready"?'<div class="panel" style="margin-top:14px"><h3>Předávací brána</h3><p class="tiny">Zapiš skutečný odkaz na doručené soubory, commit, dokument nebo platformní předání.</p><label>Reference předání / URL výstupu<input id="deliveryRef" value="'+esc(d.deliveryRef||"")+'" placeholder="Odkaz na hotový výstup / submission ID"></label><div class="toolbar"><button class="good" id="markDelivered">Potvrdit ruční předání</button></div></div>':'')+'</div>';
+}
+function pageQA(){
+ const eligible=d=>d.status==="qa";
+ const sel=dealSelect(eligible,"Zakázka k QA kontrole");
+ if(!state.deals.some(eligible))return '<div class="section-head"><div><h2>QA Agent</h2><p>Kontrola kvality a připravenosti k předání.</p></div></div><div class="empty">Zakázka bude dostupná po dokončení realizačního plánu.</div>';
+ const d=activeDeal();if(!d||d.status!=="qa")return sel;
+ const qa=d.qa||{};
+ const done=QA_ITEMS.filter(x=>qa[x[0]]===true).length;
+ return '<div class="section-head"><div><h2>QA Agent</h2><p>Ověření rozsahu, akceptace, testů, bezpečnosti a předání.</p></div></div><div class="panel">'+sel+'<h3 style="margin-top:14px">'+esc(d.name)+'</h3><div class="row between"><span class="tiny">Hotové kontroly: '+done+'/'+QA_ITEMS.length+'</span><span class="badge '+(done===QA_ITEMS.length?"green":"amber")+'">'+Math.round(done/QA_ITEMS.length*100)+' %</span></div><div class="progress" style="margin:7px 0 12px"><span style="width:'+Math.round(done/QA_ITEMS.length*100)+'%"></span></div>'+
+ QA_ITEMS.map(x=>'<label class="checkline"><input type="checkbox" data-qa="'+x[0]+'" '+(qa[x[0]]?"checked":"")+'><span><strong>'+esc(x[1])+'</strong><span>Potvrď pouze po skutečné kontrole.</span></span></label>').join("")+
+ '<label style="margin-top:12px">QA poznámky / výsledky testů<textarea id="qaNotes" placeholder="Co bylo ověřeno, jaké testy proběhly, případné známé vady…">'+esc(d.qaNotes||"")+'</textarea></label><div class="toolbar"><button class="primary" id="saveQANotes">Uložit QA poznámky</button><button class="good" id="qaPass" '+(done!==QA_ITEMS.length?"disabled":"")+'>QA prošlo — připravit předání</button></div><p class="tiny">QA lze uzavřít pouze po potvrzení všech kontrol. Pokud něco selže, oprav realizaci a spusť QA znovu.</p></div>';
+}
+function pageFinance(){
+ const list=state.deals.filter(d=>["delivered","paid"].includes(d.status));
+ if(!list.length)return '<div class="section-head"><div><h2>Revenue & Finance</h2><p>Evidence očekávaných a skutečně přijatých peněz.</p></div></div><div class="empty">Finance zobrazí zakázku po jejím předání. Dokud platba nedorazí, příjem zůstává nulový.</div>';
+ if(!state.activeDealId||!list.some(d=>d.id===state.activeDealId))state.activeDealId=list[0].id;
+ const d=activeDeal();
+ return '<div class="section-head"><div><h2>Revenue & Finance</h2><p>Oddělujeme odhadovanou hodnotu zakázky od skutečně přijaté platby.</p></div></div><div class="panel">'+dealSelect(x=>["delivered","paid"].includes(x.status),"Předaná zakázka")+'<div class="grid two" style="margin-top:14px"><div><div class="kicker">Dohodnutá hodnota</div><div class="value" style="font-size:25px">'+money(d.amount,d.currency)+'</div><p class="tiny">Není to skutečný příjem.</p></div><div><div class="kicker">Stav platby</div><div class="value" style="font-size:22px">'+(d.status==="paid"?'<span style="color:var(--green)">POTVRZENO</span>':'ČEKÁ NA PLATBU')+'</div><p class="tiny">'+(d.status==="paid"?"Reference: "+esc(d.paymentRef):"Započítáme až po skutečném připsání peněz.")+'</p></div></div>'+
+ (d.status==="delivered"?'<div class="notice" style="margin:12px 0">Neoznačuj platbu jako přijatou na základě faktury, slibu nebo screenshotu od zadavatele. Potvrď ji až po ověření ve vlastním účtu nebo na platební platformě.</div><div class="formgrid"><label>Skutečně přijatá částka ('+esc(d.currency)+')<input id="paidAmount" type="number" min="0.01" step="0.01" value="'+Number(d.amount||0)+'"></label><label>Reference platby / bankovní transakce<input id="paymentRef" placeholder="Transakce ID, účetní reference…"></label><label class="wide">Datum přijetí<input id="paidDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label></div><label class="checkline"><input id="paymentConfirmed" type="checkbox"><span><strong>Potvrzuji, že peníze jsou skutečně připsané a dostupné.</strong><span>Bez tohoto potvrzení a reference se příjem nezaúčtuje.</span></span></label><div class="toolbar"><button class="good" id="markPaid">Potvrdit skutečně přijatou platbu</button></div>':'<div class="success-note" style="margin-top:14px">Platba byla v této lokální evidenci potvrzena částkou '+money(d.paidAmount,d.currency)+' dne '+esc(d.paidAt?new Date(d.paidAt).toLocaleDateString("cs-CZ"):"—")+'. Ulož si zálohu včetně reference.</div>')+
+ '</div>';
+}
+function pageActivity(){
+ return '<div class="section-head"><div><h2>Auditní historie</h2><p>Lokální záznamy důležitých akcí. Nejde o serverový audit ani synchronizovanou evidenci.</p></div></div>'+(state.events.length?'<div class="panel"><div class="timeline">'+state.events.map(eventHTML).join("")+'</div></div>':'<div class="empty">Zatím nebyly zaznamenány žádné události.</div>');
+}
+function render(){
+ metrics();
+ document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===state.activePage));
+ const pageMap={overview:pageOverview,opportunities:pageOpportunities,pipeline:pagePipeline,delivery:pageDelivery,qa:pageQA,finance:pageFinance,activity:pageActivity};
+ $("page").innerHTML=(pageMap[state.activePage]||pageOverview)();
+ save();
+}
+function goto(page){state.activePage=page;render();window.scrollTo({top:0,behavior:"smooth"});}
+function getDeal(id){return state.deals.find(d=>d.id===id)||null;}
+function importCandidate(url){
+ const c=state.scanner.opportunities.find(x=>x.url===url);if(!c||state.deals.some(d=>d.sourceUrl===url))return;
+ const match=String(c.advertised_cash_reward||"").match(/([0-9][0-9,.]*)/);
+ const n=match?Number(match[1].replace(/,/g,"")):0;
+ const currency=String(c.advertised_cash_reward||"").includes("€")?"EUR":String(c.advertised_cash_reward||"").includes("£")?"GBP":"USD";
+ const d=defaultDeal({name:c.title,source:"GitHub Opportunity Hunter",sourceUrl:url,amount:n,currency,description:"Kandidát ze scanneru. Před kvalifikací ověřit skutečnou odměnu, financování, dostupnost, způsobilost, akceptační kritéria a způsob výplaty."});
+ d.status="new";state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Import kandidáta","Případ vytvořen pouze jako neověřená příležitost.");save();goto("pipeline");
+}
+async function loadScanner(){
+ if(scanLoading)return;scanLoading=true;render();
+ try{
+  const r=await fetch("/opportunities.json?ts="+Date.now(),{cache:"no-store"});
+  if(!r.ok)throw new Error("Scanner report HTTP "+r.status);
+  const x=await r.json();state.scanner={generatedAt:x.generated_at||null,count:Number(x.count)||0,opportunities:Array.isArray(x.opportunities)?x.opportunities:[]};
+ }catch(e){state.scanner.opportunities=[];state.scanner.error=String(e.message||e);}
+ scanLoading=false;save();render();
+}
+function verifyDeal(d){
+ d.status="verifying";save();goto("pipeline");
+}
+function qualifies(d){
+ const v=d.verification||{};
+ return ["funded","available","eligibility","payout","criteria"].every(k=>v[k]===true)&&String(v.evidence||"").trim().length>=5;
+}
+function saveVerification(d){
+ const keys=["funded","available","eligibility","payout","criteria"];
+ keys.forEach(k=>{const el=$("verify_"+k);d.verification[k]=!!(el&&el.checked);});
+ d.verification.evidence=$("verifyEvidence").value.trim();
+ if(qualifies(d)){d.status="qualified";addEvent(d,"Příležitost kvalifikována","Všechny kontrolní body byly ručně potvrzeny. Reference: "+d.verification.evidence);}
+ else{d.status="verifying";addEvent(d,"Ověření uloženo","Ověření stále není úplné; případ nelze nabídnout.");}
+ save();render();
+}
+function verificationWorkspace(d){
+ return '<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>Ověřovací brána</h3><p>'+esc(d.name)+'</p></div>'+stageBadge(d.status)+'</div><p class="tiny">Otevři původní zadání a potvrď každý bod na základě zdroje. Nikdy nezaškrtávej podle odhadu nebo jen podle textu scanneru.</p>'+
+ (d.sourceUrl?'<p><a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Otevřít původní zadání ↗</a></p>':'')+
+ [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<label class="checkline"><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><span><strong>'+x[1]+'</strong><span>Potvrď pouze po ověření u původního zadavatele.</span></span></label>').join("")+
+ '<label style="margin-top:10px">Reference ověření / URL důkazu<input id="verifyEvidence" value="'+esc(d.verification.evidence||"")+'" placeholder="Odkaz na escrow, oficiální bounty stránku, podmínky výplaty…"></label><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit ověření</button></div></div>';
+}
+function saveDealEdits(d){
+ const desc=$("dealDescription");if(desc)d.description=desc.value.trim();
+ const amount=$("offerAmount");if(amount)d.amount=Math.max(0,Number(amount.value)||0);
+ const dl=$("dealDeadline");if(dl)d.deadline=dl.value;
+ const del=$("dealDeliverables");if(del)d.deliverables=del.value.trim();
+}
+function runAction(action,d){
+ if(!d)return;
+ if(action==="open-deal"){
+  state.activeDealId=d.id;
+  const target=["accepted","in_progress","ready"].includes(d.status)?"delivery":d.status==="qa"?"qa":["delivered","paid"].includes(d.status)?"finance":"pipeline";
+  goto(target);
+ }
+ if(action==="start-verification"){state.activeDealId=d.id;d.status="verifying";addEvent(d,"Zahájeno ověření","Případ čeká na ověření všech podmínek.");save();goto("pipeline");}
+}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)goto(b.dataset.page);});
+$("page").addEventListener("click",async e=>{
+ const pageBtn=e.target.closest("[data-page]");if(pageBtn){goto(pageBtn.dataset.page);return;}
+ const open=e.target.closest("[data-open-deal]");if(open){const d=getDeal(open.dataset.openDeal);if(d)runAction("open-deal",d);return;}
+ const imp=e.target.closest("[data-import-candidate]");if(imp){importCandidate(imp.dataset.importCandidate);return;}
+ const id=state.activeDealId;const d=activeDeal();
+ if(e.target.id==="refreshScan"){loadScanner();return;}
+ if(e.target.id==="startVerification"&&d){d.status="verifying";addEvent(d,"Zahájeno ověření","Kontrolní body se nyní ověřují u původního zadavatele.");save();render();return;}
+ if(e.target.id==="saveVerification"&&d){saveVerification(d);return;}
+ if(e.target.id==="generateOffer"&&d){saveDealEdits(d);d.offerText=buildOffer(d);$("offerText").value=d.offerText;save();return;}
+ if(e.target.id==="copyOffer"){const t=$("offerText");if(t){t.select();try{await navigator.clipboard.writeText(t.value);alert("Návrh zkopírován.");}catch{alert("Označ text a zkopíruj jej ručně.");}}return;}
+ if(e.target.id==="saveOffer"&&d){saveDealEdits(d);d.offerText=$("offerText").value;addEvent(d,"Návrh nabídky uložen","Text zůstává konceptem, nebyl odeslán.");save();render();return;}
+ if(e.target.id==="markOfferReady"&&d){saveDealEdits(d);d.offerText=$("offerText").value;d.status="offer_draft";addEvent(d,"Nabídka připravena","Návrh je uložen; před odesláním vyžaduje kontrolu člověkem.");save();render();return;}
+ if(e.target.id==="markOfferSent"&&d){const ref=$("offerSentRef").value.trim();if(!ref){alert("Doplň referenci odeslané nabídky.");return;}d.offerSentRef=ref;d.status="offer_sent";addEvent(d,"Nabídka odeslána","Ručně odesláno. Reference: "+ref);save();render();return;}
+ if(e.target.id==="confirmAcceptance"&&d){const accept=$("buyerAcceptanceRef").value.trim(),fund=$("fundingTermsRef").value.trim();if(!accept||!fund){alert("Doplň písemné přijetí i funding/platební podmínky.");return;}if(!confirm("Potvrzuješ, že zadavatel přijal nabídku a platební podmínky/escrow jsou skutečně ověřené?"))return;d.buyerAcceptanceRef=accept;d.fundingTermsRef=fund;d.status="accepted";addEvent(d,"Zakázka přijata","Písemné přijetí a platební podmínky zaznamenány.");save();goto("delivery");return;}
+ if(e.target.id==="createPlan"&&d){if(!d.buyerAcceptanceRef||!d.fundingTermsRef){alert("Chybí doklad o přijetí nebo platebních podmínkách.");return;}d.tasks=defaultTasks(d);d.status="in_progress";addEvent(d,"Realizace zahájena","Vytvořen základní plán šesti úkolů.");save();render();return;}
+ if(e.target.id==="resetTasks"&&d){if(!confirm("Obnovit realizační plán? Již dokončené úkoly se resetují."))return;d.tasks=defaultTasks(d);addEvent(d,"Plán obnoven","Úkoly byly vráceny do výchozího stavu.");save();render();return;}
+ if(e.target.id==="moveToQA"&&d){if(!d.tasks.length||d.tasks.some(t=>!t.done)){alert("Nejdřív dokonči všechny úkoly.");return;}d.status="qa";d.qa={};addEvent(d,"Předáno do QA","Realizační plán dokončen; čeká na kontrolu.");save();goto("qa");return;}
+ if(e.target.id==="saveQANotes"&&d){d.qaNotes=$("qaNotes").value.trim();addEvent(d,"QA poznámky uloženy",d.qaNotes);save();render();return;}
+ if(e.target.id==="qaPass"&&d){if(QA_ITEMS.some(x=>!d.qa[x[0]])){alert("Nejsou dokončené všechny QA kontroly.");return;}if(!d.qaNotes||d.qaNotes.length<5){alert("Zapiš stručný výsledek testů a kontroly.");return;}d.status="ready";addEvent(d,"QA prošlo","Všechny kontroly potvrzeny; případ připraven k předání.");save();render();return;}
+ if(e.target.id==="markDelivered"&&d){const ref=$("deliveryRef").value.trim();if(!ref){alert("Doplň odkaz nebo referenci skutečně předaného výstupu.");return;}if(!confirm("Potvrzuješ, že výstup byl skutečně předán zadavateli?"))return;d.deliveryRef=ref;d.status="delivered";addEvent(d,"Výstup předán","Reference: "+ref);save();goto("finance");return;}
+ if(e.target.id==="markPaid"&&d){const amount=Number($("paidAmount").value),ref=$("paymentRef").value.trim(),confirmed=$("paymentConfirmed").checked,dt=$("paidDate").value;if(!confirmed||!(amount>0)||!ref||!dt){alert("Vyžaduji potvrzení skutečného přijetí, částku, datum a referenci.");return;}if(!confirm("Opravdu jsou tyto peníze již připsané a dostupné na účtu nebo platební platformě?"))return;d.paidAmount=amount;d.paymentRef=ref;d.paidAt=dt;d.status="paid";addEvent(d,"Platba ověřena",money(amount,d.currency)+" · "+ref);save();render();return;}
+});
+$("page").addEventListener("change",e=>{
+ if(e.target.id==="dealSelector"){state.activeDealId=e.target.value;render();return;}
+ if(e.target.dataset.task){const d=activeDeal();if(!d)return;const t=(d.tasks||[]).find(x=>x.id===e.target.dataset.task);if(t){t.done=e.target.checked;addEvent(d,t.done?"Úkol dokončen":"Úkol znovu otevřen",t.name);save();render();}return;}
+ if(e.target.dataset.qa){const d=activeDeal();if(!d)return;d.qa=d.qa||{};d.qa[e.target.dataset.qa]=e.target.checked;save();render();return;}
+});
+$("page").addEventListener("submit",e=>{
+ if(e.target.id==="newDealForm"){e.preventDefault();const f=new FormData(e.target);const d=defaultDeal({name:String(f.get("name")||"").trim(),source:String(f.get("source")||"").trim(),sourceUrl:String(f.get("sourceUrl")||"").trim(),amount:Number(f.get("amount"))||0,currency:String(f.get("currency")||"EUR"),description:String(f.get("description")||"").trim()});if(!d.name)return;state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Případ založen","Nový obchodní případ vytvořen.");save();goto("pipeline");}
+});
+$("exportBtn").addEventListener("click",()=>{
+ const payload=JSON.stringify({product:"Autonomous Revenue Engine",exportedAt:new Date().toISOString(),state},null,2);
+ const blob=new Blob([payload],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="autonomous-revenue-engine-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);
+});
+$("importFile").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const obj=JSON.parse(await file.text());const imported=obj.state||obj;
+  if(!imported||!Array.isArray(imported.deals)||!confirm("Nahradit současné lokální záznamy "+state.deals.length+" novými záznamy "+imported.deals.length+" ze zálohy?"))return;
+  state=Object.assign({version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}},imported);
+  state.deals=state.deals.map(d=>Object.assign(defaultDeal(d),d));addEvent(null,"Záloha obnovena","Importováno "+state.deals.length+" případů.");save();goto("overview");
+ }catch(err){alert("Soubor není platná záloha Autonomous Revenue Engine.");}
+ e.target.value="";
+});
+load();render();loadScanner();
 })();
-</script></body></html>
+</script>
+</body>
+</html>
