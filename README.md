@@ -20,3 +20,11 @@ This first commit is a static dashboard shell. It does not claim that agents, in
 
 ## Deployment
 The project is intended for a separate Vercel project linked to this repository. No EmergencyCard project should be modified.
+
+## Opportunity Hunter
+
+The read-only GitHub scanner runs from GitHub Actions on an hourly schedule (minute 23 UTC) and on changes to the main branch. It writes candidate records to `public/opportunities.json`, which the dashboard reads.
+
+The scanner only keeps issues with an explicit cash amount on a bounty/reward line, skips assigned and heavily discussed issues, and marks every result as unverified. It never claims work, comments, opens pull requests, or contacts maintainers. Before spending time, manually verify funding, eligibility, availability, acceptance criteria, and payout terms.
+
+The workflow ignores commits that change only `public/opportunities.json` and rebases generated report commits onto the latest `main` to avoid recursive runs and concurrent push conflicts.
