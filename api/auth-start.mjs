@@ -15,7 +15,7 @@ export default {
     }
 
     const state = randomBytes(32).toString("hex");
-    const callback = new URL("/api/auth-callback", request.url).toString();
+    const callback = "https://autonomous-revenue-engine-beta.vercel.app/api/auth-callback";
     const authorize = new URL("https://github.com/login/oauth/authorize");
     authorize.searchParams.set("client_id", clientId);
     authorize.searchParams.set("redirect_uri", callback);
