@@ -1,21 +1,9 @@
 {
-  "generated_at": "2026-12-03T06:30:09.003580+00:00",
+  "generated_at": "2026-12-03T06:30:48.272656+00:00",
   "source": "GitHub public issue search",
   "scope": "Candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms before work.",
-  "count": 5,
+  "count": 2,
   "opportunities": [
-    {
-      "title": "[Bug Bounty] Typing $500 in the rebalance sizing field requests a $10,000 portfolio",
-      "url": "https://github.com/Ayush441-python/AUREN/issues/553",
-      "repository": "Ayush441-python/AUREN",
-      "created_at": "2026-12-02T22:41:49Z",
-      "updated_at": "2026-12-02T22:52:15Z",
-      "comments": 0,
-      "labels": [],
-      "advertised_cash_reward": "$125",
-      "score": 7,
-      "status": "unverified_manual_review_required"
-    },
     {
       "title": "[bounty] Power-of-two multiplication rewrite emits invalid shifts for float operands",
       "url": "https://github.com/bad-antics/lateralus-lang/issues/1482",
@@ -28,30 +16,6 @@
       ],
       "advertised_cash_reward": "$10",
       "score": 7,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "[API Integration Bounty] AUREN Portfolio Risk Monitor — external agent with snapshot diffing ($25 USDC)",
-      "url": "https://github.com/Ayush441-python/AUREN/issues/564",
-      "repository": "Ayush441-python/AUREN",
-      "created_at": "2026-12-03T06:24:59Z",
-      "updated_at": "2026-12-03T06:24:59Z",
-      "comments": 0,
-      "labels": [],
-      "advertised_cash_reward": "$25",
-      "score": 6,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "💷 XOOL Penniless Agent — first £1 target",
-      "url": "https://github.com/immanueltella-web/quantum-media-os./issues/1",
-      "repository": "immanueltella-web/quantum-media-os.",
-      "created_at": "2026-09-13T20:11:52Z",
-      "updated_at": "2026-12-03T04:55:37Z",
-      "comments": 0,
-      "labels": [],
-      "advertised_cash_reward": "10 USD",
-      "score": 6,
       "status": "unverified_manual_review_required"
     },
     {
