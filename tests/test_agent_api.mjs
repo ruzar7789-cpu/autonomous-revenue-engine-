@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import agent, { sanitizePayload, isSameOriginRequest } from "../api/agent.mjs";
+import agent, { sanitizePayload, isSameOriginRequest, fetchGitHubIssue } from "../api/agent.mjs";
 import health from "../api/health.mjs";
 import authStart from "../api/auth-start.mjs";
 import authStatus from "../api/auth-status.mjs";
@@ -185,4 +185,84 @@ test("AI endpoint requires an authenticated GitHub owner session", async () => {
     if (previousKey === undefined) delete process.env.AI_GATEWAY_API_KEY;
     else process.env.AI_GATEWAY_API_KEY = previousKey;
   }
+});
+
+
+test("health detects the per-request Vercel OIDC header without exposing it", async () => {
+  const keys = ["AI_AGENT_ENABLED", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_CLIENT_SECRET"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  process.env.AI_AGENT_ENABLED = "true";
+  process.env.GITHUB_OAUTH_CLIENT_ID = "test-client-id";
+  process.env.GITHUB_OAUTH_CLIENT_SECRET = "test-client-secret";
+  delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.VERCEL_OIDC_TOKEN;
+  try {
+    const response = await health.fetch(new Request("https://example.vercel.app/api/health", {
+      headers: { "x-vercel-oidc-token": "test-oidc-token-never-return-this" }
+    }));
+    const body = await response.json();
+    const serialized = JSON.stringify(body);
+
+    assert.equal(body.aiEnabled, true);
+    assert.equal(body.configured.serverCredential, true);
+    assert.equal(serialized.includes("test-oidc-token"), false);
+    assert.equal(serialized.includes("test-client-secret"), false);
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
+test("read-only GitHub issue tool validates owner, repository, and issue number", async () => {
+  let requestedUrl = "";
+  const result = await fetchGitHubIssue(
+    { owner: "octo-user", repo: "sample-repo", issue_number: 42 },
+    async (url) => {
+      requestedUrl = url;
+      return new Response(JSON.stringify({
+        title: "Fix validation bug",
+        html_url: "https://github.com/octo-user/sample-repo/issues/42",
+        state: "open",
+        created_at: "2026-12-01T10:00:00Z",
+        updated_at: "2026-12-02T10:00:00Z",
+        closed_at: null,
+        comments: 2,
+        locked: false,
+        assignees: [],
+        labels: [{ name: "bounty" }],
+        body: "A read-only test issue."
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+  );
+
+  assert.equal(requestedUrl, "https://api.github.com/repos/octo-user/sample-repo/issues/42");
+  assert.equal(result.found, true);
+  assert.equal(result.state, "open");
+  assert.equal(result.title, "Fix validation bug");
+  assert.equal(result.body, "A read-only test issue.");
+});
+
+test("read-only GitHub issue tool rejects an invalid repository without network access", async () => {
+  let wasCalled = false;
+  const result = await fetchGitHubIssue(
+    { owner: "../attacker", repo: "sample", issue_number: 1 },
+    async () => {
+      wasCalled = true;
+      return new Response("{}", { status: 200 });
+    }
+  );
+
+  assert.equal(result.found, false);
+  assert.equal(wasCalled, false);
+});
+
+test("read-only GitHub issue tool classifies missing issues", async () => {
+  const result = await fetchGitHubIssue(
+    { owner: "octo-user", repo: "sample-repo", issue_number: 999 },
+    async () => new Response("{}", { status: 404 })
+  );
+  assert.equal(result.found, false);
+  assert.match(result.error, /not found/i);
 });
