@@ -1,0 +1,33 @@
+name: Opportunity Hunter
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+concurrency:
+  group: opportunity-hunter
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Scan public GitHub issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/opportunity_hunter.py
+      - name: Commit changed report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/opportunities.json
+          if git diff --cached --quiet; then
+            echo "No report changes."
+          else
+            git commit -m "Update public GitHub opportunity scan"
+            git push
+          fi
