@@ -39,9 +39,12 @@ def main():
         finally:
             Path(path).unlink(missing_ok=True)
 
-    for api_file in (ROOT / "api" / "agent.mjs", ROOT / "api" / "health.mjs"):
-        if not api_file.is_file():
-            raise SystemExit("Missing server-side API function: " + str(api_file.relative_to(ROOT)))
+    api_files = sorted((ROOT / "api").glob("*.mjs"))
+    required_api = {"agent.mjs", "health.mjs", "auth-start.mjs", "auth-callback.mjs", "auth-status.mjs", "auth-logout.mjs"}
+    present_api = {path.name for path in api_files}
+    if not required_api.issubset(present_api):
+        raise SystemExit("Missing server-side API functions: " + ", ".join(sorted(required_api - present_api)))
+    for api_file in api_files:
         subprocess.run(["node", "--check", str(api_file)], check=True, capture_output=True, text=True)
 
     print("Dashboard integrity OK: mirrored entrypoints, AI routes, and JavaScript syntax verified.")
