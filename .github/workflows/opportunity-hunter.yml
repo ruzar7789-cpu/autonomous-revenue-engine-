@@ -27,7 +27,7 @@ jobs:
       - name: Run scanner unit tests
         run: python3 -m unittest discover -s tests -v
       - name: Run server-side AI API tests
-        run: node --test tests/test_agent_api.mjs
+        run: node --test tests/*.mjs
       - name: Validate dashboard and JavaScript syntax
         run: python3 scripts/validate_dashboard.py
       - name: Scan public GitHub issues

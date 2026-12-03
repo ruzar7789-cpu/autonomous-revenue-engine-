@@ -7,7 +7,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 - Separate repository and Vercel deployment from EmergencyCard.
 - No shared environment variables, secrets, payment credentials, or Stripe settings.
 - No server database and no password storage.
-- The dashboard stores operational records in the current browser's local storage. Records do not sync across devices or browsers; export regular JSON backups.
+- The dashboard keeps operational records in the current browser's local storage. Private cloud sync is available after owner-only GitHub sign-in; the server stores encrypted envelopes only, while encryption and decryption happen in the browser. A passphrase is entered at sync time and is never stored by the application.
 - No paid APIs, AI model keys, advertising spend, purchases, transfers, or financial commitments are required by the current build.
 
 ## Operational workflow
@@ -19,6 +19,14 @@ Independent operations workspace for discovering opportunities, qualifying engag
 5. **Production Agent** creates and tracks a delivery plan, including custom tasks. It is an operations checklist and work manager, not a remote code-execution agent.
 6. **QA Agent** requires all quality checks and written test notes before the deliverable can be marked ready.
 7. **Handoff and finance** require a real delivery reference. Revenue is counted only when the operator confirms that funds are actually received and records a payment reference, amount, and date.
+
+## Encrypted cloud synchronization
+
+- The browser encrypts each workspace snapshot with PBKDF2-SHA-256 (310,000 iterations) and AES-256-GCM before upload.
+- The passphrase is requested at the time of synchronization and is not stored or sent to the server.
+- `api/sync.mjs` accepts only validated encrypted envelopes, requires the authorized GitHub owner session, enforces same-origin requests and a 5 MiB request limit, and stores blobs with private access.
+- The API retains at most 10 recent snapshots per owner. The browser decrypts and merges records locally by stable ID and timestamps; the server never receives plaintext workspace records.
+- Manual encrypted `.arex` export/import remains available as an offline backup and transfer path. Keep a separate backup because cloud sync is not a substitute for an independent backup.
 
 ## Automation boundary
 
@@ -119,7 +127,7 @@ Add the resulting client ID and client secret to Vercel Environment Variables fo
 Run the AI route tests:
 
 ```bash
-node --test tests/test_agent_api.mjs
+node --test tests/*.mjs
 python3 scripts/validate_dashboard.py
 ```
 
