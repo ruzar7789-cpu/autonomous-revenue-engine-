@@ -29,7 +29,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
  <div class="brand">AUTONOMOUS REVENUE ENGINE<small>OPERATIONS CONSOLE · INDEPENDENT WORKSPACE</small></div>
  <div class="header-actions">
   <span class="status" id="systemStatus">● LOCAL WORKSPACE</span><button class="ghost small" id="headerAuth" type="button">Přihlásit přes GitHub</button>
-  <button class="ghost small" id="exportBtn">Export zálohy</button><button class="ghost small" id="encryptedExportBtn">Šifrovaný přenos</button>
+  <button class="ghost small" id="exportBtn">Export zálohy</button><button class="ghost small" id="encryptedExportBtn">Šifrovaný přenos</button><button class="ghost small" id="syncNowBtn">Synchronizovat nyní</button>
   <label class="file-label"><span class="ghost small" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 9px;cursor:pointer">Import zálohy / šifrovaného přenosu</span><input id="importFile" type="file" accept="application/json"></label>
  </div>
 </header>
@@ -112,6 +112,47 @@ function base64ToBytes(value){const binary=atob(value);const bytes=new Uint8Arra
 async function deriveTransferKey(passphrase,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(passphrase),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 async function exportEncryptedTransfer(){if(!crypto?.subtle)throw new Error('Tento prohlížeč nepodporuje bezpečné šifrování.');const first=prompt('Zadej heslovou frázi pro šifrovaný přenos (alespoň 12 znaků). Neukládá se do aplikace.');if(first===null)return;if(first.length<12)throw new Error('Heslová fráze musí mít alespoň 12 znaků.');const second=prompt('Zopakuj heslovou frázi.');if(second===null)return;if(first!==second)throw new Error('Heslové fráze se neshodují.');const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await deriveTransferKey(first,salt);const plaintext=new TextEncoder().encode(JSON.stringify({product:'Autonomous Revenue Engine',exportedAt:new Date().toISOString(),state}));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);const envelope={format:'are-encrypted-transfer',version:1,kdf:'PBKDF2-SHA-256',iterations:310000,cipher:'AES-256-GCM',salt:bytesToBase64(salt),iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='are-encrypted-transfer-'+new Date().toISOString().slice(0,10)+'.arex';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function decryptEncryptedTransfer(envelope,passphrase){if(envelope.format!=='are-encrypted-transfer'||envelope.version!==1||envelope.kdf!=='PBKDF2-SHA-256'||envelope.iterations!==310000||envelope.cipher!=='AES-256-GCM')throw new Error('Neznámý nebo nepodporovaný formát šifrovaného přenosu.');const salt=base64ToBytes(envelope.salt),iv=base64ToBytes(envelope.iv),ciphertext=base64ToBytes(envelope.ciphertext);if(salt.length!==16||iv.length!==12||ciphertext.length>5*1024*1024)throw new Error('Neplatná struktura šifrovaného souboru.');const key=await deriveTransferKey(passphrase,salt);const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ciphertext);return JSON.parse(new TextDecoder().decode(plaintext));}
+
+function mergeWorkspaceState(incoming){
+ if(!incoming||!Array.isArray(incoming.deals)||!Array.isArray(incoming.events))throw new Error("Cloudový záznam nemá platný formát.");
+ const byId=new Map(state.deals.map(d=>[d.id,d]));
+ for(const item of incoming.deals){if(!item||typeof item.id!=="string")continue;const current=byId.get(item.id);const stamp=x=>Date.parse(x?.updatedAt||x?.createdAt||0)||0;if(!current||stamp(item)>=stamp(current))byId.set(item.id,item);}
+ const eventMap=new Map(state.events.map(x=>[x.id,x]));
+ for(const event of incoming.events){if(event&&typeof event.id==="string"&&!eventMap.has(event.id))eventMap.set(event.id,event);}
+ state.deals=[...byId.values()].slice(0,500);
+ state.events=[...eventMap.values()].sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))).slice(0,2000);
+ if(!state.deals.some(d=>d.id===state.activeDealId))state.activeDealId=null;
+}
+async function createEncryptedEnvelope(passphrase){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await deriveTransferKey(passphrase,salt);
+ const plaintext=new TextEncoder().encode(JSON.stringify({product:"Autonomous Revenue Engine",exportedAt:new Date().toISOString(),state}));
+ const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,plaintext);
+ return {format:"are-encrypted-transfer",version:1,kdf:"PBKDF2-SHA-256",iterations:310000,cipher:"AES-256-GCM",salt:bytesToBase64(salt),iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};
+}
+async function syncWorkspaceNow(){
+ if(!crypto?.subtle)throw new Error("Tento prohlížeč nepodporuje bezpečné šifrování.");
+ const passphrase=prompt("Zadej synchronizační heslovou frázi (alespoň 12 znaků). Musí být stejná na všech zařízeních. Neukládá se.");
+ if(passphrase===null)return;if(passphrase.length<12)throw new Error("Heslová fráze musí mít alespoň 12 znaků.");
+ const response=await fetch("/api/sync",{method:"GET",credentials:"same-origin",cache:"no-store"});
+ if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.error||"Načtení cloudových záznamů selhalo (HTTP "+response.status+").");}
+ const remote=await response.json();
+ if(!remote.ok||!Array.isArray(remote.snapshots))throw new Error("Server vrátil neplatnou odpověď.");
+ let merged=0;
+ for(const snapshot of remote.snapshots){
+  try{const imported=await decryptEncryptedTransfer(snapshot.envelope,passphrase);if(imported.product!=="Autonomous Revenue Engine"||!imported.state)continue;mergeWorkspaceState(imported.state);merged++;}
+  catch(error){if(String(error.name)==="OperationError")throw new Error("Heslová fráze nesouhlasí s cloudovým záznamem. Nic nebylo nahráno.");throw error;}
+ }
+ save();render();
+ const envelope=await createEncryptedEnvelope(passphrase);
+ const uploaded=await fetch("/api/sync",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(envelope)});
+ if(!uploaded.ok){const body=await uploaded.json().catch(()=>({}));throw new Error(body.error||"Uložení šifrovaného snímku selhalo (HTTP "+uploaded.status+").");}
+ const result=await uploaded.json();
+ addEvent(null,"Šifrovaná synchronizace", "Sloučeno "+merged+" cloudových snímků; nový šifrovaný snímek uložen.");
+ save();render();
+ alert("Synchronizace dokončena. Sloučeno cloudových snímků: "+merged+".");
+}
+
 function save(){
  try{localStorage.setItem(STORE,JSON.stringify(state));}
  catch(e){alert("Uložení selhalo. Exportuj zálohu a uvolni místo v prohlížeči.");}
@@ -485,6 +526,7 @@ $("page").addEventListener("submit",e=>{
  if(e.target.id==="newDealForm"){e.preventDefault();const f=new FormData(e.target);const d=defaultDeal({name:String(f.get("name")||"").trim(),source:String(f.get("source")||"").trim(),sourceUrl:String(f.get("sourceUrl")||"").trim(),amount:Number(f.get("amount"))||0,currency:String(f.get("currency")||"EUR"),description:String(f.get("description")||"").trim()});if(!d.name)return;state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Případ založen","Nový obchodní případ vytvořen.");save();goto("pipeline");}
 });
 $("encryptedExportBtn").addEventListener("click",async()=>{try{await exportEncryptedTransfer();}catch(error){alert("Šifrovaný export se nepodařil: "+String(error.message||error));}});
+$("syncNowBtn").addEventListener("click",async()=>{const button=$("syncNowBtn");button.disabled=true;button.textContent="Synchronizuji…";try{await syncWorkspaceNow();}catch(error){alert("Synchronizace se nepodařila: "+String(error.message||error));}finally{button.disabled=false;button.textContent="Synchronizovat nyní";}});
 $("exportBtn").addEventListener("click",()=>{
  const payload=JSON.stringify({product:"Autonomous Revenue Engine",exportedAt:new Date().toISOString(),state},null,2);
  const blob=new Blob([payload],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
