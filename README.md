@@ -14,9 +14,9 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only and weak reward matches, and writes unverified candidates to \`public/opportunities.json\`.
 2. **Qualification gate** requires the operator to check funding/escrow, availability, eligibility, payout method, acceptance criteria, and a source reference before a candidate becomes qualified.
-3. **Sales Agent** generates an editable proposal draft. Sending is manual and must be recorded with a real submission reference.
+3. **Sales Agent** generates an editable proposal draft in Czech, German, or English. Sending is manual and must be recorded with a real submission reference.
 4. **Acceptance gate** requires a written acceptance reference and a funding, escrow, or agreed payment-terms reference before work can start.
-5. **Production Agent** creates and tracks a delivery plan. It is an operations checklist and work manager, not a remote code-execution agent.
+5. **Production Agent** creates and tracks a delivery plan, including custom tasks. It is an operations checklist and work manager, not a remote code-execution agent.
 6. **QA Agent** requires all quality checks and written test notes before the deliverable can be marked ready.
 7. **Handoff and finance** require a real delivery reference. Revenue is counted only when the operator confirms that funds are actually received and records a payment reference, amount, and date.
 
