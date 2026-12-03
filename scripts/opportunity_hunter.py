@@ -57,7 +57,7 @@ def cash_reward(title, body):
             continue
         if any(term in lower for term in (
             "proposed", "not reserved", "not funded", "candidate", "not income",
-            "slots: 1 (filled)", "status: delivered", "status: filled",
+            "slots: 1 (filled)", "status: delivered", "please consider this", "status: filled",
             "calon tugasan", "not a payment", "not the payer",
         )):
             continue
@@ -113,7 +113,7 @@ for query in QUERIES:
             # they are not direct, verified, actionable client engagements.
             if any(term in lower for term in (
                 "source: jobbi", "status: calon tugasan", "payment details",
-                "wallet address", "bitcoin", "ethereum", "usdc bounty",
+                "wallet address", "bitcoin", "ethereum", "usdc", "penniless agent",
                 "slots: 1 (filled)", "status: delivered",
             )):
                 continue
