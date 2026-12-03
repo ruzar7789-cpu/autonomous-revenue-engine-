@@ -49,10 +49,18 @@ def fetch(query):
         return json.load(response).get("items", [])
 
 def cash_reward(text):
-    for pattern in CASH_PATTERNS:
-        match = pattern.search(text)
-        if match:
-            return match.group(0)
+    # Only accept amounts explicitly tied to a reward/bounty line.
+    # This avoids treating task inputs (e.g. "$500 portfolio size") as payouts.
+    for line in text.splitlines():
+        lower = line.lower()
+        if not any(term in lower for term in ("bounty", "reward", "prize", "worker price", "budget")):
+            continue
+        if "typing $" in lower or "portfolio sizing" in lower:
+            continue
+        for pattern in CASH_PATTERNS:
+            match = pattern.search(line)
+            if match:
+                return match.group(0)
     return None
 
 def score(item, reward):
