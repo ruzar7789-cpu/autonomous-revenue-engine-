@@ -8,7 +8,7 @@ export default {
     }
 
     const enabled = process.env.AI_AGENT_ENABLED === "true";
-    const credentialReady = Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+    const credentialReady = Boolean(process.env.AI_GATEWAY_API_KEY || request.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN);
     const oauthConfigured = Boolean(process.env.GITHUB_OAUTH_CLIENT_ID && process.env.GITHUB_OAUTH_CLIENT_SECRET);
     const aiEnabled = enabled && credentialReady && oauthConfigured;
     return Response.json({
