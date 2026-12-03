@@ -9,19 +9,22 @@ export default {
 
     const enabled = process.env.AI_AGENT_ENABLED === "true";
     const credentialReady = Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+    const oauthConfigured = Boolean(process.env.GITHUB_OAUTH_CLIENT_ID && process.env.GITHUB_OAUTH_CLIENT_SECRET);
+    const aiEnabled = enabled && credentialReady && oauthConfigured;
     return Response.json({
       ok: true,
       service: "autonomous-revenue-engine-ai",
       runtime: "vercel-node-function",
-      aiEnabled: enabled && credentialReady,
+      aiEnabled,
       configured: {
         activationFlag: enabled,
         serverCredential: credentialReady,
+        githubOAuth: oauthConfigured,
         model: process.env.AI_GATEWAY_MODEL || "alibaba/qwen3-coder-next"
       },
-      note: enabled && credentialReady
-        ? "Server-side model connection is configured."
-        : "AI remains disabled until safe project access and spend controls are configured."
+      note: aiEnabled
+        ? "Server-side model connection is configured; GitHub sign-in is required per user session."
+        : "AI remains disabled until GitHub owner sign-in, server credentials, activation, and spend controls are configured."
     }, {
       headers: {
         "Cache-Control": "no-store, max-age=0",
