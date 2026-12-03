@@ -102,6 +102,10 @@ export default {
           addRandomSuffix: false,
           contentType: "application/json"
         });
+        const current = await list({ prefix, limit: 50, access: "private" });
+        const ordered = (current.blobs || []).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
+        const expired = ordered.slice(MAX_SNAPSHOTS);
+        if (expired.length) await del(expired.map(item => item.pathname), { access: "private" });
         return json({ ok: true, snapshotId: saved.pathname, savedAt: new Date().toISOString() }, 201);
       }
 
