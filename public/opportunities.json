@@ -1,30 +1,29 @@
 {
-  "generated_at": "2026-12-03T16:38:53.586247+00:00",
+  "generated_at": "2026-12-03T16:44:43.963001+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
-  "queries_succeeded": 5,
-  "query_failures": [
-    {
-      "query": "is:issue is:open \"reward\" \"$\"",
-      "error": "HTTP Error 403: Forbidden"
-    },
-    {
-      "query": "is:issue is:open \"reward\" \"€\"",
-      "error": "HTTP Error 403: Forbidden"
-    }
-  ],
-  "count": 2,
+  "queries_succeeded": 7,
+  "query_failures": [],
+  "count": 3,
   "opportunities": [
     {
-      "title": "[bounty] stdlib.totp tutorial",
-      "url": "https://github.com/bad-antics/lateralus-lang/issues/1520",
-      "repository": "bad-antics/lateralus-lang",
-      "created_at": "2026-12-03T16:38:28Z",
-      "updated_at": "2026-12-03T16:38:28Z",
-      "comments": 0,
-      "labels": [],
-      "advertised_cash_reward": "$25",
-      "score": 6,
+      "title": "[P1] GV-127: Bug bounty programme for vaults: published terms, scope that includes the relay, triage and payout",
+      "url": "https://github.com/Gero-Labs/gerowallet/issues/1883",
+      "repository": "Gero-Labs/gerowallet",
+      "created_at": "2026-12-03T08:53:28Z",
+      "updated_at": "2026-12-03T16:42:31Z",
+      "comments": 2,
+      "labels": [
+        "enhancement",
+        "security",
+        "priority:p1",
+        "gerovault",
+        "area:wallet",
+        "area:gero-sync",
+        "phase:1"
+      ],
+      "advertised_cash_reward": "$50,000",
+      "score": 9,
       "status": "unverified_manual_review_required"
     },
     {
@@ -36,6 +35,18 @@
       "comments": 1,
       "labels": [],
       "advertised_cash_reward": "$200",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[bounty] stdlib.totp tutorial",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1520",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-03T16:38:28Z",
+      "updated_at": "2026-12-03T16:41:28Z",
+      "comments": 2,
+      "labels": [],
+      "advertised_cash_reward": "$25",
       "score": 6,
       "status": "unverified_manual_review_required"
     }
