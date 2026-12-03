@@ -1,7 +1,9 @@
 {
-  "generated_at": "2026-12-03T06:45:53.433819+00:00",
+  "generated_at": "2026-12-03T06:46:21.241486+00:00",
   "source": "GitHub public issue search",
-  "scope": "Candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms before work.",
+  "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
+  "queries_succeeded": 4,
+  "query_failures": [],
   "count": 2,
   "opportunities": [
     {
