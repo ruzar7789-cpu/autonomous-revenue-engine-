@@ -19,6 +19,9 @@
     },
     "api/auth-logout.mjs": {
       "maxDuration": 5
+    },
+    "api/sync.mjs": {
+      "maxDuration": 15
     }
   }
 }
