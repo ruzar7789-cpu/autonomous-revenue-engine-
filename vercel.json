@@ -7,6 +7,18 @@
     },
     "api/health.mjs": {
       "maxDuration": 5
+    },
+    "api/auth-start.mjs": {
+      "maxDuration": 10
+    },
+    "api/auth-callback.mjs": {
+      "maxDuration": 15
+    },
+    "api/auth-status.mjs": {
+      "maxDuration": 10
+    },
+    "api/auth-logout.mjs": {
+      "maxDuration": 5
     }
   }
 }
