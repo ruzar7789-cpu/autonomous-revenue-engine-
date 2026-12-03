@@ -1,23 +1,10 @@
 {
-  "generated_at": "2026-12-03T17:03:51.197650+00:00",
+  "generated_at": "2026-12-03T17:15:54.169542+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
-  "queries_succeeded": 4,
-  "query_failures": [
-    {
-      "query": "is:issue is:open label:bounty",
-      "error": "HTTP Error 403: Forbidden"
-    },
-    {
-      "query": "is:issue is:open \"reward\" \"$\"",
-      "error": "HTTP Error 403: Forbidden"
-    },
-    {
-      "query": "is:issue is:open \"reward\" \"€\"",
-      "error": "HTTP Error 403: Forbidden"
-    }
-  ],
-  "count": 4,
+  "queries_succeeded": 7,
+  "query_failures": [],
+  "count": 5,
   "opportunities": [
     {
       "title": "[P1] GV-127: Bug bounty programme for vaults: published terms, scope that includes the relay, triage and payout",
@@ -73,6 +60,18 @@
       "labels": [],
       "advertised_cash_reward": "$25",
       "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "w07: claimed Erdos126 little-o prize research and checked-progress log",
+      "url": "https://github.com/tharunekam/math-work/issues/37",
+      "repository": "tharunekam/math-work",
+      "created_at": "2026-12-03T15:13:47Z",
+      "updated_at": "2026-12-03T17:06:27Z",
+      "comments": 4,
+      "labels": [],
+      "advertised_cash_reward": "$2,371",
+      "score": 3,
       "status": "unverified_manual_review_required"
     }
   ]
