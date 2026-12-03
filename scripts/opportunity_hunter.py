@@ -61,7 +61,12 @@ def cash_reward(title, body):
             "calon tugasan", "not a payment", "not the payer",
         )):
             continue
-        if any(term in lower for term in ("typing $", "portfolio sizing", "not eligible")):
+        if any(term in lower for term in ("typing $", "portfolio sizing", "not eligible", "target")):
+            continue
+        # The amount must be close to the reward term on the same line.
+        money = r"(?:\\$|€)\\s?[1-9][0-9,.]*(?:\\s?(?:usd|usdc|eur))?|\\b[1-9][0-9,.]*\\s?(?:USD|USDC|EUR|euros?)\\b"
+        reward = r"(?:bounty|reward|prize|worker price)"
+        if not (re.search(reward + r".{0,40}" + money, line, re.I) or re.search(money + r".{0,40}" + reward, line, re.I)):
             continue
         for pattern in CASH_PATTERNS:
             match = pattern.search(line)
