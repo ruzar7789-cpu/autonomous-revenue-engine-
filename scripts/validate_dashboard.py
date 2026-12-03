@@ -18,7 +18,7 @@ def main():
     required = [
         'id="metrics"', 'id="tabs"', 'id="page"', 'opportunities.json',
         "function pagePipeline()", "function pageDelivery()", "function pageQA()",
-        "function pageFinance()", "function verificationWorkspace(d)",
+        "function pageFinance()", "function pageAI()", "function verificationWorkspace(d)",
         "function buildOffer(d,language)", "function defaultTasks(d)", "are_ops_v3",
     ]
     missing = [term for term in required if term not in root]
@@ -39,7 +39,12 @@ def main():
         finally:
             Path(path).unlink(missing_ok=True)
 
-    print("Dashboard integrity OK: mirrored entrypoints and JavaScript syntax verified.")
+    for api_file in (ROOT / "api" / "agent.mjs", ROOT / "api" / "health.mjs"):
+        if not api_file.is_file():
+            raise SystemExit("Missing server-side API function: " + str(api_file.relative_to(ROOT)))
+        subprocess.run(["node", "--check", str(api_file)], check=True, capture_output=True, text=True)
+
+    print("Dashboard integrity OK: mirrored entrypoints, AI routes, and JavaScript syntax verified.")
 
 if __name__ == "__main__":
     main()
