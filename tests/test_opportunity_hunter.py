@@ -40,6 +40,9 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(candidate["status"], "unverified_manual_review_required")
         self.assertEqual(candidate["advertised_cash_reward"], "$15")
 
+    def test_closed_issue_is_rejected(self):
+        self.assertIsNone(candidate_from_issue(issue("Bounty reward: $15", state="closed")))
+
     def test_assigned_issue_is_rejected(self):
         self.assertIsNone(candidate_from_issue(issue("Bounty reward: $15", assignees=[{"login": "someone"}])))
 
