@@ -29,7 +29,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
  <div class="brand">AUTONOMOUS REVENUE ENGINE<small>OPERATIONS CONSOLE · INDEPENDENT WORKSPACE</small></div>
  <div class="header-actions">
   <span class="status" id="systemStatus">● LOCAL WORKSPACE</span><button class="ghost small" id="headerAuth" type="button">Přihlásit přes GitHub</button>
-  <button class="ghost small" id="exportBtn">Export zálohy</button>
+  <button class="ghost small" id="exportBtn">Export zálohy</button><button class="ghost small" id="encryptedExportBtn">Šifrovaný přenos</button><label class="file-label"><span class="ghost small" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 9px;cursor:pointer">Import šifrovaného přenosu</span><input id="encryptedImportFile" type="file" accept="application/json,.arex"></label>
   <label class="file-label"><span class="ghost small" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 9px;cursor:pointer">Import zálohy</span><input id="importFile" type="file" accept="application/json"></label>
  </div>
 </header>
@@ -107,6 +107,11 @@ function addEvent(deal,action,detail){
  state.events.unshift({id:mkId(),at:new Date().toISOString(),dealId:deal?deal.id:null,dealName:deal?deal.name:"System",action,detail:detail||""});
  state.events=state.events.slice(0,300);
 }
+function bytesToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary);}
+function base64ToBytes(value){const binary=atob(value);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;}
+async function deriveTransferKey(passphrase,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(passphrase),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function exportEncryptedTransfer(){if(!crypto?.subtle)throw new Error('Tento prohlížeč nepodporuje bezpečné šifrování.');const first=prompt('Zadej heslovou frázi pro šifrovaný přenos (alespoň 12 znaků). Neukládá se do aplikace.');if(first===null)return;if(first.length<12)throw new Error('Heslová fráze musí mít alespoň 12 znaků.');const second=prompt('Zopakuj heslovou frázi.');if(second===null)return;if(first!==second)throw new Error('Heslové fráze se neshodují.');const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await deriveTransferKey(first,salt);const plaintext=new TextEncoder().encode(JSON.stringify({product:'Autonomous Revenue Engine',exportedAt:new Date().toISOString(),state}));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);const envelope={format:'are-encrypted-transfer',version:1,kdf:'PBKDF2-SHA-256',iterations:310000,cipher:'AES-256-GCM',salt:bytesToBase64(salt),iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='are-encrypted-transfer-'+new Date().toISOString().slice(0,10)+'.arex';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+async function decryptEncryptedTransfer(envelope,passphrase){if(envelope.format!=='are-encrypted-transfer'||envelope.version!==1||envelope.kdf!=='PBKDF2-SHA-256'||envelope.iterations!==310000||envelope.cipher!=='AES-256-GCM')throw new Error('Neznámý nebo nepodporovaný formát šifrovaného přenosu.');const salt=base64ToBytes(envelope.salt),iv=base64ToBytes(envelope.iv),ciphertext=base64ToBytes(envelope.ciphertext);if(salt.length!==16||iv.length!==12||ciphertext.length>5*1024*1024)throw new Error('Neplatná struktura šifrovaného souboru.');const key=await deriveTransferKey(passphrase,salt);const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ciphertext);return JSON.parse(new TextDecoder().decode(plaintext));}
 function save(){
  try{localStorage.setItem(STORE,JSON.stringify(state));}
  catch(e){alert("Uložení selhalo. Exportuj zálohu a uvolni místo v prohlížeči.");}
@@ -479,6 +484,7 @@ $("page").addEventListener("change",e=>{
 $("page").addEventListener("submit",e=>{
  if(e.target.id==="newDealForm"){e.preventDefault();const f=new FormData(e.target);const d=defaultDeal({name:String(f.get("name")||"").trim(),source:String(f.get("source")||"").trim(),sourceUrl:String(f.get("sourceUrl")||"").trim(),amount:Number(f.get("amount"))||0,currency:String(f.get("currency")||"EUR"),description:String(f.get("description")||"").trim()});if(!d.name)return;state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Případ založen","Nový obchodní případ vytvořen.");save();goto("pipeline");}
 });
+$("encryptedExportBtn").addEventListener("click",async()=>{try{await exportEncryptedTransfer();}catch(error){alert("Šifrovaný export se nepodařil: "+String(error.message||error));}});
 $("exportBtn").addEventListener("click",()=>{
  const payload=JSON.stringify({product:"Autonomous Revenue Engine",exportedAt:new Date().toISOString(),state},null,2);
  const blob=new Blob([payload],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -488,7 +494,8 @@ $("importFile").addEventListener("change",async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
   if(file.size>5*1024*1024)throw new Error("Záloha je větší než povolených 5 MB.");
-  const obj=JSON.parse(await file.text());
+  let obj=JSON.parse(await file.text());
+  if(obj.format==="are-encrypted-transfer"){const passphrase=prompt("Zadej heslovou frázi pro dešifrování přenosu.");if(passphrase===null)return;try{obj=await decryptEncryptedTransfer(obj,passphrase);}catch{throw new Error("Dešifrování selhalo. Heslová fráze je chybná nebo je soubor poškozený.");}}
   if(obj.product&&obj.product!=="Autonomous Revenue Engine")throw new Error("Soubor nepatří Autonomous Revenue Engine.");
   const imported=obj.state||obj;
   if(!imported||!Array.isArray(imported.deals)||imported.deals.length>500)throw new Error("Neplatný seznam případů.");
@@ -511,10 +518,13 @@ $("importFile").addEventListener("change",async e=>{
    return d;
   });
   const events=(Array.isArray(imported.events)?imported.events:[]).slice(0,2000).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map(x=>({id:String(x.id||mkId()).slice(0,100),at:String(x.at||"").slice(0,40),dealId:typeof x.dealId==="string"?x.dealId:null,dealName:String(x.dealName||"System").slice(0,300),action:String(x.action||"Importovaná událost").slice(0,200),detail:String(x.detail||"").slice(0,1000)}));
-  if(!confirm("Nahradit současné lokální záznamy "+state.deals.length+" novými záznamy "+deals.length+" ze zálohy?"))return;
+  const merge=confirm("Sloučit přenos s tímto zařízením? OK = sloučit podle ID a novější změny, Zrušit = pokračovat k možnosti úplného nahrazení.");
+  let finalDeals=deals,finalEvents=events;
+  if(merge){const dealMap=new Map(state.deals.map(d=>[d.id,d]));for(const incoming of deals){const current=dealMap.get(incoming.id);if(!current||Date.parse(incoming.updatedAt||incoming.createdAt||0)>=Date.parse(current.updatedAt||current.createdAt||0))dealMap.set(incoming.id,incoming);}finalDeals=[...dealMap.values()].slice(0,500);const eventMap=new Map(state.events.map(x=>[x.id,x]));for(const incoming of events)if(!eventMap.has(incoming.id))eventMap.set(incoming.id,incoming);finalEvents=[...eventMap.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,2000);}
+  else if(!confirm("Opravdu nahradit "+state.deals.length+" místních případů "+deals.length+" importovanými? Tato volba přepíše místní evidenci."))return;
   const previousScanner=state.scanner;
-  state={version:3,deals,events,activePage:"overview",activeDealId:deals.some(d=>d.id===imported.activeDealId)?imported.activeDealId:null,scanner:previousScanner};
-  addEvent(null,"Záloha obnovena","Importováno "+state.deals.length+" případů; scanner report byl zachován z aktuálního serveru.");save();goto("overview");
+  state={version:3,deals:finalDeals,events:finalEvents,activePage:"overview",activeDealId:finalDeals.some(d=>d.id===imported.activeDealId)?imported.activeDealId:null,scanner:previousScanner};
+  addEvent(null,merge?"Šifrovaný přenos sloučen":"Záloha obnovena",(merge?"Sloučeno":"Importováno")+" "+deals.length+" případů; serverový scanner report byl zachován.");save();goto("overview");
  }catch(err){alert("Import odmítnut: "+String(err.message||"Soubor není platná záloha."));}
  e.target.value="";
 });
