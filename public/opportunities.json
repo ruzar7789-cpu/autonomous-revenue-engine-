@@ -1,10 +1,19 @@
 {
-  "generated_at": "2026-12-03T16:44:43.963001+00:00",
+  "generated_at": "2026-12-03T17:02:51.177688+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
-  "queries_succeeded": 7,
-  "query_failures": [],
-  "count": 3,
+  "queries_succeeded": 5,
+  "query_failures": [
+    {
+      "query": "is:issue is:open \"reward\" \"$\"",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "query": "is:issue is:open \"reward\" \"€\"",
+      "error": "HTTP Error 403: Forbidden"
+    }
+  ],
+  "count": 4,
   "opportunities": [
     {
       "title": "[P1] GV-127: Bug bounty programme for vaults: published terms, scope that includes the relay, triage and payout",
@@ -35,6 +44,18 @@
       "comments": 1,
       "labels": [],
       "advertised_cash_reward": "$200",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Question: stdlib.data tutorial bounty availability and scope",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1510",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-03T11:25:11Z",
+      "updated_at": "2026-12-03T16:51:24Z",
+      "comments": 2,
+      "labels": [],
+      "advertised_cash_reward": "$25",
       "score": 6,
       "status": "unverified_manual_review_required"
     },
