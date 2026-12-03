@@ -1,42 +1,59 @@
 # Autonomous Revenue Engine
 
-Independent workspace for lawful opportunity discovery, proposal preparation, delivery workflows, QA, and verified revenue reporting.
+Independent operations workspace for discovering opportunities, qualifying engagements, preparing proposals, managing delivery and QA, and recording verified payments.
 
-## Isolation
-- Separate GitHub repository and Vercel project.
-- No dependency on the EmergencyCard application or its production environment.
-- No shared environment variables, secrets, payment credentials, or deployment settings.
+## Isolation and cost controls
 
-## Initial scope
-This first commit is a static dashboard shell. It does not claim that agents, integrations, payments, or background jobs are active.
+- Separate repository and Vercel deployment from EmergencyCard.
+- No shared environment variables, secrets, payment credentials, or Stripe settings.
+- No server database and no password storage.
+- The dashboard stores operational records in the current browser's local storage. Records do not sync across devices or browsers; export regular JSON backups.
+- No paid APIs, AI model keys, advertising spend, purchases, transfers, or financial commitments are required by the current build.
 
-## Operating principles
-- No database and no password storage in the application.
-- Never store API keys or payment secrets in source control or browser code.
-- Discovery and draft preparation may be automated.
-- Sending binding offers, accepting contracts, incurring costs, moving funds, and other financial commitments require explicit approval.
-- Revenue is counted only after a payment is independently confirmed.
-- Work on paid tasks starts only after the engagement and funding conditions are verified.
+## Operational workflow
+
+1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only and weak reward matches, and writes unverified candidates to \`public/opportunities.json\`.
+2. **Qualification gate** requires the operator to check funding/escrow, availability, eligibility, payout method, acceptance criteria, and a source reference before a candidate becomes qualified.
+3. **Sales Agent** generates an editable proposal draft. Sending is manual and must be recorded with a real submission reference.
+4. **Acceptance gate** requires a written acceptance reference and a funding, escrow, or agreed payment-terms reference before work can start.
+5. **Production Agent** creates and tracks a delivery plan. It is an operations checklist and work manager, not a remote code-execution agent.
+6. **QA Agent** requires all quality checks and written test notes before the deliverable can be marked ready.
+7. **Handoff and finance** require a real delivery reference. Revenue is counted only when the operator confirms that funds are actually received and records a payment reference, amount, and date.
+
+## Automation boundary
+
+Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, execute third-party code, send deliverables, access bank accounts, or verify incoming transfers. Those actions require a human or an approved external integration. Never treat a candidate or displayed reward as guaranteed income.
+
+## CI safeguards
+
+Each GitHub Actions run:
+- compiles the Python scanner;
+- runs standard-library unit tests for reward filtering and false-positive rejection;
+- checks dashboard JavaScript syntax with Node;
+- verifies that root and \`public/index.html\` are identical;
+- runs the read-only scanner only after those checks pass;
+- publishes the report with retry handling for concurrent GitHub updates.
+
+## Local development
+
+No package installation is required. The dashboard is static HTML/CSS/JavaScript. The scanner uses only Python's standard library.
+
+Run scanner tests:
+
+\`\`\`bash
+python3 -m unittest discover -s tests -v
+python3 scripts/validate_dashboard.py
+python3 -m py_compile scripts/opportunity_hunter.py
+\`\`\`
+
+To run the scanner manually:
+
+\`\`\`bash
+python3 scripts/opportunity_hunter.py
+\`\`\`
+
+The scanner uses the public GitHub search API. An optional \`GITHUB_TOKEN\` increases API rate limits; do not commit a token or expose it in browser JavaScript.
 
 ## Deployment
-The project is intended for a separate Vercel project linked to this repository. No EmergencyCard project should be modified.
 
-## Opportunity Hunter
-
-The read-only GitHub scanner runs from GitHub Actions on an hourly schedule (minute 23 UTC) and on changes to the main branch. It writes candidate records to `public/opportunities.json`, which the dashboard reads.
-
-The scanner only keeps issues with an explicit cash amount on a bounty/reward line, skips assigned and heavily discussed issues, and marks every result as unverified. It never claims work, comments, opens pull requests, or contacts maintainers. Before spending time, manually verify funding, eligibility, availability, acceptance criteria, and payout terms.
-
-The workflow ignores commits that change only `public/opportunities.json` and rebases generated report commits onto the latest `main` to avoid recursive runs and concurrent push conflicts.
-
-Latest verified scanner checkpoint: a GitHub Actions push run completed successfully on 2026-12-03 and wrote the first machine-readable candidate report. The workflow now refreshes from the newest main branch before publishing the report, avoiding stale-branch conflicts.
-
-
-## Dashboard workflow features
-
-- GitHub scanner candidates can be imported into the local sales pipeline with one click.
-- The pipeline remains browser-local by design; it is not synchronized between devices and does not constitute a CRM backend.
-- Candidate reward values are unverified until the original task source confirms availability, funding, eligibility, acceptance criteria and payout method.
-- The scanner now requires a cash amount on an explicit bounty/reward/prize/worker-price line in the issue body and filters common aggregator, delivered/filled and crypto-only false positives.
-- The scheduled workflow runs a Python syntax check before scanning.
-- Sales drafting, delivery, QA and payment verification remain human-reviewed workflows; they are not autonomous agents or payment integrations yet.
+The static Vercel output is served from \`public/\`. Keep \`index.html\` and \`public/index.html\` byte-for-byte identical; CI validates this before scanning.
