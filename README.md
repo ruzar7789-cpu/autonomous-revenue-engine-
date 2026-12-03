@@ -28,3 +28,5 @@ The read-only GitHub scanner runs from GitHub Actions on an hourly schedule (min
 The scanner only keeps issues with an explicit cash amount on a bounty/reward line, skips assigned and heavily discussed issues, and marks every result as unverified. It never claims work, comments, opens pull requests, or contacts maintainers. Before spending time, manually verify funding, eligibility, availability, acceptance criteria, and payout terms.
 
 The workflow ignores commits that change only `public/opportunities.json` and rebases generated report commits onto the latest `main` to avoid recursive runs and concurrent push conflicts.
+
+Latest verified scanner checkpoint: a GitHub Actions push run completed successfully on 2026-12-03 and wrote the first machine-readable candidate report. The workflow now refreshes from the newest main branch before publishing the report, avoiding stale-branch conflicts.
