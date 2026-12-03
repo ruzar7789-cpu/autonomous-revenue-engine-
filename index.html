@@ -28,7 +28,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
 <header class="header">
  <div class="brand">AUTONOMOUS REVENUE ENGINE<small>OPERATIONS CONSOLE · INDEPENDENT WORKSPACE</small></div>
  <div class="header-actions">
-  <span class="status" id="systemStatus">● LOCAL WORKSPACE</span>
+  <span class="status" id="systemStatus">● LOCAL WORKSPACE</span><a class="ghost small" id="headerLogin" href="/api/auth-start" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 10px;color:var(--cyan);font-weight:700">Přihlásit přes GitHub</a>
   <button class="ghost small" id="exportBtn">Export zálohy</button>
   <label class="file-label"><span class="ghost small" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 9px;cursor:pointer">Import zálohy</span><input id="importFile" type="file" accept="application/json"></label>
  </div>
@@ -464,7 +464,22 @@ $("importFile").addEventListener("change",async e=>{
  }catch(err){alert("Soubor není platná záloha Autonomous Revenue Engine.");}
  e.target.value="";
 });
-load();render();loadScanner();loadAIStatus();
+window.addEventListener("error",event=>{
+ const message=String(event.message||"Neznámá chyba JavaScriptu");
+ const target=$("page");
+ if(target)target.innerHTML='<div class="notice"><strong>Aplikace narazila na chybu JavaScriptu.</strong><p class="tiny">'+esc(message)+'</p><p class="tiny">Obnov stránku. Pokud chyba přetrvá, pošli tento text podpoře.</p></div>';
+});
+window.addEventListener("unhandledrejection",event=>{
+ const message=String(event.reason&&event.reason.message||event.reason||"Neznámá asynchronní chyba");
+ const target=$("page");
+ if(target)target.innerHTML='<div class="notice"><strong>Chyba při načítání aplikace.</strong><p class="tiny">'+esc(message)+'</p></div>';
+});
+try{load();render();loadScanner();loadAIStatus();}
+catch(error){
+ const target=$("page");
+ if(target)target.innerHTML='<div class="notice"><strong>Inicializace aplikace selhala.</strong><p class="tiny">'+esc(error&&error.stack||error&&error.message||error)+'</p><button class="primary" onclick="location.reload()">Obnovit aplikaci</button></div>';
+ console.error("Autonomous Revenue Engine boot failed",error);
+}
 })();
 </script>
 </body>
