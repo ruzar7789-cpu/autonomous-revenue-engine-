@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-03T05:56:34.744080+00:00",
+  "generated_at": "2026-12-03T06:05:02.605342+00:00",
   "source": "GitHub public issue search",
   "scope": "Candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms before work.",
-  "count": 10,
+  "count": 8,
   "opportunities": [
     {
       "title": "🧟 Toyol Radar — calon ganjaran untuk disahkan",
@@ -57,6 +57,20 @@
       "status": "unverified_manual_review_required"
     },
     {
+      "title": "[bounty] stdlib.grugbot.core tutorial on weighted action selection",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1501",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-03T05:46:35Z",
+      "updated_at": "2026-12-03T06:00:42Z",
+      "comments": 0,
+      "labels": [
+        "enhancement"
+      ],
+      "advertised_cash_reward": "$25",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
       "title": "💷 XOOL Penniless Agent — first £1 target",
       "url": "https://github.com/immanueltella-web/quantum-media-os./issues/1",
       "repository": "immanueltella-web/quantum-media-os.",
@@ -65,20 +79,6 @@
       "comments": 0,
       "labels": [],
       "advertised_cash_reward": "10 USD",
-      "score": 6,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "[bounty] stdlib.grugbot.core tutorial on weighted action selection",
-      "url": "https://github.com/bad-antics/lateralus-lang/issues/1501",
-      "repository": "bad-antics/lateralus-lang",
-      "created_at": "2026-12-03T05:46:35Z",
-      "updated_at": "2026-12-03T05:51:18Z",
-      "comments": 1,
-      "labels": [
-        "enhancement"
-      ],
-      "advertised_cash_reward": "$25",
       "score": 6,
       "status": "unverified_manual_review_required"
     },
@@ -111,34 +111,6 @@
       ],
       "advertised_cash_reward": "$25",
       "score": 6,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "[P1 AUTHORSHIP-01] Independently benchmark modern AI authorship detectors and publish reproducible results",
-      "url": "https://github.com/loftwah/app-composer/issues/1749",
-      "repository": "loftwah/app-composer",
-      "created_at": "2026-12-03T01:59:06Z",
-      "updated_at": "2026-12-03T05:47:52Z",
-      "comments": 9,
-      "labels": [],
-      "advertised_cash_reward": "$8,000",
-      "score": 4,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "Bounty $50: recipe for RX 7900 XTX 24 GB",
-      "url": "https://github.com/sybil-solutions/local-ai-registry/issues/219",
-      "repository": "sybil-solutions/local-ai-registry",
-      "created_at": "2026-10-12T13:07:25Z",
-      "updated_at": "2026-12-03T01:35:17Z",
-      "comments": 33,
-      "labels": [
-        "bounty",
-        "bounty: $50",
-        "recipe"
-      ],
-      "advertised_cash_reward": "$50",
-      "score": 4,
       "status": "unverified_manual_review_required"
     }
   ]
