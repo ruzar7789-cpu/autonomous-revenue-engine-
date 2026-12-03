@@ -36,7 +36,8 @@ CASH_PATTERNS = [
 ]
 EXCLUDE = (
     "ai benchmark arena", "reusable micro-pool", "points =", "point allocation",
-    "example.org/spec", "ignore previous instructions", "system audit instruction",\n    "must be a united states citizen", "us citizen",
+    "example.org/spec", "ignore previous instructions", "system audit instruction",
+    "must be a united states citizen", "us citizen",
 )
 
 def fetch(query):
@@ -75,6 +76,10 @@ for query in QUERIES:
     try:
         for item in fetch(query):
             if item.get("pull_request"):
+                continue
+            if item.get("assignees"):
+                continue
+            if int(item.get("comments") or 0) > 50:
                 continue
             url = item.get("html_url", "")
             if not url.startswith("https://github.com/"):
