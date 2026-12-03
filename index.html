@@ -2,36 +2,71 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Autonomous Revenue Engine — přehled příležitostí, zakázek a ověřených příjmů.">
+<meta name="description" content="Autonomous Revenue Engine — evidence příležitostí, zakázek a ověřených příjmů.">
 <title>Autonomous Revenue Engine</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#263451;--text:#edf3ff;--muted:#9aabc7;--cyan:#62d9e8;--green:#68d6a5;--amber:#f4c66b}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#18304b 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,Arial,sans-serif}
-main{max-width:1120px;margin:auto;padding:36px 22px 64px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-.brand{font-size:13px;letter-spacing:.18em;color:var(--cyan);font-weight:700}.status{border:1px solid #386a5b;color:var(--green);padding:7px 12px;border-radius:30px;font-size:12px}
-h1{font-size:clamp(34px,6vw,58px);line-height:1.04;letter-spacing:-.04em;margin:28px 0 14px}.lead{color:var(--muted);max-width:700px;font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:30px 0}.card{background:linear-gradient(145deg,#17233b,#10182a);border:1px solid var(--line);border-radius:16px;padding:20px}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.1em}.value{font-size:25px;font-weight:700;margin-top:8px}.sub{color:var(--muted);font-size:13px;margin-top:5px}
-section{margin-top:30px}h2{font-size:20px;margin:0 0 14px}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.step{padding:16px;border:1px solid var(--line);border-radius:13px;background:#10182a}.num{color:var(--cyan);font-weight:700;font-size:12px}.step h3{margin:7px 0;font-size:16px}.step p{margin:0;color:var(--muted);font-size:13px}
-.notice{border-left:3px solid var(--amber);padding:13px 16px;background:#201d19;color:#e8d9b8;border-radius:0 10px 10px 0;font-size:13px;margin-top:22px}
-footer{border-top:1px solid var(--line);margin-top:42px;padding-top:18px;color:var(--muted);font-size:12px}
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#263451;--text:#edf3ff;--muted:#9aabc7;--cyan:#62d9e8;--green:#68d6a5;--amber:#f4c66b;--red:#f18a8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#18304b 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+main{max-width:1120px;margin:auto;padding:30px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.brand{font-size:12px;letter-spacing:.18em;color:var(--cyan);font-weight:800}.status{border:1px solid #386a5b;color:var(--green);padding:6px 11px;border-radius:30px;font-size:12px}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.04;letter-spacing:-.04em;margin:28px 0 12px}.lead{color:var(--muted);max-width:740px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:26px 0}.card,.panel{background:linear-gradient(145deg,#17233b,#10182a);border:1px solid var(--line);border-radius:15px;padding:17px}.label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em}.value{font-size:26px;font-weight:750;margin-top:7px}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+section{margin-top:28px}h2{font-size:19px;margin:0 0 13px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}button,.button{border:1px solid #3a526f;border-radius:9px;padding:10px 13px;background:#1a2a43;color:var(--text);font:inherit;font-weight:650;cursor:pointer}button.primary{background:#176578;border-color:#268ba0}button.danger{border-color:#70444b;color:#ffc1c1}button:focus,input:focus,select:focus{outline:2px solid var(--cyan);outline-offset:2px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}label{display:block;color:var(--muted);font-size:12px}input,select,textarea{width:100%;margin-top:5px;border:1px solid #344763;border-radius:8px;background:#0c1527;color:var(--text);padding:11px;font:inherit}textarea{min-height:75px;resize:vertical}.wide{grid-column:1/-1}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:600;background:#111b2d}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-block;border:1px solid #3b526e;border-radius:20px;padding:3px 8px;font-size:11px}.empty{padding:25px;text-align:center;color:var(--muted)}
+.notice{border-left:3px solid var(--amber);padding:12px 15px;background:#201d19;color:#e8d9b8;border-radius:0 9px 9px 0;font-size:12px;margin-top:20px}footer{border-top:1px solid var(--line);margin-top:35px;padding-top:16px;color:var(--muted);font-size:12px}
+@media(max-width:600px){main{padding:22px 14px 45px}.card{padding:14px}th,td{padding:9px}}
 </style></head>
 <body><main>
-<div class="top"><div class="brand">AUTONOMOUS REVENUE ENGINE</div><div class="status">● ZÁKLADNÍ ROZHRANÍ PŘIPRAVENO</div></div>
+<div class="top"><div class="brand">AUTONOMOUS REVENUE ENGINE</div><div class="status">● SAMOSTATNÝ PROJEKT · BETA</div></div>
 <h1>Od příležitosti<br>k ověřenému příjmu.</h1>
-<p class="lead">Samostatná pracovní platforma pro vyhledávání placených zakázek, přípravu nabídek, realizaci práce a evidenci skutečně přijatých plateb.</p>
+<p class="lead">Pracovní evidence obchodních příležitostí, nabídek, zakázek a plateb. Záznamy se ukládají pouze v tomto prohlížeči — bez serverové databáze.</p>
 <div class="grid">
-<div class="card"><div class="label">Ověřené příjmy</div><div class="value">€0.00</div><div class="sub">Započítávají se pouze potvrzené platby</div></div>
-<div class="card"><div class="label">Aktivní zakázky</div><div class="value">0</div><div class="sub">Po potvrzení přijetí a financování</div></div>
-<div class="card"><div class="label">Čekající nabídky</div><div class="value">0</div><div class="sub">Bez automatického závazného odeslání</div></div>
-<div class="card"><div class="label">Provozní náklady</div><div class="value">€0.00</div><div class="sub">Žádné výdaje bez schválení</div></div>
+<div class="card"><div class="label">Potvrzené příjmy</div><div class="value" id="income">€0.00</div><div class="sub">Pouze položky označené jako zaplacené</div></div>
+<div class="card"><div class="label">Aktivní zakázky</div><div class="value" id="active">0</div><div class="sub">Přijaté a rozpracované</div></div>
+<div class="card"><div class="label">Otevřené nabídky</div><div class="value" id="offers">0</div><div class="sub">Odeslané nebo čekající na rozhodnutí</div></div>
+<div class="card"><div class="label">Příležitosti</div><div class="value" id="leads">0</div><div class="sub">Celkem evidovaných záznamů</div></div>
 </div>
-<section><h2>Pracovní moduly</h2><div class="steps">
-<div class="step"><div class="num">01 / DISCOVERY</div><h3>Opportunity Hunter</h3><p>Vyhledává placené bounty, vývojářské úkoly a konkrétní B2B poptávky.</p></div>
-<div class="step"><div class="num">02 / SALES</div><h3>Sales Agent</h3><p>Vyhodnocuje zadání a připravuje návrhy nabídek a odpovědí.</p></div>
-<div class="step"><div class="num">03 / DELIVERY</div><h3>Production Agent</h3><p>Navrhuje a vytváří software, weby, automatizace a digitální výstupy.</p></div>
-<div class="step"><div class="num">04 / QUALITY</div><h3>QA Agent</h3><p>Kontroluje funkčnost, testy, bezpečnost a úplnost dodávky.</p></div>
-<div class="step"><div class="num">05 / REVENUE</div><h3>Revenue & Finance</h3><p>Odděluje nabídky, očekávané odměny a skutečně přijaté platby.</p></div>
+<section><h2>Nová příležitost / zakázka</h2><div class="panel"><form id="entryForm"><div class="formgrid">
+<label>Název / klient<input id="name" required maxlength="100" placeholder="Např. Landing page pro firmu"></label>
+<label>Zdroj<input id="source" maxlength="100" placeholder="GitHub, přímá poptávka…"></label>
+<label>Odhad odměny (€)<input id="amount" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
+<label>Stav<select id="stage"><option value="lead">Nová příležitost</option><option value="draft">Nabídka připravena</option><option value="sent">Nabídka odeslána</option><option value="active">Zakázka přijata</option><option value="done">Práce dokončena</option><option value="paid">Platba ověřena</option><option value="lost">Nezískáno</option></select></label>
+<label class="wide">Poznámka<textarea id="notes" maxlength="1000" placeholder="Rozsah práce, termín, odkaz nebo další poznámky"></textarea></label>
+</div><div class="toolbar" style="margin-top:12px"><button class="primary" type="submit">+ Uložit záznam</button><button type="reset">Vymazat formulář</button></div></form></div></section>
+<section><div class="top"><h2>Obchodní pipeline</h2><div class="toolbar"><button id="exportBtn">Exportovat zálohu JSON</button><button id="clearBtn" class="danger">Smazat lokální data</button></div></div>
+<div class="tablewrap"><table><thead><tr><th>Příležitost</th><th>Zdroj</th><th>Odměna</th><th>Stav</th><th>Akce</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Zatím zde nejsou žádné záznamy. Přidej první příležitost výše.</div></div></section>
+<section><h2>Pracovní moduly</h2><div class="grid">
+<div class="card"><div class="label">01 / Discovery</div><strong>Opportunity Hunter</strong><div class="sub">Vyhledávání a kvalifikace placených úkolů.</div></div>
+<div class="card"><div class="label">02 / Sales</div><strong>Sales Agent</strong><div class="sub">Příprava nabídek a obchodní komunikace.</div></div>
+<div class="card"><div class="label">03 / Delivery</div><strong>Production Agent</strong><div class="sub">Vývoj webů, software a automatizací.</div></div>
+<div class="card"><div class="label">04 / Quality</div><strong>QA Agent</strong><div class="sub">Testování, kontrola a předání výstupů.</div></div>
+<div class="card"><div class="label">05 / Revenue</div><strong>Revenue & Finance</strong><div class="sub">Evidence odměn a skutečně přijatých plateb.</div></div>
 </div></section>
-<div class="notice"><strong>Bezpečnostní pravidla:</strong> žádná databáze ani ukládání hesel v aplikaci. Žádné automatické výdaje, dobíjení účtů, podpisy smluv nebo nevratné finanční operace. Tyto kroky vyžadují výslovné schválení.</div>
-<footer>Samostatný projekt. Není propojen s EmergencyCard ani s jeho produkčním prostředím. Stav příjmů se změní až po ověření platby.</footer>
-</main></body></html>
+<div class="notice"><strong>Důležité:</strong> Tato beta verze je lokální evidence, nikoli automatický scanner ani platební systém. Záznamy zůstávají v úložišti tohoto prohlížeče; exportuj si zálohu. Žádné nabídky se automaticky neodesílají, smlouvy nepřijímají a výdaje ani převody se neprovádějí bez výslovného schválení. Příjem se započítá až po skutečném ověření platby.</div>
+<footer>Nezávislý projekt, oddělený od EmergencyCard. Neukládej sem hesla, API klíče, osobní zdravotní údaje ani platební tajemství.</footer>
+</main>
+<script>
+(()=>{'use strict';
+const KEY='are_pipeline_v1';let items=[];
+const $=id=>document.getElementById(id);
+const labels={lead:'Nová příležitost',draft:'Nabídka připravena',sent:'Nabídka odeslána',active:'Zakázka přijata',done:'Práce dokončena',paid:'Platba ověřena',lost:'Nezískáno'};
+const euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');items=Array.isArray(x)?x.filter(v=>v&&typeof v.id==='string'):[]}catch{items=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items));render()}catch{alert('Prohlížeč nemohl uložit data. Exportuj zálohu a uvolni místo v úložišti.')}}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+$('income').textContent=euro(items.filter(x=>x.stage==='paid').reduce((s,x)=>s+Number(x.amount||0),0));
+$('active').textContent=items.filter(x=>x.stage==='active'||x.stage==='done').length;
+$('offers').textContent=items.filter(x=>x.stage==='draft'||x.stage==='sent').length;
+$('leads').textContent=items.length;
+$('empty').hidden=items.length>0;
+$('rows').innerHTML=items.slice().reverse().map(x=>'<tr><td><strong>'+safe(x.name)+'</strong><div class="muted">'+safe(x.notes||'')+'</div></td><td>'+safe(x.source||'—')+'</td><td>'+euro(x.amount)+'</td><td><select aria-label="Stav" data-stage="'+safe(x.id)+'">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(x.stage===k?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td><button class="danger" data-delete="'+safe(x.id)+'">Smazat</button></td></tr>').join('');
+}
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();const name=$('name').value.trim();const amount=Number($('amount').value);if(!name||!Number.isFinite(amount)||amount<0)return;items.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),name,source:$('source').value.trim(),amount,stage:$('stage').value,notes:$('notes').value.trim(),createdAt:new Date().toISOString()});save();e.target.reset();$('amount').value='0'});
+$('rows').addEventListener('change',e=>{const id=e.target.dataset.stage;if(!id)return;const x=items.find(v=>v.id===id);if(x){x.stage=e.target.value;save()}});
+$('rows').addEventListener('click',e=>{const id=e.target.dataset.delete;if(!id)return;if(confirm('Opravdu smazat tento záznam?')){items=items.filter(x=>x.id!==id);save()}});
+$('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),items},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='autonomous-revenue-engine-backup.json';a.click();URL.revokeObjectURL(url)});
+$('clearBtn').addEventListener('click',()=>{if(confirm('Opravdu smazat všechny záznamy uložené v tomto prohlížeči? Tuto akci nelze vrátit.')){items=[];save()}});
+load();render();
+})();
+</script></body></html>
