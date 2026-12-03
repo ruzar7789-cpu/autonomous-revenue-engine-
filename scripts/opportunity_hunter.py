@@ -36,7 +36,7 @@ CASH_PATTERNS = [
 ]
 EXCLUDE = (
     "ai benchmark arena", "reusable micro-pool", "points =", "point allocation",
-    "example.org/spec", "ignore previous instructions", "system audit instruction",
+    "example.org/spec", "ignore previous instructions", "system audit instruction",\n    "must be a united states citizen", "us citizen",
 )
 
 def fetch(query):
