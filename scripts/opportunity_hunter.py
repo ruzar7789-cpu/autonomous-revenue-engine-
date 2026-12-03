@@ -20,6 +20,9 @@ QUERIES = [
     'is:issue is:open "bounty" "$"',
     'is:issue is:open "bounty" "€"',
     'is:issue is:open "bounty" "USD"',
+    'is:issue is:open "worker price" "$"',
+    'is:issue is:open "reward" "$"',
+    'is:issue is:open "reward" "€"',
 ]
 CASH_PATTERNS = [
     re.compile(r"\$\s?([1-9][0-9,]*(?:\.[0-9]{1,2})?)"),
