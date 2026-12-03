@@ -64,7 +64,7 @@ class ScannerTests(unittest.TestCase):
         item = issue("Bounty reward: $15")
         report = scan(fetcher=lambda query: [item])
         self.assertEqual(report["count"], 1)
-        self.assertEqual(report["queries_succeeded"], 4)
+        self.assertEqual(report["queries_succeeded"], 7)
 
     def test_scan_does_not_replace_report_if_all_queries_fail(self):
         def fail(_query):
