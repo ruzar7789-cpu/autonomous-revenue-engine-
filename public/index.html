@@ -28,11 +28,12 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
 <header class="header">
  <div class="brand">AUTONOMOUS REVENUE ENGINE<small>OPERATIONS CONSOLE · INDEPENDENT WORKSPACE</small></div>
  <div class="header-actions">
-  <span class="status" id="systemStatus">● LOCAL WORKSPACE</span><a class="ghost small" id="headerLogin" href="/api/auth-start" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 10px;color:var(--cyan);font-weight:700">Přihlásit přes GitHub</a>
+  <span class="status" id="systemStatus">● LOCAL WORKSPACE</span><button class="ghost small" id="headerAuth" type="button">Přihlásit přes GitHub</button>
   <button class="ghost small" id="exportBtn">Export zálohy</button>
   <label class="file-label"><span class="ghost small" style="display:inline-block;border:1px solid #263c59;border-radius:8px;padding:7px 9px;cursor:pointer">Import zálohy</span><input id="importFile" type="file" accept="application/json"></label>
  </div>
 </header>
+<div id="authNotice" class="hidden" role="status" aria-live="polite" style="margin-top:12px"></div>
 <nav class="tabs" id="tabs">
  <button class="active" data-page="overview">Přehled</button>
  <button data-page="opportunities">Příležitosti</button>
@@ -89,6 +90,8 @@ const QA_ITEMS=[
 let state={version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}};
 let currentOfferId=null;
 let scanLoading=false;
+let authCallbackResult=new URLSearchParams(window.location.search).get("auth")||"";
+if(authCallbackResult){const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete("auth");window.history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}
 let aiUi={health:null,auth:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:""};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -345,6 +348,27 @@ async function loadAIStatus(){
   aiUi.auth=authResponse.ok?await authResponse.json():{authenticated:false,authorized:false};
   aiUi.error="";
  }catch(error){aiUi.health={aiEnabled:false,configured:{model:"alibaba/qwen3-coder-next",githubOAuth:false}};aiUi.auth={authenticated:false,authorized:false};aiUi.error="Serverový AI endpoint zatím není dostupný: "+String(error.message||error);}
+ const headerAuth=$("headerAuth");
+ if(headerAuth){
+  headerAuth.textContent=aiUi.auth?.authorized?"Odhlásit ("+aiUi.auth.user+")":"Přihlásit přes GitHub";
+  headerAuth.classList.toggle("good",!!aiUi.auth?.authorized);
+  headerAuth.title=aiUi.auth?.authorized?"Ukončit GitHub session":"Přihlásit vlastníka workspace";
+ }
+ const notice=$("authNotice");
+ if(notice&&authCallbackResult){
+  const messages={
+   success:aiUi.auth?.authorized?"GitHub přihlášení úspěšně ověřeno pro "+aiUi.auth.user+".":"GitHub callback proběhl, ale server zatím nepotvrdil oprávněného vlastníka. Zkus obnovit stav.",
+   "invalid-state":"Přihlášení bylo odmítnuto: bezpečnostní OAuth state nesouhlasí. Spusť přihlášení znovu.",
+   cancelled:"Přihlášení přes GitHub bylo zrušeno.",
+   "configuration-error":"GitHub OAuth není kompletně nakonfigurovaný. Zkontroluj produkční Client ID a Secret.",
+   "token-exchange-failed":"GitHub odmítl výměnu autorizačního kódu. Zkontroluj OAuth App a callback URL.",
+   "identity-check-failed":"Nepodařilo se ověřit identitu účtu u GitHubu.",
+   "not-authorized":"Tento GitHub účet nemá oprávnění vlastníka workspace.",
+   "callback-failed":"Přihlášení selhalo při komunikaci s GitHubem. Zkus to znovu."
+  };
+  notice.className=authCallbackResult==="success"&&aiUi.auth?.authorized?"success-note":"notice";
+  notice.textContent=messages[authCallbackResult]||"Výsledek přihlášení: "+authCallbackResult;
+ }
  if(state.activePage==="ai")render();
 }
 async function loadScanner(){
@@ -393,6 +417,12 @@ function runAction(action,d){
  }
  if(action==="start-verification"){state.activeDealId=d.id;d.status="verifying";addEvent(d,"Zahájeno ověření","Případ čeká na ověření všech podmínek.");save();goto("pipeline");}
 }
+$("headerAuth").addEventListener("click",async()=>{
+ if(aiUi.auth?.authorized){
+  try{const response=await fetch("/api/auth-logout",{method:"POST"});if(!response.ok)throw new Error("HTTP "+response.status);aiUi.auth={authenticated:false,authorized:false};authCallbackResult="";const notice=$("authNotice");if(notice){notice.className="success-note";notice.textContent="GitHub session byla odhlášena.";}await loadAIStatus();}
+  catch(error){alert("Odhlášení se nepodařilo: "+String(error.message||error));}
+ }else{window.location.assign("/api/auth-start");}
+});
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)goto(b.dataset.page);});
 $("page").addEventListener("click",async e=>{
  const pageBtn=e.target.closest("[data-page]");if(pageBtn){goto(pageBtn.dataset.page);return;}
