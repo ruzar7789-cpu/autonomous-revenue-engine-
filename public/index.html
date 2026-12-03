@@ -487,11 +487,35 @@ $("exportBtn").addEventListener("click",()=>{
 $("importFile").addEventListener("change",async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
-  const obj=JSON.parse(await file.text());const imported=obj.state||obj;
-  if(!imported||!Array.isArray(imported.deals)||!confirm("Nahradit současné lokální záznamy "+state.deals.length+" novými záznamy "+imported.deals.length+" ze zálohy?"))return;
-  state=Object.assign({version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}},imported);
-  state.deals=state.deals.map(d=>Object.assign(defaultDeal(d),d));addEvent(null,"Záloha obnovena","Importováno "+state.deals.length+" případů.");save();goto("overview");
- }catch(err){alert("Soubor není platná záloha Autonomous Revenue Engine.");}
+  if(file.size>5*1024*1024)throw new Error("Záloha je větší než povolených 5 MB.");
+  const obj=JSON.parse(await file.text());
+  if(obj.product&&obj.product!=="Autonomous Revenue Engine")throw new Error("Soubor nepatří Autonomous Revenue Engine.");
+  const imported=obj.state||obj;
+  if(!imported||!Array.isArray(imported.deals)||imported.deals.length>500)throw new Error("Neplatný seznam případů.");
+  if(imported.events!==undefined&&(!Array.isArray(imported.events)||imported.events.length>2000))throw new Error("Neplatná historie událostí.");
+  const ids=new Set();
+  const deals=imported.deals.map(raw=>{
+   if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("Neplatný záznam případu.");
+   const d=Object.assign(defaultDeal({}),raw);
+   d.id=typeof raw.id==="string"&&raw.id.length<=100&&!ids.has(raw.id)?raw.id:mkId();ids.add(d.id);
+   d.name=String(raw.name||"Nová příležitost").slice(0,300);
+   if(!STAGES.some(s=>s.id===raw.status))d.status="new";
+   d.verification=raw.verification&&typeof raw.verification==="object"&&!Array.isArray(raw.verification)?raw.verification:{funded:false,available:false,eligibility:false,payout:false,criteria:false,evidence:""};
+   d.qa=raw.qa&&typeof raw.qa==="object"&&!Array.isArray(raw.qa)?raw.qa:{};
+   d.tasks=Array.isArray(raw.tasks)?raw.tasks.slice(0,200).map(t=>({id:String(t?.id||mkId()).slice(0,100),name:String(t?.name||"Úkol").slice(0,160),detail:String(t?.detail||"").slice(0,500),done:t?.done===true})):[];
+   for(const key of ["description","deliverables","notes","offerText","offerSentRef","buyerAcceptanceRef","fundingTermsRef","deliveryRef","paymentRef","aiNotes"])d[key]=String(raw[key]||"").slice(0,5000);
+   d.amount=Math.max(0,Math.min(Number(raw.amount)||0,100000000));
+   d.paidAmount=Math.max(0,Math.min(Number(raw.paidAmount)||0,100000000));
+   d.currency=/^[A-Z]{3}$/.test(String(raw.currency||"EUR"))?raw.currency:"EUR";
+   d.sourceUrl=safeHttpsUrl(raw.sourceUrl);
+   return d;
+  });
+  const events=(Array.isArray(imported.events)?imported.events:[]).slice(0,2000).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map(x=>({id:String(x.id||mkId()).slice(0,100),at:String(x.at||"").slice(0,40),dealId:typeof x.dealId==="string"?x.dealId:null,dealName:String(x.dealName||"System").slice(0,300),action:String(x.action||"Importovaná událost").slice(0,200),detail:String(x.detail||"").slice(0,1000)}));
+  if(!confirm("Nahradit současné lokální záznamy "+state.deals.length+" novými záznamy "+deals.length+" ze zálohy?"))return;
+  const previousScanner=state.scanner;
+  state={version:3,deals,events,activePage:"overview",activeDealId:deals.some(d=>d.id===imported.activeDealId)?imported.activeDealId:null,scanner:previousScanner};
+  addEvent(null,"Záloha obnovena","Importováno "+state.deals.length+" případů; scanner report byl zachován z aktuálního serveru.");save();goto("overview");
+ }catch(err){alert("Import odmítnut: "+String(err.message||"Soubor není platná záloha."));}
  e.target.value="";
 });
 window.addEventListener("error",event=>{
