@@ -30,9 +30,7 @@ const LANGUAGES = new Set(["cs", "de", "en"]);
 const AGENTS = new Set(Object.keys(AGENT_PROFILES));
 const MAX_BODY_BYTES = 12_000;
 const MAX_TASK_CHARS = 5_000;
-const MAX_CONTEXT_CHARS = 6_000;
 const MAX_OUTPUT_TOKENS = 850;
-const REQUEST_TIMEOUT_MS = 25_000;
 const requestsByIp = new Map();
 const verifiedSessions = new Map();
 
@@ -136,7 +134,7 @@ async function verifyGithubSession(request) {
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "autonomous-revenue-engine"
       },
-      signal: AbortSignal.timeout(8_000)
+      signal: AbortSignal.timeout(4_000)
     });
     if (!response.ok) return false;
     const user = await response.json();
@@ -223,7 +221,7 @@ export async function fetchGitHubIssue(args, fetcher = fetch) {
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "autonomous-revenue-engine-readonly-agent"
       },
-      signal: AbortSignal.timeout(5_000)
+      signal: AbortSignal.timeout(4_000)
     });
 
     if (response.status === 404) return { found: false, error: "Issue not found or not public." };
@@ -370,7 +368,7 @@ export default {
       let totalCompletionTokens = 0;
       let finalContent = "";
       let toolCallsUsed = 0;
-      const MAX_READ_ONLY_TOOL_CALLS = 2;
+      const MAX_READ_ONLY_TOOL_CALLS = 1;
 
       for (let step = 0; step < MAX_READ_ONLY_TOOL_CALLS + 1; step++) {
         const requestBody = {
@@ -392,7 +390,7 @@ export default {
             "Content-Type": "application/json"
           },
           body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(12_000)
+          signal: AbortSignal.timeout(8_000)
         });
 
         if (!upstream.ok) {
