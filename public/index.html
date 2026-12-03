@@ -89,7 +89,7 @@ const QA_ITEMS=[
 let state={version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}};
 let currentOfferId=null;
 let scanLoading=false;
-let aiUi={health:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:""};
+let aiUi={health:null,auth:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:""};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function safeHttpsUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch(_){return "";}}
@@ -284,15 +284,20 @@ function pageFinance(){
 }
 function pageAI(){
  const health=aiUi.health;
- const enabled=!!(health&&health.aiEnabled);
+ const authorized=!!(aiUi.auth&&aiUi.auth.authorized);
+ const enabled=!!(health&&health.aiEnabled&&authorized);
  const selected=getDeal(aiUi.dealId||state.activeDealId||"");
  const status=health
-  ? (enabled?"AI server a přístup k modelu jsou připravené.":"AI server je nasazený, ale volání modelu je bezpečně vypnuté nebo chybí serverová autentizace.")
+  ? (!health.configured?.githubOAuth?"GitHub OAuth aplikace zatím není nakonfigurovaná."
+    : !authorized?"Přihlas se přes povolený GitHub účet."
+    : !health.aiEnabled?"Přihlášení je ověřené, ale AI volání zůstává vypnuté nebo není dokončené serverové nastavení."
+    :"AI server, GitHub účet a přístup k modelu jsou připravené.")
   : "Ověřuji stav serverového AI endpointu…";
  const dealOptions='<option value="">Bez konkrétní zakázky</option>'+state.deals.map(d=>'<option value="'+esc(d.id)+'" '+(selected&&selected.id===d.id?"selected":"")+'>'+esc(d.name)+' · '+esc(stageLabel(d.status))+'</option>').join("");
  const output=aiUi.output?'<div class="panel" style="margin-top:14px"><div class="section-head"><h3>Výsledek AI agenta</h3><span class="badge">'+esc(aiUi.model||"AI Gateway")+'</span></div><pre class="ai-output">'+esc(aiUi.output)+'</pre><div class="row between"><span class="tiny">Tokeny: '+Number(aiUi.usage?.totalTokens||0)+' · AI výstup je návrh, nikoli provedená akce.</span><div class="row"><button class="small ghost" id="copyAI">Kopírovat</button>'+(selected?'<button class="small primary" id="saveAIToDeal">Uložit do případu</button>':'')+'</div></div></div>':'';
  return '<div class="section-head"><div><h2>AI Agent Workspace</h2><p>Serverová AI vrstva přes Vercel AI Gateway. Klíče zůstávají na serveru; v prohlížeči se žádné tajemství neukládá.</p></div><button class="ghost small" id="refreshAIHealth">Obnovit stav</button></div>'+
  '<div class="'+(enabled?"success-note":"notice")+'">'+esc(status)+'<div class="tiny" style="margin-top:5px">'+(health?"Model: "+esc(health.configured?.model||"nevybrán"):"")+'</div></div>'+
+ '<div class="panel" style="margin-top:12px"><div class="row between"><div><strong>Vlastník workspace</strong><div class="tiny">'+(authorized?"Přihlášen: "+esc(aiUi.auth.user):"GitHub OAuth · pouze účet ruzar7789-cpu")+'</div></div>'+(authorized?'<button class="ghost small" id="logoutGitHub">Odhlásit GitHub</button>':(health?.configured?.githubOAuth?'<button class="primary small" id="loginGitHub">Přihlásit přes GitHub</button>':'<span class="badge amber">OAuth čeká na konfiguraci</span>'))+'</div><p class="tiny" style="margin-top:8px">Přihlášení používá GitHub OAuth, ne vlastní heslo. Session token je v HttpOnly Secure cookie, nikoli v JavaScriptu, localStorage nebo databázi.</p></div>'+
  '<div class="grid two" style="margin-top:14px"><div class="panel"><div class="kicker">AI Orchestrator</div><h3 style="margin:5px 0 8px">Zadání pro specializovaného agenta</h3><p class="tiny">Agenti připravují návrhy, plány, analýzy a testovací scénáře. Nemají oprávnění odesílat nabídky, přijímat smlouvy, provádět platby ani tvrdit, že práci provedli.</p>'+
  '<div class="formgrid"><label>Agent<select id="aiAgent"><option value="orchestrator" '+(aiUi.agent==="orchestrator"?"selected":"")+'>Operations Orchestrator</option><option value="qualification" '+(aiUi.agent==="qualification"?"selected":"")+'>Qualification Agent</option><option value="sales" '+(aiUi.agent==="sales"?"selected":"")+'>Sales Agent</option><option value="engineer" '+(aiUi.agent==="engineer"?"selected":"")+'>Production / Engineer</option><option value="qa" '+(aiUi.agent==="qa"?"selected":"")+'>QA Agent</option><option value="researcher" '+(aiUi.agent==="researcher"?"selected":"")+'>Research Agent</option></select></label>'+
  '<label>Jazyk<select id="aiLanguage"><option value="cs" '+(aiUi.language==="cs"?"selected":"")+'>Čeština</option><option value="de" '+(aiUi.language==="de"?"selected":"")+'>Deutsch</option><option value="en" '+(aiUi.language==="en"?"selected":"")+'>English</option></select></label>'+
@@ -331,10 +336,15 @@ function importCandidate(url){
 }
 async function loadAIStatus(){
  try{
-  const response=await fetch("/api/health?ts="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw new Error("AI health endpoint HTTP "+response.status);
-  aiUi.health=await response.json();aiUi.error="";
- }catch(error){aiUi.health={aiEnabled:false,configured:{model:"alibaba/qwen3-coder-next"}};aiUi.error="Serverový AI endpoint zatím není dostupný: "+String(error.message||error);}
+  const [healthResponse,authResponse]=await Promise.all([
+   fetch("/api/health?ts="+Date.now(),{cache:"no-store"}),
+   fetch("/api/auth-status?ts="+Date.now(),{cache:"no-store"})
+  ]);
+  if(!healthResponse.ok)throw new Error("AI health endpoint HTTP "+healthResponse.status);
+  aiUi.health=await healthResponse.json();
+  aiUi.auth=authResponse.ok?await authResponse.json():{authenticated:false,authorized:false};
+  aiUi.error="";
+ }catch(error){aiUi.health={aiEnabled:false,configured:{model:"alibaba/qwen3-coder-next",githubOAuth:false}};aiUi.auth={authenticated:false,authorized:false};aiUi.error="Serverový AI endpoint zatím není dostupný: "+String(error.message||error);}
  if(state.activePage==="ai")render();
 }
 async function loadScanner(){
@@ -390,8 +400,10 @@ $("page").addEventListener("click",async e=>{
  const imp=e.target.closest("[data-import-candidate]");if(imp){importCandidate(imp.dataset.importCandidate);return;}
  const id=state.activeDealId;const d=activeDeal();
  if(e.target.id==="refreshAIHealth"){loadAIStatus();return;}
+ if(e.target.id==="loginGitHub"){window.location.assign("/api/auth-start");return;}
+ if(e.target.id==="logoutGitHub"){try{await fetch("/api/auth-logout",{method:"POST"});}catch{}aiUi.auth={authenticated:false,authorized:false};aiUi.output="";aiUi.error="";await loadAIStatus();return;}
  if(e.target.id==="runAI"){
-  if(!aiUi.health||!aiUi.health.aiEnabled){aiUi.error="AI služba zatím není aktivována.";render();return;}
+  if(!aiUi.health||!aiUi.health.aiEnabled||!aiUi.auth||!aiUi.auth.authorized){aiUi.error="AI služba zatím není aktivována.";render();return;}
   const task=$("aiTask").value.trim(),agent=$("aiAgent").value,language=$("aiLanguage").value,deal=getDeal($("aiDeal").value);
   if(task.length<8){aiUi.error="Napiš konkrétní úkol alespoň na 8 znaků.";render();return;}
   aiUi.agent=agent;aiUi.language=language;aiUi.task=task;aiUi.dealId=deal?deal.id:"";aiUi.busy=true;aiUi.error="";aiUi.output="";render();
