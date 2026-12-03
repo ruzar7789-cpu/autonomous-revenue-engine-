@@ -21,7 +21,7 @@ function sameSecret(a, b) {
 }
 
 function redirect(request, result, cookie) {
-  const url = new URL("/", request.url);
+  const url = new URL("https://autonomous-revenue-engine-beta.vercel.app/");
   url.searchParams.set("auth", result);
   const headers = new Headers({
     Location: url.toString(),
@@ -54,7 +54,7 @@ export default {
     }
 
     try {
-      const callback = new URL("/api/auth-callback", request.url).toString();
+      const callback = "https://autonomous-revenue-engine-beta.vercel.app/api/auth-callback";
       const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
         method: "POST",
         headers: {
