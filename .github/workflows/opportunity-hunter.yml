@@ -33,7 +33,13 @@ jobs:
             echo "No report changes."
           else
             git commit -m "Update public GitHub opportunity scan"
+            cp public/opportunities.json "$RUNNER_TEMP/opportunities.json"
             git fetch origin main
-            git rebase origin/main
-            git push
+            git reset --hard origin/main
+            cp "$RUNNER_TEMP/opportunities.json" public/opportunities.json
+            git add public/opportunities.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Update public GitHub opportunity scan"
+              git push
+            fi
           fi
