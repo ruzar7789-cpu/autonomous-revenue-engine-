@@ -1,0 +1,608 @@
+{
+  "generated_at": "2026-12-03T05:53:03.376977+00:00",
+  "source": "GitHub public issue search",
+  "scope": "Candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms before work.",
+  "count": 38,
+  "opportunities": [
+    {
+      "title": "Backlog: what is not finished",
+      "url": "https://github.com/rohan2pt0/ai-cloud-cyber-range/issues/127",
+      "repository": "rohan2pt0/ai-cloud-cyber-range",
+      "created_at": "2026-10-22T08:17:22Z",
+      "updated_at": "2026-12-03T05:47:36Z",
+      "comments": 0,
+      "labels": [
+        "backlog"
+      ],
+      "advertised_cash_reward": "$10",
+      "score": 9,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "🧟 Toyol Radar — calon ganjaran untuk disahkan",
+      "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/1",
+      "repository": "ilhamraduanbis-source/toyol-digital",
+      "created_at": "2026-11-08T08:15:43Z",
+      "updated_at": "2026-12-02T17:42:18Z",
+      "comments": 2,
+      "labels": [],
+      "advertised_cash_reward": "$1,000",
+      "score": 8,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bug Bounty] Typing $500 in the rebalance sizing field requests a $10,000 portfolio",
+      "url": "https://github.com/Ayush441-python/AUREN/issues/553",
+      "repository": "Ayush441-python/AUREN",
+      "created_at": "2026-12-02T22:41:49Z",
+      "updated_at": "2026-12-02T22:52:15Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$500",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bug Bounty] Out-of-order rebalance responses overwrite current portfolio value and order sizing",
+      "url": "https://github.com/Ayush441-python/AUREN/issues/547",
+      "repository": "Ayush441-python/AUREN",
+      "created_at": "2026-12-02T19:12:21Z",
+      "updated_at": "2026-12-02T19:39:06Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$100,000",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[bounty] Automatic differentiation fails for a scalar divided by a Dual",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1466",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-02T09:17:35Z",
+      "updated_at": "2026-12-03T05:01:59Z",
+      "comments": 1,
+      "labels": [
+        "bug"
+      ],
+      "advertised_cash_reward": "$10",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[bounty] Power-of-two multiplication rewrite emits invalid shifts for float operands",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1482",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-02T17:03:27Z",
+      "updated_at": "2026-12-03T05:25:09Z",
+      "comments": 2,
+      "labels": [
+        "bug"
+      ],
+      "advertised_cash_reward": "$10",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 07 — Consumer Platform — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/195",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:05Z",
+      "updated_at": "2026-12-03T03:48:36Z",
+      "comments": 61,
+      "labels": [
+        "mission:consumer-platform",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 05 — Conflict Intelligence — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/193",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:49:55Z",
+      "updated_at": "2026-12-03T03:48:13Z",
+      "comments": 71,
+      "labels": [
+        "mission:conflict-intelligence",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 06 — Resources & Agriculture — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/194",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:00Z",
+      "updated_at": "2026-12-03T03:48:24Z",
+      "comments": 95,
+      "labels": [
+        "mission:resources-agriculture",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 13 — Asset Management — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/201",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:31Z",
+      "updated_at": "2026-12-03T03:52:47Z",
+      "comments": 99,
+      "labels": [
+        "mission:asset-management",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "💷 XOOL Penniless Agent — first £1 target",
+      "url": "https://github.com/immanueltella-web/quantum-media-os./issues/1",
+      "repository": "immanueltella-web/quantum-media-os.",
+      "created_at": "2026-09-13T20:11:52Z",
+      "updated_at": "2026-12-03T04:55:37Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "10 USD",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[bounty] stdlib.grugbot.core tutorial on weighted action selection",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1501",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-03T05:46:35Z",
+      "updated_at": "2026-12-03T05:51:18Z",
+      "comments": 1,
+      "labels": [
+        "enhancement"
+      ],
+      "advertised_cash_reward": "$25",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Frantic bounty #154: Independent audit of a fast CSV parser (csv-reader-speed-01)",
+      "url": "https://github.com/auscaster/frantic-board/issues/615",
+      "repository": "auscaster/frantic-board",
+      "created_at": "2026-12-02T12:24:11Z",
+      "updated_at": "2026-12-03T03:28:03Z",
+      "comments": 1,
+      "labels": [
+        "bounty",
+        "funded",
+        "delivered"
+      ],
+      "advertised_cash_reward": "$10",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "🪙 [Web3] [$25 USDC Bounty] Chain-Feed Control-Plane Mismatc",
+      "url": "https://github.com/alfrexo95/bounty-bot/issues/85",
+      "repository": "alfrexo95/bounty-bot",
+      "created_at": "2026-11-15T10:18:13Z",
+      "updated_at": "2026-12-02T19:58:48Z",
+      "comments": 2,
+      "labels": [
+        "bounty",
+        "web3"
+      ],
+      "advertised_cash_reward": "$25",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Contribution] BusKill",
+      "url": "https://github.com/QubesOS/qubes-issues/issues/10567",
+      "repository": "QubesOS/qubes-issues",
+      "created_at": "2026-01-12T04:43:57Z",
+      "updated_at": "2026-12-02T19:49:53Z",
+      "comments": 20,
+      "labels": [
+        "P: major",
+        "community dev",
+        "S: needs review",
+        "bounty",
+        "C: contrib package"
+      ],
+      "advertised_cash_reward": "$2,600",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Grant Application - ZecHub 2026",
+      "url": "https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/153",
+      "repository": "ZcashCommunityGrants/zcashcommunitygrants",
+      "created_at": "2025-12-04T21:53:19Z",
+      "updated_at": "2026-12-02T23:04:15Z",
+      "comments": 25,
+      "labels": [
+        "📋 Grant Application",
+        "👀 Ready For ZCG Review",
+        "✅ Grant Approved",
+        "🎯 Milestone 1 Complete",
+        "✅ Startup Payment Completed",
+        "🎯 Milestone 2 Complete",
+        "🎯 Milestone 3 Complete",
+        "🎯 Milestone 4 Complete",
+        "🎯 Milestone 5 Complete",
+        "🎯 Milestone 6 Complete",
+        "🎯 Milestone 7 Complete",
+        "🎯 Milestone 8 Complete",
+        "🎯 Milestone 9 Complete",
+        "🎯 Milestone 10 Complete",
+        "🎯 Milestone 11 Complete",
+        "✅ Bounty Payment Completed"
+      ],
+      "advertised_cash_reward": "$50,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[PAID BOUNTY - $750] Email Threads API",
+      "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/4",
+      "repository": "warpspeedopen-source/warpspeed-bounties",
+      "created_at": "2026-05-28T19:40:03Z",
+      "updated_at": "2026-12-02T22:47:29Z",
+      "comments": 69,
+      "labels": [
+        "help wanted",
+        "bounty",
+        "expert",
+        "paid",
+        "open",
+        "nodejs",
+        "prisma",
+        "typescript",
+        "backend",
+        "API"
+      ],
+      "advertised_cash_reward": "$750",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 08 — Commodities — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/196",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:09Z",
+      "updated_at": "2026-12-03T03:48:46Z",
+      "comments": 104,
+      "labels": [
+        "mission:commodities",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 15 — Consumer Automation — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/203",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:41Z",
+      "updated_at": "2026-12-03T03:49:25Z",
+      "comments": 108,
+      "labels": [
+        "source:h2",
+        "mission:consumer-automation",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 02 — Stablecoin — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/190",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:49:42Z",
+      "updated_at": "2026-12-03T03:51:50Z",
+      "comments": 115,
+      "labels": [
+        "mission:stablecoin",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 12 — Mining & Power — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/200",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:27Z",
+      "updated_at": "2026-12-03T03:52:35Z",
+      "comments": 116,
+      "labels": [
+        "mission:mining-power",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 09 — Personal Agent — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/197",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:14Z",
+      "updated_at": "2026-12-03T03:48:58Z",
+      "comments": 126,
+      "labels": [
+        "mission:personal-agent",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 10 — Model Economy — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/198",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:18Z",
+      "updated_at": "2026-12-03T03:49:12Z",
+      "comments": 144,
+      "labels": [
+        "mission:model-economy",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 01 — Exchange — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/189",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:49:38Z",
+      "updated_at": "2026-12-03T03:50:30Z",
+      "comments": 189,
+      "labels": [
+        "mission:exchange",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Mission 14 — Web3 Native & DeFi — Season II",
+      "url": "https://github.com/telegraphprotocol/bounties/issues/202",
+      "repository": "telegraphprotocol/bounties",
+      "created_at": "2026-11-15T12:50:36Z",
+      "updated_at": "2026-12-03T03:53:02Z",
+      "comments": 236,
+      "labels": [
+        "mission:web3-defi",
+        "source:h2",
+        "status:review"
+      ],
+      "advertised_cash_reward": "$7,000",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[BOUNTY $200] WORKFLOW: n8n + Claude Code — automated weekly dev summary",
+      "url": "https://github.com/claude-builders-bounty/claude-builders-bounty/issues/5",
+      "repository": "claude-builders-bounty/claude-builders-bounty",
+      "created_at": "2026-03-27T00:55:44Z",
+      "updated_at": "2026-12-02T09:21:45Z",
+      "comments": 1296,
+      "labels": [
+        "bounty",
+        "workflow"
+      ],
+      "advertised_cash_reward": "$200",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[BOUNTY $75] TEMPLATE: CLAUDE.md for a Next.js + SQLite SaaS project",
+      "url": "https://github.com/claude-builders-bounty/claude-builders-bounty/issues/2",
+      "repository": "claude-builders-bounty/claude-builders-bounty",
+      "created_at": "2026-03-27T00:55:38Z",
+      "updated_at": "2026-12-03T02:39:40Z",
+      "comments": 1628,
+      "labels": [
+        "bounty",
+        "template"
+      ],
+      "advertised_cash_reward": "$75",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[BOUNTY $50] SKILL: Generate a structured CHANGELOG from git history",
+      "url": "https://github.com/claude-builders-bounty/claude-builders-bounty/issues/1",
+      "repository": "claude-builders-bounty/claude-builders-bounty",
+      "created_at": "2026-03-27T00:55:36Z",
+      "updated_at": "2026-12-03T04:44:09Z",
+      "comments": 2433,
+      "labels": [
+        "bounty",
+        "skill",
+        "good first issue"
+      ],
+      "advertised_cash_reward": "$50",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[P1 AUTHORSHIP-01] Independently benchmark modern AI authorship detectors and publish reproducible results",
+      "url": "https://github.com/loftwah/app-composer/issues/1749",
+      "repository": "loftwah/app-composer",
+      "created_at": "2026-12-03T01:59:06Z",
+      "updated_at": "2026-12-03T05:47:52Z",
+      "comments": 9,
+      "labels": [],
+      "advertised_cash_reward": "$8,000",
+      "score": 4,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Bounty $50: recipe for RX 7900 XTX 24 GB",
+      "url": "https://github.com/sybil-solutions/local-ai-registry/issues/219",
+      "repository": "sybil-solutions/local-ai-registry",
+      "created_at": "2026-10-12T13:07:25Z",
+      "updated_at": "2026-12-03T01:35:17Z",
+      "comments": 33,
+      "labels": [
+        "bounty",
+        "bounty: $50",
+        "recipe"
+      ],
+      "advertised_cash_reward": "$50",
+      "score": 4,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Rewrite tutorial to guide the user with two alternative paths to follow (with or without using type constants) for `v5.x.x`",
+      "url": "https://github.com/piotrwitek/typesafe-actions/issues/139",
+      "repository": "piotrwitek/typesafe-actions",
+      "created_at": "2019-04-21T10:45:50Z",
+      "updated_at": "2026-12-03T05:42:47Z",
+      "comments": 6,
+      "labels": [
+        "new feature",
+        "docs"
+      ],
+      "advertised_cash_reward": "$120.00",
+      "score": 3,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[ Bounty $3k ] [ Research ] Collect and compare AI-generated AGI architecture proposals",
+      "url": "https://github.com/aLexzzz430/Cognitive-OS/issues/5",
+      "repository": "aLexzzz430/Cognitive-OS",
+      "created_at": "2026-05-22T20:12:15Z",
+      "updated_at": "2026-12-02T19:16:25Z",
+      "comments": 107,
+      "labels": [
+        "reward",
+        "bounty",
+        "research"
+      ],
+      "advertised_cash_reward": "$3",
+      "score": 3,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Bounty: end-to-end test copperhead create (brief → clean full run) + findings report",
+      "url": "https://github.com/copperheadhq/copperhead/issues/66",
+      "repository": "copperheadhq/copperhead",
+      "created_at": "2026-07-24T08:17:43Z",
+      "updated_at": "2026-12-02T14:25:28Z",
+      "comments": 115,
+      "labels": [
+        "enhancement",
+        "help wanted",
+        "area:pipeline",
+        "area:observability",
+        "bounty"
+      ],
+      "advertised_cash_reward": "$50",
+      "score": 3,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Frantic bounty #33: Publish Sourcey docs for a maintained OSS library",
+      "url": "https://github.com/auscaster/frantic-board/issues/53",
+      "repository": "auscaster/frantic-board",
+      "created_at": "2026-06-16T10:27:50Z",
+      "updated_at": "2026-12-03T02:20:04Z",
+      "comments": 177,
+      "labels": [
+        "bounty",
+        "funded",
+        "delivered"
+      ],
+      "advertised_cash_reward": "$20",
+      "score": 2,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[BOUNTY] WearOS Support [$2340]",
+      "url": "https://github.com/microg/GmsCore/issues/2843",
+      "repository": "microg/GmsCore",
+      "created_at": "2025-03-31T02:15:48Z",
+      "updated_at": "2026-12-02T08:10:53Z",
+      "comments": 201,
+      "labels": [
+        "enhancement",
+        "bounty"
+      ],
+      "advertised_cash_reward": "$2340",
+      "score": 2,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Frantic bounty #136: Add a newly launched startup to Stompstart",
+      "url": "https://github.com/auscaster/frantic-board/issues/476",
+      "repository": "auscaster/frantic-board",
+      "created_at": "2026-09-30T07:06:58Z",
+      "updated_at": "2026-12-03T04:35:26Z",
+      "comments": 310,
+      "labels": [
+        "funded",
+        "accepted",
+        "paid"
+      ],
+      "advertised_cash_reward": "$1.50",
+      "score": 2,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[$250] Expense- Unable to generate PDF to download a report",
+      "url": "https://github.com/Expensify/App/issues/106264",
+      "repository": "Expensify/App",
+      "created_at": "2026-11-06T21:27:57Z",
+      "updated_at": "2026-12-03T00:37:31Z",
+      "comments": 63,
+      "labels": [
+        "External",
+        "Daily",
+        "Help Wanted",
+        "Bug"
+      ],
+      "advertised_cash_reward": "$250",
+      "score": 1,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Due for payment 2026-12-08] [CFI] [$250] Improve how subscription settings are displayed in New Expensify",
+      "url": "https://github.com/Expensify/App/issues/101738",
+      "repository": "Expensify/App",
+      "created_at": "2026-09-21T13:05:38Z",
+      "updated_at": "2026-12-02T21:11:02Z",
+      "comments": 78,
+      "labels": [
+        "Reviewing",
+        "External",
+        "Weekly"
+      ],
+      "advertised_cash_reward": "$250",
+      "score": 1,
+      "status": "unverified_manual_review_required"
+    }
+  ]
+}
