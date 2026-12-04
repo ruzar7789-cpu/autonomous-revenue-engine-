@@ -42,6 +42,13 @@ class ScannerTests(unittest.TestCase):
         body = "Reward context: $300k total prize pool distributed competitively"
         self.assertIsNone(cash_reward("", body))
 
+    def test_competition_prize_is_not_a_fixed_cash_bounty(self):
+        self.assertIsNone(cash_reward("", "Prize: $150"))
+        self.assertIsNone(cash_reward("", "Reward: $150"))
+
+    def test_compact_thousand_suffix_is_not_truncated_to_a_smaller_bounty(self):
+        self.assertIsNone(cash_reward("", "Bug bounty: $300k"))
+
     def test_title_only_amount_is_not_a_reward(self):
         self.assertIsNone(cash_reward("[bounty] $500 issue", "A bug report without reward terms."))
 
@@ -86,6 +93,12 @@ class ScannerTests(unittest.TestCase):
         )
         self.assertEqual(verified["status"], "blocked_canonical_source_closed")
         self.assertEqual(verified["canonical_sources"][0]["url"], "https://github.com/original/project/issues/42")
+
+    def test_missing_canonical_source_blocks_automatic_import(self):
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(candidate, "No direct GitHub source link here.")
+        self.assertEqual(verified["status"], "canonical_source_missing")
+        self.assertIn("manual source review", verified["verification_note"])
 
     def test_unavailable_canonical_source_blocks_automatic_import(self):
         body = "Original: https://github.com/original/project/issues/42"
