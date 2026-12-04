@@ -22,13 +22,20 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Controlled Coding Worker
 
-- The worker is an optional server-side GitHub App integration. It is disabled until the app is installed only on the Revenue Engine repository and the App ID, installation ID, and PEM private key are stored as encrypted Vercel Production environment variables.
-- The GitHub App receives only Contents write, Pull requests write, and Metadata read permission. No Actions, Workflows, Administration, Secrets, or organization permissions are requested.
-- The server-side worker verifies the existing owner GitHub session, same-origin request, bounded input, repository and selected source-path allowlist, and a short per-instance job cooldown.
-- AI output is constrained to exact, unique source-text replacements. A path outside the selected allowlist, missing/ambiguous replacement, oversized patch, or mismatched root/public dashboard is rejected before a branch is created.
-- The worker creates a new branch, commits the selected changes, and opens a draft Pull Request. It never merges or deploys.
-- Pull request tests run in a separate workflow with contents: read, checkout credentials disabled, and no repository secrets. The write-capable Opportunity Hunter workflow does not run on pull_request events.
-- See docs/GITHUB-APP-SETUP.md for the one-time setup. Never paste the GitHub App private key into chat or commit it to source control.
+- The worker is a server-side GitHub App integration. Owner-repository jobs use a fixed source-path allowlist; customer jobs require a public GitHub App installation explicitly authorized by the customer for only the target repository.
+- For each customer job, the server discovers that repository's installation with the App JWT, verifies the installation App ID and account owner, and mints a one-hour token scoped to the exact repository with only Contents write and Pull requests write. It never accepts a customer-supplied installation ID.
+- Customer jobs require a written order/acceptance reference, a precise scope, 1–3 selected existing source files, and an operator acknowledgement that the customer's workflows may run after a draft PR is opened.
+- Customer source files and the scoped task are sent to the configured Vercel AI Gateway. The worker treats source as untrusted data and does not execute customer code, run shell commands, install packages, read secrets, edit workflow/configuration/dependency files, merge, or deploy.
+- AI output is constrained to exact, unique source-text replacements. A path outside the selected allowlist, missing/ambiguous replacement, oversized patch, or invalid customer path is rejected before a branch is created.
+- The worker creates a separate branch and draft Pull Request in the target repository. The customer reviews and merges it; the worker does not contact the customer, submit offers, accept contracts, deliver work, or verify payment.
+- The owner's GitHub App installation stays restricted to the Revenue Engine repository. Customer installations are separate and only granted to the one repository selected by that customer. See docs/GITHUB-APP-SETUP.md. Never paste the GitHub App private key into chat or commit it to source control.
+
+## Evidence-gated deal closure
+
+- Accepted work requires both a valid written-acceptance reference and a funding/escrow/payment-terms reference plus an explicit operator confirmation.
+- The QA gate requires all checklist items, written notes, and an explicit confirmation. Delivery and payment each require a separate confirmation flag and a valid reference.
+- Dashboard load, save, and backup import normalize legacy or tampered status values. An entry without the evidence for its current stage is rolled back to the last supported stage and an audit note is added. Only the supported paid state contributes to revenue totals.
+- References and confirmations are operator-entered evidence, not independent bank, escrow, customer-email, or delivery-provider verification. The local browser history is not a tamper-proof server audit log.
 
 ## Encrypted cloud synchronization
 
