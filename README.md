@@ -12,7 +12,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Operational workflow
 
-1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only and weak reward matches, and writes unverified candidates to \`public/opportunities.json\`.
+1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only, weak reward matches, and competitive prize-pool listings that are not per-task compensation. It verifies up to three direct canonical issue/PR links on the five highest-ranked candidates, blocks closed source issues, flags existing linked PRs for maintainer review, and writes the report to `public/opportunities.json`.
 2. **Qualification gate** requires the operator to check funding/escrow, availability, eligibility, payout method, acceptance criteria, and a source reference before a candidate becomes qualified.
 3. **Sales Agent** generates an editable proposal draft in Czech, German, or English. Sending is manual and must be recorded with a real submission reference.
 4. **Acceptance gate** requires a written acceptance reference and a funding, escrow, or agreed payment-terms reference before work can start.
