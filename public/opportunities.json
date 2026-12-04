@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-04T07:25:19.225394+00:00",
+  "generated_at": "2026-12-04T09:37:32.816860+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
   "query_failures": [],
-  "count": 1,
+  "count": 2,
   "opportunities": [
     {
       "title": "[Bounty] Bounty $150: capture adapter for Front",
@@ -31,6 +31,44 @@
         }
       ],
       "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
+    },
+    {
+      "title": "💰 Toyol Paid Tasks — kerja ejen, bukan iklan jawatan kosong",
+      "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/4",
+      "repository": "ilhamraduanbis-source/toyol-digital",
+      "created_at": "2026-11-10T02:36:32Z",
+      "updated_at": "2026-12-04T08:37:27Z",
+      "comments": 1,
+      "labels": [],
+      "advertised_cash_reward": "$200",
+      "score": 6,
+      "status": "unverified_manual_review_required",
+      "canonical_sources": [
+        {
+          "url": "https://github.com/BasedHardware/omi/issues/14453",
+          "type": "issue",
+          "title": "[Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
+          "state": "open",
+          "merged": false,
+          "closed_at": null
+        },
+        {
+          "url": "https://github.com/dictation-toolbox/Caster/issues/814",
+          "type": "issue",
+          "title": "Integration with OS accessibility APIs",
+          "state": "open",
+          "merged": false,
+          "closed_at": null
+        },
+        {
+          "url": "https://github.com/gajus/flow-runtime/issues/165",
+          "type": "issue",
+          "title": "webpack loader",
+          "state": "open",
+          "merged": false,
+          "closed_at": null
+        }
+      ]
     }
   ]
 }
