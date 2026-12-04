@@ -116,7 +116,7 @@ class ScannerTests(unittest.TestCase):
                 "type": "issue",
                 "title": "Original bounty",
                 "state": "open",
-                "body": "Bounty Reward: 420 Vietnamese Dong will be paid out.",
+                "body": "### Bounty Reward:\\n\\n420 Vietnamese Dong will be paid out.",
                 "merged": False,
                 "closed_at": None,
             },
