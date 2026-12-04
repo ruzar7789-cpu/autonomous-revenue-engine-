@@ -114,6 +114,7 @@ Configure these through the Vercel project settings as **Encrypted** environment
 | `GITHUB_OAUTH_CLIENT_SECRET` | Yes | GitHub OAuth App client secret |
 | `GITHUB_ALLOWED_USER` | Optional | Allowed GitHub username; defaults to `ruzar7789-cpu` |
 | `AI_AGENT_ENABLED` | Yes, after safeguards | Must remain `false` until budget and authentication are configured |
+| `AI_SPEND_CONTROL_ACKNOWLEDGED` | Yes, before AI use | Set to `true` only after the Vercel AI Gateway project budget is checked and explicitly approved |
 | `AI_GATEWAY_MODEL` | Optional | Defaults to `alibaba/qwen3-coder-next` |
 | `AI_GATEWAY_API_KEY` | Optional | Encrypted server-side Gateway key; Vercel OIDC is preferred when available |
 
@@ -126,7 +127,7 @@ Create an OAuth App in GitHub settings:
 - Authorization callback URL: `https://autonomous-revenue-engine-beta.vercel.app/api/auth-callback`
 - Requested scope: `read:user`
 
-Add the resulting client ID and client secret to Vercel Environment Variables for Production (and Preview only if you intend to use Preview deployments). Keep the OAuth App owner allowlist set to `ruzar7789-cpu`.
+Add the resulting client ID and client secret to Vercel Environment Variables for Production only. The OAuth callback is currently fixed to the production domain, so Preview sign-in is intentionally disabled; do not copy production OAuth credentials into Preview. Keep the OAuth App owner allowlist set to `ruzar7789-cpu`.
 
 ### Activation and spend guard
 
@@ -134,6 +135,7 @@ Add the resulting client ID and client secret to Vercel Environment Variables fo
 - The API enforces same-origin browser requests, GitHub owner authentication, request-size limits, a per-instance rate limit, output token limits, and a request timeout.
 - The in-memory rate limit is per serverless instance, not a global WAF limit. Use a Vercel Firewall rate-limit rule if a global edge-level limit is required.
 - Set an AI Gateway **project budget** before activation. A budget can permit paid model calls up to its configured limit. Do not enable the AI flag without understanding and approving that maximum spend.
+- The additional `AI_SPEND_CONTROL_ACKNOWLEDGED=true` setting is a fail-closed application latch. It is an operator acknowledgement only: the app cannot independently verify or enforce the Vercel AI Gateway budget. Keep it `false` until the budget is visible and verified in Vercel.
 - The AI feature does not send offers, accept contracts, execute arbitrary code, submit deliverables, access financial accounts, or mark revenue paid.
 
 ### Activation checklist
@@ -142,9 +144,10 @@ Add the resulting client ID and client secret to Vercel Environment Variables fo
 2. Add the GitHub OAuth client ID and secret as encrypted Vercel Production variables.
 3. Confirm the Vercel deployment OIDC token reaches the function, or add an AI Gateway API key as an encrypted Production variable.
 4. Configure and verify an AI Gateway project budget with an explicitly approved limit.
-5. Set `AI_AGENT_ENABLED=true` only after all of the above.
-6. Redeploy and verify `/api/health`, GitHub sign-in, `/api/auth-status`, and one live AI request.
-7. Keep `AI_AGENT_ENABLED=false` whenever access or spend controls are uncertain.
+5. Set `AI_SPEND_CONTROL_ACKNOWLEDGED=true` only after the budget has been checked and approved. This flag does not create or verify the budget.
+6. Set `AI_AGENT_ENABLED=true` only after all of the above.
+7. Redeploy and verify `/api/health`, GitHub sign-in, `/api/auth-status`, and one live AI request.
+8. Keep both `AI_AGENT_ENABLED=false` and `AI_SPEND_CONTROL_ACKNOWLEDGED=false` whenever access or spend controls are uncertain.
 
 ### Verification
 

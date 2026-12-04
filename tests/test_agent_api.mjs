@@ -144,6 +144,37 @@ test("AI endpoint is disabled by default and makes no upstream call", async () =
   }
 });
 
+test("AI endpoint requires explicit spend-control acknowledgement before authentication or upstream calls", async () => {
+  const previousEnabled = process.env.AI_AGENT_ENABLED;
+  const previousAck = process.env.AI_SPEND_CONTROL_ACKNOWLEDGED;
+  process.env.AI_AGENT_ENABLED = "true";
+  delete process.env.AI_SPEND_CONTROL_ACKNOWLEDGED;
+  try {
+    const response = await agent.fetch(new Request("https://example.vercel.app/api/agent", {
+      method: "POST",
+      headers: {
+        origin: "https://example.vercel.app",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        agent: "orchestrator",
+        language: "cs",
+        task: "Vyhodnoť další krok pro tento případ.",
+        context: {}
+      })
+    }));
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(body.code, "AI_SPEND_CONTROL_REQUIRED");
+  } finally {
+    if (previousEnabled === undefined) delete process.env.AI_AGENT_ENABLED;
+    else process.env.AI_AGENT_ENABLED = previousEnabled;
+    if (previousAck === undefined) delete process.env.AI_SPEND_CONTROL_ACKNOWLEDGED;
+    else process.env.AI_SPEND_CONTROL_ACKNOWLEDGED = previousAck;
+  }
+});
+
 test("health endpoint exposes status only, never credential values", async () => {
   const previousEnabled = process.env.AI_AGENT_ENABLED;
   const previousKey = process.env.AI_GATEWAY_API_KEY;
@@ -210,7 +241,9 @@ test("logout clears the HttpOnly session cookie only for same-origin requests", 
 test("AI endpoint requires an authenticated GitHub owner session", async () => {
   const previousEnabled = process.env.AI_AGENT_ENABLED;
   const previousKey = process.env.AI_GATEWAY_API_KEY;
+  const previousAck = process.env.AI_SPEND_CONTROL_ACKNOWLEDGED;
   process.env.AI_AGENT_ENABLED = "true";
+  process.env.AI_SPEND_CONTROL_ACKNOWLEDGED = "true";
   process.env.AI_GATEWAY_API_KEY = "test-only-not-a-real-key";
   try {
     const response = await agent.fetch(new Request("https://example.vercel.app/api/agent", {
@@ -235,14 +268,17 @@ test("AI endpoint requires an authenticated GitHub owner session", async () => {
     else process.env.AI_AGENT_ENABLED = previousEnabled;
     if (previousKey === undefined) delete process.env.AI_GATEWAY_API_KEY;
     else process.env.AI_GATEWAY_API_KEY = previousKey;
+    if (previousAck === undefined) delete process.env.AI_SPEND_CONTROL_ACKNOWLEDGED;
+    else process.env.AI_SPEND_CONTROL_ACKNOWLEDGED = previousAck;
   }
 });
 
 
 test("health detects the per-request Vercel OIDC header without exposing it", async () => {
-  const keys = ["AI_AGENT_ENABLED", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_CLIENT_SECRET"];
+  const keys = ["AI_AGENT_ENABLED", "AI_SPEND_CONTROL_ACKNOWLEDGED", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_CLIENT_SECRET"];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   process.env.AI_AGENT_ENABLED = "true";
+  process.env.AI_SPEND_CONTROL_ACKNOWLEDGED = "true";
   process.env.GITHUB_OAUTH_CLIENT_ID = "test-client-id";
   process.env.GITHUB_OAUTH_CLIENT_SECRET = "test-client-secret";
   delete process.env.AI_GATEWAY_API_KEY;
@@ -384,13 +420,14 @@ test("read-only GitHub issue tool classifies missing issues", async () => {
 
 
 test("agent performs only a bounded read-only GitHub lookup before its final answer", async () => {
-  const keys = ["AI_AGENT_ENABLED", "AI_GATEWAY_API_KEY", "GITHUB_ALLOWED_USER"];
+  const keys = ["AI_AGENT_ENABLED", "AI_SPEND_CONTROL_ACKNOWLEDGED", "AI_GATEWAY_API_KEY", "GITHUB_ALLOWED_USER"];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   const originalFetch = globalThis.fetch;
   let gatewayCalls = 0;
   let issueRead = false;
 
   process.env.AI_AGENT_ENABLED = "true";
+  process.env.AI_SPEND_CONTROL_ACKNOWLEDGED = "true";
   process.env.AI_GATEWAY_API_KEY = "test-only-not-a-real-key";
   process.env.GITHUB_ALLOWED_USER = "ruzar7789-cpu";
 

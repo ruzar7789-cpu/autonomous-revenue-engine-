@@ -380,6 +380,13 @@ export default {
       }, 503);
     }
 
+    if (process.env.AI_SPEND_CONTROL_ACKNOWLEDGED !== "true") {
+      return json({
+        error: "AI workspace is disabled until the Vercel AI Gateway project budget has been checked and explicitly acknowledged.",
+        code: "AI_SPEND_CONTROL_REQUIRED"
+      }, 503);
+    }
+
     if (!isSameOriginRequest(request)) {
       return json({ error: "Same-origin browser requests only." }, 403);
     }

@@ -446,7 +446,10 @@ export function createWorkerHandler(options = {}) {
       if (request.method === "GET") {
         return json({
           ok: true,
-          enabled: Boolean(env.AI_AGENT_ENABLED === "true" && (env.AI_GATEWAY_API_KEY || request.headers.get("x-vercel-oidc-token") || env.VERCEL_OIDC_TOKEN)),
+          enabled: Boolean(env.AI_AGENT_ENABLED === "true" &&
+            (env.AI_GATEWAY_API_KEY || request.headers.get("x-vercel-oidc-token") || env.VERCEL_OIDC_TOKEN) &&
+            env.AI_SPEND_CONTROL_ACKNOWLEDGED === "true"),
+          spendControlAcknowledged: env.AI_SPEND_CONTROL_ACKNOWLEDGED === "true",
           configured: config.configured,
           customerWorkspaceSupported: config.credentialsConfigured,
           repository: config.repository,
@@ -457,6 +460,12 @@ export function createWorkerHandler(options = {}) {
         });
       }
       if (env.AI_AGENT_ENABLED !== "true") return json({ error: "AI workspace is disabled.", code: "AI_DISABLED" }, 503);
+      if (env.AI_SPEND_CONTROL_ACKNOWLEDGED !== "true") {
+        return json({
+          error: "Coding worker is disabled until the Vercel AI Gateway project budget has been checked and explicitly acknowledged.",
+          code: "AI_SPEND_CONTROL_REQUIRED"
+        }, 503);
+      }
       const contentLength = Number(request.headers.get("content-length") || 0);
       if (contentLength > MAX_BODY_BYTES) return json({ error: "Worker request is too large." }, 413);
       const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();

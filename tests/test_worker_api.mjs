@@ -232,13 +232,30 @@ test("worker GET status is authenticated and reports missing GitHub App setup", 
   const body = await result.json();
   assert.equal(result.status, 200);
   assert.equal(body.configured, false);
+  assert.equal(body.enabled, false);
+  assert.equal(body.spendControlAcknowledged, false);
   assert.equal(body.repository, "ruzar7789-cpu/autonomous-revenue-engine-");
   assert.equal(body.allowedPaths.includes(".github/workflows/ci.yml"), false);
 });
 
+test("worker refuses paid coding work until spend-control acknowledgement is present", async () => {
+  const handler = createWorkerHandler({
+    env: { AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", AI_GATEWAY_API_KEY: "test-gateway-token", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
+    authenticate: async () => "ruzar7789-cpu",
+    fetcher: async () => { throw new Error("No network should be used before spend acknowledgement."); }
+  });
+  const result = await handler.fetch(request("POST", {
+    task: "Implement a small, approved source-code change safely.",
+    paths: ["README.md"]
+  }));
+  const body = await result.json();
+  assert.equal(result.status, 503);
+  assert.equal(body.code, "AI_SPEND_CONTROL_REQUIRED");
+});
+
 test("worker rejects non-JSON POST bodies before any GitHub or AI network request", async () => {
   const handler = createWorkerHandler({
-    env: { AI_AGENT_ENABLED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
+    env: { AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
     authenticate: async () => "ruzar7789-cpu",
     fetcher: async () => { throw new Error("No network should be used."); }
   });
@@ -255,7 +272,7 @@ test("worker rejects non-JSON POST bodies before any GitHub or AI network reques
 });
 
 test("worker refuses cross-origin, unauthenticated, and unconfigured writes", async () => {
-  const env = { AI_AGENT_ENABLED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" };
+  const env = { AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" };
   const handler = createWorkerHandler({
     env,
     authenticate: async () => "ruzar7789-cpu",
@@ -286,6 +303,7 @@ test("worker refuses cross-origin, unauthenticated, and unconfigured writes", as
 test("configured worker opens a draft PR and never merges it", async () => {
   const env = {
     AI_AGENT_ENABLED: "true",
+    AI_SPEND_CONTROL_ACKNOWLEDGED: "true",
     AI_GATEWAY_API_KEY: "test-gateway-token",
     GITHUB_ALLOWED_USER: "ruzar7789-cpu",
     GITHUB_APP_ID: "12345",

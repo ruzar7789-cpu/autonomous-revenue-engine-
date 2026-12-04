@@ -32,7 +32,7 @@ In the Revenue Engine Vercel project autonomous-revenue-engine-, set these in th
 | GITHUB_APP_PRIVATE_KEY | Entire PEM private key, including BEGIN/END lines; Vercel Encrypted |
 | GITHUB_WORKSPACE_REPOSITORY | ruzar7789-cpu/autonomous-revenue-engine- |
 
-Do not add these values to GITHUB_OAUTH_CLIENT_SECRET or any EmergencyCard project. The worker also requires the existing AI_AGENT_ENABLED=true and configured AI Gateway server credential. Redeploy after changing environment variables.
+Do not add these values to GITHUB_OAUTH_CLIENT_SECRET or any EmergencyCard project. The worker also requires the existing AI_AGENT_ENABLED=true, configured AI Gateway server credential, and AI_SPEND_CONTROL_ACKNOWLEDGED=true. Set the acknowledgement only after the Vercel AI Gateway project budget has been checked and explicitly approved; the flag does not create or verify that budget. Keep these AI/OAuth settings in Production only. Preview remains intentionally disabled because the OAuth callback is fixed to the production domain. Redeploy after changing environment variables.
 
 The customer does not provide an installation ID to the dashboard. For a customer repository, the worker uses its App JWT to discover that repository's GitHub App installation, verifies the App ID and account owner, then creates a temporary installation token scoped to that single repository and only contents:write plus pull_requests:write. GitHub documents that installation access tokens can be restricted to selected repositories and permissions and expire after one hour.
 
@@ -62,3 +62,7 @@ A green CI run does not approve the code. Review the diff and CI results, then m
 - Modifying App visibility: https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration
 - GitHub App installation tokens: https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app
 - Get repository installation using an App JWT: https://docs.github.com/en/rest/apps/apps#get-a-repository-installation-for-the-authenticated-app
+
+## AI spend-control acknowledgement
+
+The application fails closed unless `AI_SPEND_CONTROL_ACKNOWLEDGED=true` is set in the intended environment. This is an explicit operator acknowledgement, not an automatic budget check. Before enabling it, configure and verify a Vercel AI Gateway project budget with a maximum spend that the operator has explicitly approved. The Vercel budget is the actual spend limit; this application flag alone does not impose a dollar cap.
