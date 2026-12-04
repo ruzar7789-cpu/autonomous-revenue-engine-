@@ -235,7 +235,7 @@ function pageOpportunities(){
  const list=state.scanner.opportunities||[];
  return '<div class="section-head"><div><h2>Opportunity Hunter</h2><p>Veřejná GitHub zadání s kandidátní odměnou. Žádné automatické claimování ani závazné přihlášky.</p></div><div class="row"><button class="primary" id="refreshScan" '+(scanLoading?"disabled":"")+'>'+(scanLoading?"Načítám…":"Obnovit sken")+'</button></div></div>'+
  '<div class="notice">Před importem nebo nabídkou ověř u původního zdroje, že úkol není obsazený, odměna je dostupná a financovaná, jsme způsobilí, termín je reálný a způsob výplaty vyhovuje. Sken tyto skutečnosti neumí plně potvrdit.</div>'+
- '<div class="row between" style="margin:14px 0"><div class="tiny">Poslední aktualizace: '+esc(dateLabel(state.scanner.generatedAt))+' · Nalezeno: '+list.length+'</div><a href="https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/actions" target="_blank" rel="noopener noreferrer">Stav GitHub Actions ↗</a></div>'+
+ '<div class="row between" style="margin:14px 0"><div class="tiny">Poslední aktualizace: '+esc(dateLabel(state.scanner.generatedAt))+' · Nalezeno: '+list.length+'</div><div class="row"><button class="small primary" id="importAllCandidates" '+(!list.some(x=>x.url&&!state.deals.some(d=>d.sourceUrl===x.url))?'disabled':'')+'>Importovat nové do pipeline</button><a href="https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/actions" target="_blank" rel="noopener noreferrer">Stav GitHub Actions ↗</a></div>'+
  (list.length?'<div class="grid two">'+list.map(candidateHTML).join("")+'</div>':'<div class="empty">Scanner zatím nemá žádné kandidáty. Zkus obnovit seznam nebo počkej na další hodinový běh.</div>')+
  '<div class="section panel"><h3>Jak se kandidát stane zakázkou</h3><div class="grid three"><div><span class="badge">1 · Ověřit</span><p class="tiny">Stav, dostupnost, financování, způsobilost a výplatu.</p></div><div><span class="badge">2 · Nabídnout</span><p class="tiny">Vytvořit návrh ceny, rozsahu, termínu a akceptace.</p></div><div><span class="badge">3 · Přijmout</span><p class="tiny">Zapsat písemné přijetí a platební podmínky před zahájením práce.</p></div></div></div>';
 }
@@ -375,13 +375,21 @@ function render(){
 }
 function goto(page){state.activePage=page;render();window.scrollTo({top:0,behavior:"smooth"});}
 function getDeal(id){return state.deals.find(d=>d.id===id)||null;}
-function importCandidate(url){
- const c=state.scanner.opportunities.find(x=>x.url===url);if(!c||state.deals.some(d=>d.sourceUrl===url))return;
+function candidateToDeal(c){
+ const url=typeof c?.url==="string"&&c.url.startsWith("https://github.com/")?c.url:"";if(!url||state.deals.some(d=>d.sourceUrl===url))return null;
  const match=String(c.advertised_cash_reward||"").match(/([0-9][0-9,.]*)/);
  const n=match?Number(match[1].replace(/,/g,"")):0;
  const currency=String(c.advertised_cash_reward||"").includes("€")?"EUR":String(c.advertised_cash_reward||"").includes("£")?"GBP":"USD";
- const d=defaultDeal({name:c.title,source:"GitHub Opportunity Hunter",sourceUrl:url,amount:n,currency,description:"Kandidát ze scanneru. Před kvalifikací ověřit skutečnou odměnu, financování, dostupnost, způsobilost, akceptační kritéria a způsob výplaty."});
- d.status="new";state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Import kandidáta","Případ vytvořen pouze jako neověřená příležitost.");save();goto("pipeline");
+ const d=defaultDeal({name:c.title,source:"GitHub Opportunity Hunter",sourceUrl:url,amount:n,currency,description:"Kandidát ze scanneru. Před kvalifikací ověřit skutečnou odměnu, financování, dostupnost, způsobilost, akceptační kritéria a způsob výplaty.",notes:"Scanner score: "+Number(c.score||0)+"/9; advertised reward: "+String(c.advertised_cash_reward||"not stated")+"; comments: "+Number(c.comments||0)+"."});
+ d.status="new";return d;
+}
+function importCandidate(url){
+ const c=state.scanner.opportunities.find(x=>x.url===url);const d=candidateToDeal(c);if(!d)return;
+ state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Import kandidáta","Případ vytvořen pouze jako neověřená příležitost.");save();goto("pipeline");
+}
+function importAllCandidates(){
+ let added=0;for(const c of state.scanner.opportunities){const d=candidateToDeal(c);if(!d)continue;state.deals.unshift(d);addEvent(d,"Import kandidáta","Hromadný import scanneru; případ zůstává neověřený.");added++;}
+ if(added){state.activeDealId=state.deals[0].id;save();goto("pipeline");}else{alert("Žádní noví kandidáti k importu.");}
 }
 async function loadAIStatus(){
  try{
@@ -484,7 +492,8 @@ $("page").addEventListener("click",async e=>{
   if(task.length<8){aiUi.error="Napiš konkrétní úkol alespoň na 8 znaků.";render();return;}
   aiUi.agent=agent;aiUi.language=language;aiUi.task=task;aiUi.dealId=deal?deal.id:"";aiUi.busy=true;aiUi.error="";aiUi.output="";render();
   try{
-   const requestPayload={agent,language,task,context:deal?{name:deal.name,source:deal.source,sourceUrl:deal.sourceUrl,description:deal.description,deliverables:deal.deliverables,deadline:deal.deadline,currency:deal.currency,amount:deal.amount,status:stageLabel(deal.status),acceptance:deal.verification?.evidence||"",notes:deal.notes||""}:{}};
+   const scannerCandidates=(state.scanner.opportunities||[]).slice(0,5).map(x=>({title:x.title,repository:x.repository,url:x.url,advertised_cash_reward:x.advertised_cash_reward,status:x.status,score:x.score,comments:x.comments,updated_at:x.updated_at}));
+   const requestPayload={agent,language,task,context:{...(deal?{name:deal.name,source:deal.source,sourceUrl:deal.sourceUrl,description:deal.description,deliverables:deal.deliverables,deadline:deal.deadline,currency:deal.currency,amount:deal.amount,status:stageLabel(deal.status),acceptance:deal.verification?.evidence||"",notes:deal.notes||""}:{}),scannerCandidates}};
    const response=await fetch("/api/agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestPayload)});
    const result=await response.json().catch(()=>({error:"Server returned an invalid response."}));
    if(!response.ok)throw new Error(result.error||("AI request failed ("+response.status+")."));
@@ -497,6 +506,7 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="copyAI"){try{await navigator.clipboard.writeText(aiUi.output);alert("AI výstup zkopírován.");}catch{alert("Zkopíruj výstup ručně.");}return;}
  if(e.target.id==="saveAIToDeal"){const target=getDeal(aiUi.dealId||state.activeDealId);if(!target||!aiUi.output)return;target.aiNotes=(target.aiNotes?target.aiNotes+"\n\n--- AI "+new Date().toLocaleString("cs-CZ")+" ---\n":"")+aiUi.output;addEvent(target,"AI výstup uložen do případu",aiUi.agent+" · pouze návrh");save();alert("Výstup uložen do lokálního případu.");return;}
  if(e.target.id==="refreshScan"){loadScanner();return;}
+ if(e.target.id==="importAllCandidates"){importAllCandidates();return;}
  if(e.target.id==="startVerification"&&d){d.status="verifying";addEvent(d,"Zahájeno ověření","Kontrolní body se nyní ověřují u původního zadavatele.");save();render();return;}
  if(e.target.id==="saveVerification"&&d){saveVerification(d);return;}
  if(e.target.id==="generateOffer"&&d){saveDealEdits(d);d.offerLanguage=$("offerLanguage").value;d.offerText=buildOffer(d,d.offerLanguage);$("offerText").value=d.offerText;save();return;}
