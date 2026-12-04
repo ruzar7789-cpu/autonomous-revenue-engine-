@@ -189,6 +189,9 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
     elif linked_pr:
         candidate["status"] = "duplicate_review_required"
         candidate["verification_note"] = "A linked implementation pull request exists; obtain maintainer confirmation before considering new work."
+    elif len(sources) > 1:
+        candidate["status"] = "multiple_canonical_sources_review_required"
+        candidate["verification_note"] = "Multiple distinct original tasks are linked; split and qualify each task individually before any pipeline admission."
     elif any(x["state"] == "lookup_failed" for x in sources):
         candidate["status"] = "canonical_source_lookup_failed"
         candidate["verification_note"] = "Canonical source lookup failed; do not auto-import until the original source can be checked."
