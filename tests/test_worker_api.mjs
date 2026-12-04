@@ -123,6 +123,30 @@ test("AI plan cannot escape the selected paths or change one side of the mirrore
   }, ["index.html", "public/index.html"], mirrored), /index.html and public\/index.html differ/);
 });
 
+test("worker derives a neutral summary when the AI summary is missing or too short", () => {
+  const files = new Map([["README.md", "old documentation"]]);
+  const planWithoutSummary = validateWorkerPlan({
+    changes: [{
+      path: "README.md",
+      replacements: [{ oldText: "old documentation", newText: "updated documentation" }]
+    }],
+    tests: ["documentation review"]
+  }, ["README.md"], files);
+
+  assert.equal(planWithoutSummary.summary, "Update README.md");
+  assert.equal(planWithoutSummary.changes[0].content, "updated documentation");
+
+  const planWithShortSummary = validateWorkerPlan({
+    summary: "OK",
+    changes: [{
+      path: "README.md",
+      replacements: [{ oldText: "old documentation", newText: "revised documentation" }]
+    }]
+  }, ["README.md"], files);
+
+  assert.equal(planWithShortSummary.summary, "Update README.md");
+});
+
 test("worker parses direct JSON, fenced JSON, prose-wrapped JSON, and text content blocks", () => {
   const plan = {
     summary: "Harden scanner candidate validation",
@@ -137,6 +161,16 @@ test("worker parses direct JSON, fenced JSON, prose-wrapped JSON, and text conte
   assert.deepEqual(parseWorkerPlanResponse({
     choices: [{ message: { content: encoded } }]
   }), plan);
+
+  const planWithoutSummary = {
+    changes: [{
+      path: "README.md",
+      replacements: [{ oldText: "old note", newText: "new note" }]
+    }]
+  };
+  assert.deepEqual(parseWorkerPlanResponse({
+    choices: [{ message: { content: JSON.stringify(planWithoutSummary) } }]
+  }), planWithoutSummary);
   assert.deepEqual(parseWorkerPlanResponse({
     choices: [{ message: { content: "Plan prepared:\n```json\n" + encoded + "\n```\nDone." } }]
   }), plan);
