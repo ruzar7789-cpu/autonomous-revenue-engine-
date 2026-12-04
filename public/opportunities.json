@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T17:29:53.251674+00:00",
+  "generated_at": "2026-12-04T17:32:15.135772+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
@@ -119,11 +119,13 @@
             "BOUNTY"
           ],
           "comments": 3,
-          "reward_currencies": [],
+          "reward_currencies": [
+            "VND"
+          ],
           "payment_commitment_warning": true
         }
       ],
-      "verification_note": "Canonical source reward is unreliable: the canonical source explicitly questions whether payment will be made. Do not treat the mirrored amount as payable without explicit maintainer confirmation."
+      "verification_note": "Canonical source reward is unreliable: the canonical source payout currency conflicts with the mirrored advertised reward; the canonical source explicitly questions whether payment will be made. Do not treat the mirrored amount as payable without explicit maintainer confirmation."
     },
     {
       "title": "[Bounty] [Bounty $750] Fix sharded softmax on offset core grids",
