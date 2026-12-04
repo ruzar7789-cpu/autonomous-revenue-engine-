@@ -12,7 +12,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Operational workflow
 
-1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only, weak reward matches, and competitive prize-pool listings that are not per-task compensation. It verifies up to three direct canonical issue/PR links on the five highest-ranked candidates, blocks closed sources and duplicate submissions, and commits reports only on material changes. The dashboard automatically records only candidates with successful canonical-source checks as local `new` pipeline cases; funding, eligibility, payment terms and acceptance still require human verification.
+1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only, weak reward matches, and competitive prize-pool listings that are not per-task compensation. It verifies up to three direct canonical issue/PR links on the five highest-ranked candidates, blocks closed sources and duplicate submissions, and produces report changes through a dedicated report Pull Request rather than pushing directly to `main`. The dashboard automatically records only candidates with successful canonical-source checks as local `new` pipeline cases; funding, eligibility, payment terms and acceptance still require human verification.
 2. **Qualification gate** requires the operator to check funding/escrow, availability, eligibility, payout method, acceptance criteria, and a source reference before a candidate becomes qualified.
 3. **Sales Agent** generates an editable proposal draft in Czech, German, or English. Sending is manual and must be recorded with a real submission reference.
 4. **Acceptance gate** requires a written acceptance reference and a funding, escrow, or agreed payment-terms reference before work can start.
@@ -51,17 +51,20 @@ Discovery, scanning, report publication, status calculations, proposal drafting,
 
 ## Main branch protection
 
-- See docs/MAIN-BRANCH-PROTECTION.md for the verified branch state and the recommended ruleset. It protects normal code PRs with the validate status check while preserving the scheduled scanner's direct report publication through a narrowly constrained GitHub Actions bypass.
+- The repository ruleset **Protect main** is active and targets the default branch `main`.
+- It requires a pull request and the GitHub Actions status check `validate`, blocks force pushes, and prevents deletion. The bypass list is empty; no GitHub Actions bypass is used.
+- Opportunity Hunter report changes are proposed through a dedicated report Pull Request. The workflow dispatches the CI workflow against that report branch so the required `validate` check can be produced even though GitHub suppresses most workflow chaining from events created with `GITHUB_TOKEN`.
+- See docs/MAIN-BRANCH-PROTECTION.md for the active ruleset and publication design.
 
 ## CI safeguards
 
-Each GitHub Actions run:
+Each GitHub Actions validation run:
 - compiles the Python scanner;
 - runs standard-library unit tests for reward filtering and false-positive rejection;
 - checks dashboard JavaScript syntax with Node;
-- verifies that root and \`public/index.html\` are identical;
-- runs the read-only scanner only after those checks pass;
-- publishes the report with retry handling for concurrent GitHub updates.
+- verifies that root and `public/index.html` are identical.
+
+The Opportunity Hunter scan runs only after its local validation steps pass. Report changes are committed to a dedicated automation branch and proposed through a Pull Request; the scanner does not push directly to protected `main`. The report PR must receive the required `validate` check before it can be merged.
 
 ## Local development
 
@@ -69,23 +72,23 @@ No package installation is required. The dashboard is static HTML/CSS/JavaScript
 
 Run scanner tests:
 
-\`\`\`bash
+```bash
 python3 -m unittest discover -s tests -v
 python3 scripts/validate_dashboard.py
 python3 -m py_compile scripts/opportunity_hunter.py
-\`\`\`
+```
 
 To run the scanner manually:
 
-\`\`\`bash
+```bash
 python3 scripts/opportunity_hunter.py
-\`\`\`
+```
 
-The scanner uses the public GitHub search API. An optional \`GITHUB_TOKEN\` increases API rate limits; do not commit a token or expose it in browser JavaScript.
+The scanner uses the public GitHub search API. An optional `GITHUB_TOKEN` increases API rate limits; do not commit a token or expose it in browser JavaScript.
 
 ## Deployment
 
-The static Vercel output is served from \`public/\`. Keep \`index.html\` and \`public/index.html\` byte-for-byte identical; CI validates this before scanning.
+The static Vercel output is served from `public/`. Keep `index.html` and `public/index.html` byte-for-byte identical; CI validates this before scanning.
 
 ## Secure server-side AI workspace
 
