@@ -95,6 +95,101 @@ def cash_reward(title, body):
     return None
 
 
+GITHUB_ISSUE_OR_PR_URL = re.compile(
+    r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(issues|pull)/([1-9][0-9]*)"
+)
+
+
+def linked_github_refs(body, current_url):
+    """Extract at most three direct GitHub issue/PR references from an issue body."""
+    found = []
+    for match in GITHUB_ISSUE_OR_PR_URL.finditer(body or ""):
+        url = match.group(0).rstrip(".,;)")
+        if url == current_url or url in found:
+            continue
+        found.append(url)
+        if len(found) >= 3:
+            break
+    return found
+
+
+def fetch_github_reference(url):
+    """Read one canonical public GitHub issue or PR. Never writes to GitHub."""
+    match = re.fullmatch(
+        r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(issues|pull)/([1-9][0-9]*)",
+        url or "",
+    )
+    if not match:
+        raise ValueError("Unsupported GitHub reference.")
+    owner, repository, kind, number = match.groups()
+    api_kind = "pulls" if kind == "pull" else "issues"
+    endpoint = (
+        "https://api.github.com/repos/"
+        + urllib.parse.quote(owner, safe="")
+        + "/"
+        + urllib.parse.quote(repository, safe="")
+        + "/"
+        + api_kind
+        + "/"
+        + number
+    )
+    # Do not reuse the repository-scoped Actions token for unrelated public repositories.
+    request = urllib.request.Request(endpoint, headers={
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "autonomous-revenue-engine-source-verifier",
+    })
+    with urllib.request.urlopen(request, timeout=12) as response:
+        item = json.load(response)
+    return {
+        "url": url,
+        "type": "pull_request" if kind == "pull" else "issue",
+        "title": str(item.get("title") or "")[:300],
+        "state": "open" if item.get("state") == "open" else "closed",
+        "merged": bool(item.get("merged", False)),
+        "closed_at": item.get("closed_at"),
+    }
+
+
+def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_reference):
+    """Attach canonical source state and block closed or already-submitted listings."""
+    sources = []
+    for url in linked_github_refs(body, candidate.get("url", "")):
+        try:
+            source = reference_fetcher(url)
+            if not isinstance(source, dict):
+                raise TypeError("Invalid source verification response.")
+            sources.append({
+                "url": url,
+                "type": source.get("type", "issue"),
+                "title": str(source.get("title") or "")[:300],
+                "state": source.get("state", "lookup_failed"),
+                "merged": bool(source.get("merged", False)),
+                "closed_at": source.get("closed_at"),
+            })
+        except Exception:
+            sources.append({
+                "url": url,
+                "type": "unknown",
+                "title": "",
+                "state": "lookup_failed",
+                "merged": False,
+                "closed_at": None,
+            })
+    candidate["canonical_sources"] = sources
+    closed_issue = any(x["type"] == "issue" and x["state"] == "closed" for x in sources)
+    linked_pr = any(x["type"] == "pull_request" and x["state"] in ("open", "closed") for x in sources)
+    if closed_issue:
+        candidate["status"] = "blocked_canonical_source_closed"
+        candidate["verification_note"] = "Linked canonical source issue is closed; do not import as an available paid task."
+    elif linked_pr:
+        candidate["status"] = "duplicate_review_required"
+        candidate["verification_note"] = "A linked implementation pull request exists; obtain maintainer confirmation before considering new work."
+    elif any(x["state"] == "lookup_failed" for x in sources):
+        candidate["verification_note"] = "Canonical source lookup failed; manual review is required."
+    return candidate
+
+
 def candidate_from_issue(item):
     """Convert one open issue to an unverified candidate, or reject it."""
     if item.get("pull_request") or item.get("assignees"):
@@ -151,8 +246,9 @@ def score(item):
     return max(0, points)
 
 
-def scan(fetcher=fetch):
+def scan(fetcher=fetch, reference_fetcher=fetch_github_reference):
     found = {}
+    source_bodies = {}
     succeeded = 0
     failures = []
     for query in QUERIES:
@@ -163,6 +259,7 @@ def scan(fetcher=fetch):
                 candidate = candidate_from_issue(issue)
                 if candidate:
                     found[candidate["url"]] = candidate
+                    source_bodies[candidate["url"]] = issue.get("body", "") or ""
         except Exception as exc:  # Keep partial successful scans, record failures.
             failures.append({"query": query, "error": str(exc)[:300]})
             print("Warning: query failed: " + str(exc), file=sys.stderr)
@@ -175,6 +272,12 @@ def scan(fetcher=fetch):
         key=lambda x: (x["score"], -(x["comments"] or 0), x["updated_at"] or ""),
         reverse=True,
     )
+    # Verify direct source links only for the five highest-ranked candidates to
+    # keep public API traffic bounded. Every candidate remains unverified unless
+    # it has an explicitly safe state; closed sources and linked PRs are gated.
+    for candidate in items[:5]:
+        source_body = source_bodies.get(candidate["url"], "")
+        verify_canonical_sources(candidate, source_body, reference_fetcher)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": "GitHub public issue search",

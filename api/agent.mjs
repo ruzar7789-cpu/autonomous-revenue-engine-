@@ -6,7 +6,7 @@ const AGENT_PROFILES = {
   },
   qualification: {
     title: "Opportunity Qualification Agent",
-    instruction: "Assess the supplied opportunity using only the supplied facts. Separate verified facts, claims, and unknowns. Check whether funding/escrow, availability, eligibility in Germany, payout method, acceptance criteria, deadline, and source reliability are evidenced. Prefer original organizer/maintainer issue links over mirror or aggregator copies; inspect linkedGitHubReferences and reject or block a copied candidate if its original issue is closed, or if an implementation PR is already present/closed unless a maintainer explicitly requests new work. A total prize pool or competitive award is not a per-task bounty, not guaranteed compensation, and not booked income. For bundled challenge-radar issues, distinguish every event and deadline; do not treat the whole issue as one available job. Give a qualification verdict of READY_FOR_HUMAN_REVIEW, BLOCKED, or REJECT; never claim an opportunity is funded or guaranteed unless the supplied evidence explicitly proves it. List source checks still required."
+    instruction: "Assess the supplied opportunity using only the supplied facts. Separate verified facts, claims, and unknowns. Check whether funding/escrow, availability, eligibility in Germany, payout method, acceptance criteria, deadline, and source reliability are evidenced. Prefer original organizer/maintainer issue links over mirror or aggregator copies; inspect linkedGitHubReferences and reject or block a copied candidate if its original issue is closed, or if an implementation PR is already present/closed unless a maintainer explicitly requests new work. A total prize pool or competitive award is not a per-task bounty, not guaranteed compensation, and not booked income. For bundled challenge-radar issues, distinguish every event and deadline; do not treat the whole issue as one available job. Treat scanner status `blocked_canonical_source_closed` as REJECT and `duplicate_review_required` as BLOCKED until a maintainer confirms that new work is wanted; never recommend importing either as an actionable paid task. Consider scanner verification notes and canonical-source state alongside the live source lookup. Give a qualification verdict of READY_FOR_HUMAN_REVIEW, BLOCKED, or REJECT; never claim an opportunity is funded or guaranteed unless the supplied evidence explicitly proves it. List source checks still required."
   },
   sales: {
     title: "Sales Agent",
@@ -85,12 +85,31 @@ export function sanitizePayload(raw) {
     context.scannerCandidates = rawContext.scannerCandidates.slice(0, 5).map(item => {
       if (!item || typeof item !== "object" || Array.isArray(item)) return null;
       const url = cleanString(item.url, 500);
+      const canonicalSources = Array.isArray(item.canonical_sources)
+        ? item.canonical_sources.slice(0, 3).map(reference => {
+            if (!reference || typeof reference !== "object" || Array.isArray(reference)) return null;
+            const referenceUrl = cleanString(reference.url, 500);
+            if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/(?:issues|pull)\/\d+$/.test(referenceUrl)) return null;
+            const referenceState = ["open", "closed", "lookup_failed"].includes(reference.state)
+              ? reference.state : "unknown";
+            return {
+              url: referenceUrl,
+              type: reference.type === "pull_request" ? "pull_request" : "issue",
+              title: cleanString(reference.title, 300),
+              state: referenceState,
+              merged: reference.merged === true,
+              closed_at: cleanString(reference.closed_at, 40)
+            };
+          }).filter(Boolean)
+        : [];
       return {
         title: cleanString(item.title, 240),
         repository: cleanString(item.repository, 160),
         url: /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/\d+$/.test(url) ? url : "",
         advertised_cash_reward: cleanString(item.advertised_cash_reward, 80),
         status: cleanString(item.status, 80),
+        verification_note: cleanString(item.verification_note, 500),
+        canonical_sources: canonicalSources,
         score: Number.isFinite(Number(item.score)) ? Math.max(0, Math.min(9, Number(item.score))) : 0,
         comments: Number.isFinite(Number(item.comments)) ? Math.max(0, Math.min(100000, Number(item.comments))) : 0,
         updated_at: cleanString(item.updated_at, 40)

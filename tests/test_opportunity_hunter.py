@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from opportunity_hunter import candidate_from_issue, cash_reward, scan
+from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, scan, verify_canonical_sources
 
 
 def issue(body, title="[bounty] Example issue", **overrides):
@@ -52,6 +52,70 @@ class ScannerTests(unittest.TestCase):
         self.assertIsNotNone(candidate)
         self.assertEqual(candidate["status"], "unverified_manual_review_required")
         self.assertEqual(candidate["advertised_cash_reward"], "$15")
+
+    def test_linked_source_extractor_accepts_only_direct_github_issue_and_pr_urls(self):
+        body = (
+            "Source: https://github.com/original/project/issues/42 "
+            "PR: https://github.com/original/project/pull/99 "
+            "External: https://evil.example/issue/7"
+        )
+        self.assertEqual(
+            linked_github_refs(body, "https://github.com/mirror/board/issues/4"),
+            [
+                "https://github.com/original/project/issues/42",
+                "https://github.com/original/project/pull/99",
+            ],
+        )
+
+    def test_closed_canonical_source_blocks_open_mirror_listing(self):
+        body = "Original source: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "closed",
+                "merged": False,
+                "closed_at": "2026-11-17T23:40:12Z",
+            },
+        )
+        self.assertEqual(verified["status"], "blocked_canonical_source_closed")
+        self.assertEqual(verified["canonical_sources"][0]["url"], "https://github.com/original/project/issues/42")
+
+    def test_existing_linked_pull_request_requires_duplicate_review(self):
+        body = "Implementation: https://github.com/original/project/pull/99"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "pull_request",
+                "title": "Front adapter implementation",
+                "state": "closed",
+                "merged": False,
+                "closed_at": "2026-12-01T06:03:49Z",
+            },
+        )
+        self.assertEqual(verified["status"], "duplicate_review_required")
+
+    def test_scan_verifies_canonical_sources_and_keeps_source_closed_candidate_blocked(self):
+        item = issue(
+            "Bounty reward: $150\nOriginal source: https://github.com/original/project/issues/42"
+        )
+        report = scan(
+            fetcher=lambda query: [item],
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "state": "closed",
+                "title": "Original bounty", "merged": False,
+                "closed_at": "2026-11-17T23:40:12Z",
+            },
+        )
+        self.assertEqual(report["count"], 1)
+        self.assertEqual(report["opportunities"][0]["status"], "blocked_canonical_source_closed")
 
     def test_closed_issue_is_rejected(self):
         self.assertIsNone(candidate_from_issue(issue("Bounty reward: $15", state="closed")))
