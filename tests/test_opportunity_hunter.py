@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from opportunity_hunter import candidate_from_issue, cash_reward, scan, verify_canonical_sources
+from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, scan, verify_canonical_sources
 
 
 def issue(body, title="[bounty] Example issue", **overrides):
@@ -52,6 +52,20 @@ class ScannerTests(unittest.TestCase):
         self.assertIsNotNone(candidate)
         self.assertEqual(candidate["status"], "unverified_manual_review_required")
         self.assertEqual(candidate["advertised_cash_reward"], "$15")
+
+    def test_linked_source_extractor_accepts_only_direct_github_issue_and_pr_urls(self):
+        body = (
+            "Source: https://github.com/original/project/issues/42 "
+            "PR: https://github.com/original/project/pull/99 "
+            "External: https://evil.example/issue/7"
+        )
+        self.assertEqual(
+            linked_github_refs(body, "https://github.com/mirror/board/issues/4"),
+            [
+                "https://github.com/original/project/issues/42",
+                "https://github.com/original/project/pull/99",
+            ],
+        )
 
     def test_closed_canonical_source_blocks_open_mirror_listing(self):
         body = "Original source: https://github.com/original/project/issues/42"
