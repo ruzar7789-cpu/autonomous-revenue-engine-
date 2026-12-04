@@ -214,7 +214,7 @@ function getWorkerModelContent(modelResult) {
 
 function isWorkerPlanObject(value) {
   return isPlainObject(value) &&
-    typeof value.summary === "string" &&
+    (value.summary === undefined || typeof value.summary === "string") &&
     Array.isArray(value.changes);
 }
 
