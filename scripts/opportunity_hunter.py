@@ -25,16 +25,16 @@ QUERIES = [
     'is:issue is:open "reward" "€"',
 ]
 CASH_PATTERNS = [
-    re.compile(r"\$\s?([1-9][0-9,]*(?:\.[0-9]{1,2})?)"),
-    re.compile(r"€\s?([1-9][0-9,.]*(?:,[0-9]{1,2})?)"),
+    re.compile(r"\$\s?([1-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9A-Za-z])"),
+    re.compile(r"€\s?([1-9][0-9,.]*(?:,[0-9]{1,2})?)(?![0-9A-Za-z])"),
     re.compile(r"\b([1-9][0-9,]*(?:\.[0-9]{1,2})?)\s?(?:USD|US dollars?)\b", re.I),
     re.compile(r"\b([1-9][0-9,.]*(?:,[0-9]{1,2})?)\s?(?:EUR|euros?)\b", re.I),
 ]
 MONEY_NEAR_REWARD = re.compile(
-    r"(?:bounty|reward|prize|worker price).{0,40}"
-    r"(?:\$\s?[1-9][0-9,.]*|€\s?[1-9][0-9,.]*|\b[1-9][0-9,.]*\s?(?:USD|EUR|euros?)\b)"
-    r"|(?:\$\s?[1-9][0-9,.]*|€\s?[1-9][0-9,.]*|\b[1-9][0-9,.]*\s?(?:USD|EUR|euros?)\b).{0,40}"
-    r"(?:bounty|reward|prize|worker price)",
+    r"(?:bounty|worker price).{0,40}"
+    r"(?:\$\s?[1-9][0-9,.]*(?![0-9A-Za-z])|€\s?[1-9][0-9,.]*(?![0-9A-Za-z])|\b[1-9][0-9,.]*\s?(?:USD|EUR|euros?)\b)"
+    r"|(?:\$\s?[1-9][0-9,.]*(?![0-9A-Za-z])|€\s?[1-9][0-9,.]*(?![0-9A-Za-z])|\b[1-9][0-9,.]*\s?(?:USD|EUR|euros?)\b).{0,40}"
+    r"(?:bounty|worker price)",
     re.I,
 )
 EXCLUDE_TEXT = (
@@ -82,7 +82,7 @@ def cash_reward(title, body):
         lower = line.lower()
         # Competitive prize pools are not per-task compensation and must not
         # enter the commercial bounty pipeline as guaranteed or individual pay.
-        if not any(term in lower for term in ("bounty", "reward", "worker price")):
+        if not any(term in lower for term in ("bounty", "worker price")):
             continue
         if any(term in lower for term in EXCLUDE_REWARD_LINES):
             continue
@@ -177,6 +177,10 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "closed_at": None,
             })
     candidate["canonical_sources"] = sources
+    if not sources:
+        candidate["status"] = "canonical_source_missing"
+        candidate["verification_note"] = "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+        return candidate
     closed_issue = any(x["type"] == "issue" and x["state"] == "closed" for x in sources)
     linked_pr = any(x["type"] == "pull_request" and x["state"] in ("open", "closed") for x in sources)
     if closed_issue:
