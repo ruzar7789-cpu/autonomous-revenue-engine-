@@ -161,6 +161,16 @@ test("worker parses direct JSON, fenced JSON, prose-wrapped JSON, and text conte
   assert.deepEqual(parseWorkerPlanResponse({
     choices: [{ message: { content: encoded } }]
   }), plan);
+
+  const planWithoutSummary = {
+    changes: [{
+      path: "README.md",
+      replacements: [{ oldText: "old note", newText: "new note" }]
+    }]
+  };
+  assert.deepEqual(parseWorkerPlanResponse({
+    choices: [{ message: { content: JSON.stringify(planWithoutSummary) } }]
+  }), planWithoutSummary);
   assert.deepEqual(parseWorkerPlanResponse({
     choices: [{ message: { content: "Plan prepared:\n```json\n" + encoded + "\n```\nDone." } }]
   }), plan);
