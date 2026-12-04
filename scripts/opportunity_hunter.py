@@ -316,7 +316,7 @@ def write_report(report, destination="public/opportunities.json"):
         with os.fdopen(fd, "w", encoding="utf-8") as output:
             json.dump(report, output, ensure_ascii=False, indent=2)
             output.write("\n")
-            os.replace(temp_name, path)
+        os.replace(temp_name, path)
         return True
     except Exception:
         try:
