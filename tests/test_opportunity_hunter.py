@@ -102,6 +102,73 @@ class ScannerTests(unittest.TestCase):
             ],
         )
 
+    def test_canonical_reward_currency_mismatch_blocks_mirror_amount(self):
+        mirror_body = (
+            "Bounty reward: $420\\n"
+            "Original source: https://github.com/original/project/issues/42"
+        )
+        candidate = candidate_from_issue(issue(mirror_body))
+        verified = verify_canonical_sources(
+            candidate,
+            mirror_body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "open",
+                "body": "Bounty Reward: 420 Vietnamese Dong will be paid out.",
+                "merged": False,
+                "closed_at": None,
+            },
+        )
+        self.assertEqual(verified["status"], "blocked_canonical_reward_unreliable")
+        self.assertEqual(verified["canonical_sources"][0]["reward_currencies"], ["VND"])
+        self.assertIn("currency conflicts", verified["verification_note"])
+
+    def test_canonical_source_payment_disclaimer_blocks_mirror_amount(self):
+        mirror_body = (
+            "Bounty reward: $420\\n"
+            "Original source: https://github.com/original/project/issues/42"
+        )
+        candidate = candidate_from_issue(issue(mirror_body))
+        verified = verify_canonical_sources(
+            candidate,
+            mirror_body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "open",
+                "body": "Bounty Reward: $420 USD\\nI might not feel like paying you at all.",
+                "merged": False,
+                "closed_at": None,
+            },
+        )
+        self.assertEqual(verified["status"], "blocked_canonical_reward_unreliable")
+        self.assertTrue(verified["canonical_sources"][0]["payment_commitment_warning"])
+        self.assertIn("questions whether payment", verified["verification_note"])
+
+    def test_consistent_canonical_reward_still_requires_manual_review(self):
+        mirror_body = (
+            "Bounty reward: $420\\n"
+            "Original source: https://github.com/original/project/issues/42"
+        )
+        candidate = candidate_from_issue(issue(mirror_body))
+        verified = verify_canonical_sources(
+            candidate,
+            mirror_body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "open",
+                "body": "Bounty Reward: $420 USD after accepted merge.",
+                "merged": False,
+                "closed_at": None,
+            },
+        )
+        self.assertEqual(verified["status"], "unverified_manual_review_required")
+        
     def test_closed_canonical_source_blocks_open_mirror_listing(self):
         body = "Original source: https://github.com/original/project/issues/42"
         candidate = candidate_from_issue(issue("Bounty reward: $150"))
