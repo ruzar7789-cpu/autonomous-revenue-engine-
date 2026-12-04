@@ -1,10 +1,12 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, scan, verify_canonical_sources
+from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, scan, verify_canonical_sources, write_report
 
 
 def issue(body, title="[bounty] Example issue", **overrides):
@@ -132,6 +134,41 @@ class ScannerTests(unittest.TestCase):
 
     def test_issue_with_too_many_comments_is_rejected(self):
         self.assertIsNone(candidate_from_issue(issue("Bounty reward: $15", comments=51)))
+
+    def test_write_report_skips_timestamp_only_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "opportunities.json"
+            first = {
+                "generated_at": "2026-12-04T07:00:00Z",
+                "count": 1,
+                "opportunities": [{"url": "https://github.com/example/project/issues/1"}],
+            }
+            second = {**first, "generated_at": "2026-12-04T08:00:00Z"}
+            self.assertTrue(write_report(first, destination))
+            original = destination.read_text(encoding="utf-8")
+            self.assertFalse(write_report(second, destination))
+            self.assertEqual(destination.read_text(encoding="utf-8"), original)
+
+    def test_write_report_updates_when_candidate_content_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "opportunities.json"
+            first = {
+                "generated_at": "2026-12-04T07:00:00Z",
+                "count": 1,
+                "opportunities": [{"url": "https://github.com/example/project/issues/1"}],
+            }
+            second = {
+                "generated_at": "2026-12-04T08:00:00Z",
+                "count": 2,
+                "opportunities": [
+                    {"url": "https://github.com/example/project/issues/1"},
+                    {"url": "https://github.com/example/project/issues/2"},
+                ],
+            }
+            self.assertTrue(write_report(first, destination))
+            self.assertTrue(write_report(second, destination))
+            saved = json.loads(destination.read_text(encoding="utf-8"))
+            self.assertEqual(saved["count"], 2)
 
     def test_scan_deduplicates_same_issue(self):
         item = issue("Bounty reward: $15")
