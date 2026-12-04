@@ -230,15 +230,15 @@ function candidateHTML(x){
   const url=typeof x.url==="string"&&x.url.startsWith("https://github.com/")?x.url:"";
   const canonical=Array.isArray(x.canonical_sources)?x.canonical_sources.find(item=>typeof item?.url==="string"&&item.url.startsWith("https://github.com/")):null;
   const imported=state.deals.some(d=>d.sourceUrl===url&&url);
-  const blocked=x.status==="blocked_canonical_source_closed";
+  const blocked=["blocked_canonical_source_closed","blocked_canonical_source_claimed"].includes(x.status);
   const duplicate=x.status==="duplicate_review_required";
   const lookupFailed=x.status==="canonical_source_lookup_failed";
   const multipleSources=x.status==="multiple_canonical_sources_review_required";
   const checked=Array.isArray(x.canonical_sources)&&x.canonical_sources.length>0&&!x.canonical_sources.some(ref=>["lookup_failed","unknown"].includes(ref?.state));
   const canImport=x.status==="unverified_manual_review_required"&&checked&&!imported;
-  const statusLabel=blocked?"PŮVODNÍ ISSUE UZAVŘENA":duplicate?"SOUBĚŽNÉ PR EXISTUJE":multipleSources?"VÍCE ÚKOLŮ — ROZDĚLIT":lookupFailed?"PŮVODNÍ ZDROJ NELZE OVĚŘIT":!checked?"ČEKÁ NA KONTROLU ZDROJE":"NEOVĚŘENO";
+  const statusLabel=x.status==="blocked_canonical_source_claimed"?"PŮVODNÍ ÚKOL JIŽ PŘIDĚLEN":blocked?"PŮVODNÍ ISSUE UZAVŘENA":duplicate?"SOUBĚŽNÉ PR EXISTUJE":multipleSources?"VÍCE ÚKOLŮ — ROZDĚLIT":lookupFailed?"PŮVODNÍ ZDROJ NELZE OVĚŘIT":!checked?"ČEKÁ NA KONTROLU ZDROJE":"NEOVĚŘENO";
   const statusClass=blocked||lookupFailed?"red":duplicate?"amber":"amber";
-  const buttonLabel=imported?"V PIPELINE":blocked?"Blokováno — zdroj uzavřen":duplicate||multipleSources?"Vyžaduje ruční rozdělení":lookupFailed?"Zdroj nedostupný":!checked?"Čeká na ověření":canImport?"Přidat do pipeline":"+ Importovat";
+  const buttonLabel=imported?"V PIPELINE":x.status==="blocked_canonical_source_claimed"?"Blokováno — úkol přidělen":blocked?"Blokováno — zdroj uzavřen":duplicate||multipleSources?"Vyžaduje ruční rozdělení":lookupFailed?"Zdroj nedostupný":!checked?"Čeká na ověření":canImport?"Přidat do pipeline":"+ Importovat";
   return '<article class="candidate"><div class="row between"><span class="badge blue">'+esc(x.repository||"GitHub")+'</span><span class="badge '+statusClass+'">'+statusLabel+'</span></div><h3>'+esc(x.title)+'</h3><div class="deal-meta"><span class="badge">'+esc(x.advertised_cash_reward||"Odměna neurčena")+'</span><span class="badge">Skóre '+Number(x.score||0)+'/9</span><span class="badge">'+Number(x.comments||0)+' komentářů</span></div><p class="tiny">Aktualizováno: '+esc(dateLabel(x.updated_at))+'</p>'+(x.verification_note?'<p class="tiny">'+esc(x.verification_note)+'</p>':'')+'<div class="candidate-foot">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Otevřít nalezený záznam ↗</a>':'<span class="tiny">Odkaz nedostupný</span>')+(canonical?'<a href="'+esc(canonical.url)+'" target="_blank" rel="noopener noreferrer">Původní zdroj ↗</a>':'')+'<button class="small '+(canImport?"primary":"ghost")+'" '+(!canImport?"disabled":'data-import-candidate="'+esc(url)+'"')+'>'+buttonLabel+'</button></div><p class="tiny">Bezpečně ověřený kandidát se při načtení automaticky zaeviduje jako nový případ. Financování, způsobilost a platební podmínky se stále ověřují ručně.</p></article>';
 }
 function pageOpportunities(){
@@ -412,7 +412,7 @@ function candidateHasVerifiedSourceCheck(c){
     if(existing.scannerStatus!==incomingStatus){
      existing.scannerStatus=incomingStatus;
      existing.updatedAt=new Date().toISOString();
-     if(c.status==="blocked_canonical_source_closed"&&["new","verifying"].includes(existing.status)){
+     if(["blocked_canonical_source_closed","blocked_canonical_source_claimed"].includes(c.status)&&["new","verifying"].includes(existing.status)){
       existing.status="rejected";
       existing.notes=(existing.notes?existing.notes+"\n":"")+"Automaticky zablokováno: původní zdrojová issue je uzavřená. "+String(c.verification_note||"");
       addEvent(existing,"Kandidát zablokován","Scanner zjistil uzavřený původní zdroj. Žádná práce nebyla zahájena.");
