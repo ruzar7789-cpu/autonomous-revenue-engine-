@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   issues: read
+  pull-requests: write
 concurrency:
   group: opportunity-hunter
   cancel-in-progress: false
@@ -29,31 +30,25 @@ jobs:
       - name: Validate dashboard and JavaScript syntax
         run: python3 scripts/validate_dashboard.py
       - name: Scan public GitHub issues
-        if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/opportunity_hunter.py
-      - name: Commit changed report
-        if: github.event_name != 'pull_request'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp public/opportunities.json "$RUNNER_TEMP/opportunities.json"
-          for attempt in 1 2 3 4 5; do
-            git fetch origin main
-            git reset --hard origin/main
-            cp "$RUNNER_TEMP/opportunities.json" public/opportunities.json
-            git add public/opportunities.json
-            if git diff --cached --quiet; then
-              echo "No report changes."
-              exit 0
-            fi
-            git commit -m "Update public GitHub opportunity scan"
-            if git push; then
-              exit 0
-            fi
-            echo "Push raced with another main update; retrying ($attempt/5)."
-            sleep 2
-          done
-          echo "Could not publish report after five attempts."
-          exit 1
+      - name: Create or update opportunity report pull request
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/opportunity-hunter-report
+          delete-branch: false
+          add-paths: public/opportunities.json
+          commit-message: "Update public GitHub opportunity scan"
+          title: "chore: update verified opportunity scan report"
+          body: |
+            ## Automated opportunity scan update
+
+            This pull request contains the latest read-only scan report from public GitHub issues.
+
+            - Candidates are unverified leads, not guaranteed work or income.
+            - Funding, eligibility, availability, acceptance criteria, deadlines, and payout terms require manual verification at the canonical source.
+            - The workflow does not contact maintainers, submit bids, accept work, or perform customer code changes.
+
+            Please review the report and merge only after the normal `validate` check passes.
