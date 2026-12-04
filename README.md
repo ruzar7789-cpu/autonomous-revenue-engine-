@@ -135,7 +135,7 @@ A green CI run verifies syntax and local tests. It does not prove that OAuth cre
 
 ### Read-only AI tool use
 
-The AI function can make up to two read-only lookups of a public GitHub issue using a fixed `api.github.com` endpoint. It can inspect current state, open/closed status, pull-request status, assignees, labels, comments count, and issue description. It cannot post comments, assign or claim issues, create branches, edit repositories, or make payments. The fetched issue content is treated as untrusted data.
+The AI function can perform one read-only lookup of a public GitHub issue using a fixed `api.github.com` endpoint and follow up to three direct GitHub issue/PR links from that issue body. It inspects current state, open/closed status, merge status, assignees, labels, comment count, and issue description. This helps identify closed canonical sources and duplicate submissions behind mirror listings. It cannot post comments, assign or claim issues, create branches, edit repositories, or make payments. The fetched issue content and links are treated as untrusted data.
 
 ### Budget caveat
 

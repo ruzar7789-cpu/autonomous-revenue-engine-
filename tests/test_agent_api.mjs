@@ -275,6 +275,70 @@ test("read-only GitHub issue tool validates owner, repository, and issue number"
   assert.equal(result.body, "A read-only test issue.");
 });
 
+test("read-only GitHub issue tool follows canonical linked issue and pull request references", async () => {
+  const requested = [];
+  const result = await fetchGitHubIssue(
+    { owner: "mirror", repo: "bounty-board", issue_number: 4 },
+    async (url) => {
+      requested.push(url);
+      if (url === "https://api.github.com/repos/mirror/bounty-board/issues/4") {
+        return new Response(JSON.stringify({
+          title: "Copied bounty listing",
+          html_url: "https://github.com/mirror/bounty-board/issues/4",
+          state: "open",
+          created_at: "2026-12-01T10:00:00Z",
+          updated_at: "2026-12-02T10:00:00Z",
+          closed_at: null,
+          comments: 2,
+          locked: false,
+          assignees: [],
+          labels: [{ name: "bounty" }],
+          body: "Original: https://github.com/original/project/issues/42\nRelated: https://github.com/original/project/pull/99\nIgnore: https://evil.example/issue/1"
+        }), { status: 200 });
+      }
+      if (url === "https://api.github.com/repos/original/project/issues/42") {
+        return new Response(JSON.stringify({
+          title: "Original bounty",
+          html_url: "https://github.com/original/project/issues/42",
+          state: "closed",
+          closed_at: "2026-11-17T23:40:12Z",
+          updated_at: "2026-11-17T23:40:12Z",
+          assignees: [],
+          labels: [{ name: "bounty" }]
+        }), { status: 200 });
+      }
+      if (url === "https://api.github.com/repos/original/project/pulls/99") {
+        return new Response(JSON.stringify({
+          title: "Attempted implementation",
+          html_url: "https://github.com/original/project/pull/99",
+          state: "closed",
+          merged: false,
+          closed_at: "2026-12-01T06:03:49Z",
+          merged_at: null,
+          updated_at: "2026-12-01T06:03:49Z",
+          assignees: [],
+          labels: []
+        }), { status: 200 });
+      }
+      throw new Error("Unexpected URL: " + url);
+    }
+  );
+
+  assert.equal(result.found, true);
+  assert.equal(result.linkedGitHubReferences.length, 2);
+  assert.deepEqual(requested.sort(), [
+    "https://api.github.com/repos/mirror/bounty-board/issues/4",
+    "https://api.github.com/repos/original/project/issues/42",
+    "https://api.github.com/repos/original/project/pulls/99"
+  ].sort());
+  const originalIssue = result.linkedGitHubReferences.find(ref => ref.type === "issue");
+  const relatedPr = result.linkedGitHubReferences.find(ref => ref.type === "pull_request");
+  assert.equal(originalIssue.state, "closed");
+  assert.equal(relatedPr.state, "closed");
+  assert.equal(relatedPr.merged, false);
+  assert.equal(requested.some(url => url.includes("evil.example")), false);
+});
+
 test("read-only GitHub issue tool rejects an invalid repository without network access", async () => {
   let wasCalled = false;
   const result = await fetchGitHubIssue(
