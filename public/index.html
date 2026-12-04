@@ -233,7 +233,7 @@ function candidateHTML(x){
   const blocked=x.status==="blocked_canonical_source_closed";
   const duplicate=x.status==="duplicate_review_required";
   const lookupFailed=x.status==="canonical_source_lookup_failed";
-  const checked=Array.isArray(x.canonical_sources)&&!x.canonical_sources.some(ref=>["lookup_failed","unknown"].includes(ref?.state));
+  const checked=Array.isArray(x.canonical_sources)&&x.canonical_sources.length>0&&!x.canonical_sources.some(ref=>["lookup_failed","unknown"].includes(ref?.state));
   const canImport=x.status==="unverified_manual_review_required"&&checked&&!imported;
   const statusLabel=blocked?"PŮVODNÍ ISSUE UZAVŘENA":duplicate?"SOUBĚŽNÉ PR EXISTUJE":lookupFailed?"PŮVODNÍ ZDROJ NELZE OVĚŘIT":!checked?"ČEKÁ NA KONTROLU ZDROJE":"NEOVĚŘENO";
   const statusClass=blocked||lookupFailed?"red":duplicate?"amber":"amber";
@@ -386,16 +386,16 @@ function goto(page){state.activePage=page;render();window.scrollTo({top:0,behavi
 function getDeal(id){return state.deals.find(d=>d.id===id)||null;}
 function candidateHasVerifiedSourceCheck(c){
   return c?.status==="unverified_manual_review_required" &&
-   Array.isArray(c.canonical_sources) &&
+   Array.isArray(c.canonical_sources) && c.canonical_sources.length>0 &&
    !c.canonical_sources.some(ref=>!ref||["lookup_failed","unknown"].includes(ref.state));
  }
  function candidateToDeal(c){
   const url=typeof c?.url==="string"&&c.url.startsWith("https://github.com/")?c.url:"";
   if(!url||!candidateHasVerifiedSourceCheck(c)||state.deals.some(d=>d.sourceUrl===url))return null;
-  const match=String(c.advertised_cash_reward||"").match(/([0-9][0-9,.]*)/);
-  const n=match?Number(match[1].replace(/,/g,"")):0;
   const currency=String(c.advertised_cash_reward||"").includes("€")?"EUR":String(c.advertised_cash_reward||"").includes("£")?"GBP":"USD";
-  const d=defaultDeal({name:c.title,source:"GitHub Opportunity Hunter",sourceUrl:url,amount:n,currency,description:"Kandidát ze scanneru. Před kvalifikací ověřit skutečnou odměnu, financování, dostupnost, způsobilost, akceptační kritéria a způsob výplaty.",notes:"Scanner score: "+Number(c.score||0)+"/9; advertised reward: "+String(c.advertised_cash_reward||"not stated")+"; comments: "+Number(c.comments||0)+"; canonical source checked: "+String(c.canonical_sources.length)+" linked references."});
+  const d=defaultDeal({name:c.title,source:"GitHub Opportunity Hunter",sourceUrl:url,amount:0,currency,description:"Neověřený kandidát ze scanneru. Inzerovaná částka není potvrzená odměna ani hodnota pipeline. Před kvalifikací ověřit financování, dostupnost, způsobilost, akceptační kritéria a výplatu.",notes:"Scanner score: "+Number(c.score||0)+"/9; advertised reward (unverified): "+String(c.advertised_cash_reward||"not stated")+"; comments: "+Number(c.comments||0)+"; canonical source checked: "+String(c.canonical_sources.length)+" linked references."});
+  d.advertisedReward=String(c.advertised_cash_reward||"");
+  d.rewardVerified=false;
   d.scannerStatus=c.status;
   d.scannerCheckedAt=state.scanner.generatedAt||new Date().toISOString();
   d.status="new";return d;
