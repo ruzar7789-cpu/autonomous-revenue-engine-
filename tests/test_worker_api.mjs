@@ -445,7 +445,7 @@ test("customer worker validates the exact installation, repository and explicit 
   const fetcher = async (url, options = {}) => {
     networkCalls += 1;
     const target = String(url);
-    if (target.endsWith("/app/installations/789")) return Response.json({ app_id: 12345, account: { login: "customer-org" } });
+    if (target.endsWith("/repos/customer-org/client-app/installation")) return Response.json({ id: 789, app_id: 12345, account: { login: "customer-org" } });
     if (target.endsWith("/app/installations/789/access_tokens")) return Response.json({ token: "ghs_customer_scoped_token" }, { status: 201 });
     if (target.endsWith("/installation/repositories?per_page=100")) return Response.json({ repositories: [{ full_name: "customer-org/client-app" }] });
     if (target === "https://api.github.com/repos/customer-org/client-app") return Response.json({ full_name: "customer-org/client-app", archived: false, disabled: false });
