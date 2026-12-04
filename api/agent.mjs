@@ -384,7 +384,7 @@ export default {
       let totalCompletionTokens = 0;
       let finalContent = "";
       let toolCallsUsed = 0;
-      const MAX_READ_ONLY_TOOL_CALLS = 3;
+      const MAX_READ_ONLY_TOOL_CALLS = 1;
 
       for (let step = 0; step < MAX_READ_ONLY_TOOL_CALLS + 1; step++) {
         const requestBody = {
@@ -406,7 +406,7 @@ export default {
             "Content-Type": "application/json"
           },
           body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(8_000)
+          signal: AbortSignal.timeout(10_000)
         });
 
         if (!upstream.ok) {
