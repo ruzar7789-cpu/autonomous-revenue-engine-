@@ -433,6 +433,27 @@ function candidateHasVerifiedSourceCheck(c){
    addEvent(deal,"Automaticky importováno ze scanneru","Původní GitHub reference byly načteny; případ zůstává ve stavu Nová a bez potvrzeného financování.");
    added++;changed=true;
   }
+  const currentScannerUrls=new Set((state.scanner.opportunities||[]).map(c=>String(c?.url||"")).filter(Boolean));
+  for(const existing of state.deals){
+   if(existing.source!=="GitHub Opportunity Hunter")continue;
+   if(existing.rewardVerified!==true&&Number(existing.amount)!==0){
+    const rewardMatch=String(existing.notes||"").match(/advertised reward(?: \(unverified\))?:\s*([^;\n]+)/i);
+    if(!existing.advertisedReward&&rewardMatch)existing.advertisedReward=rewardMatch[1].trim();
+    existing.amount=0;
+    existing.rewardVerified=false;
+    existing.updatedAt=new Date().toISOString();
+    addEvent(existing,"Neověřená odměna odebrána z hodnoty pipeline","Inzerovaná částka není potvrzená platba; obchodní hodnota zůstává 0, dokud není ověřeno financování a výplata.");
+    changed=true;
+   }
+   if(existing.sourceUrl&&!currentScannerUrls.has(existing.sourceUrl)&&["new","verifying"].includes(existing.status)&&existing.scannerStatus!=="candidate_not_in_latest_scan"){
+    existing.status="verifying";
+    existing.scannerStatus="candidate_not_in_latest_scan";
+    existing.notes=(existing.notes?existing.notes+"\n":"")+"Kandidát se již nenachází v aktuálním scanner reportu. Před dalším postupem znovu ověřit původní zdroj, dostupnost, způsobilost a platební podmínky.";
+    existing.updatedAt=new Date().toISOString();
+    addEvent(existing,"Vyžadováno opětovné ověření","Případ chybí v aktuálním scanner reportu; automaticky nebyl označen jako zakázka ani uzavřen.");
+    review++;changed=true;
+   }
+  }
   return {changed,added,blocked,review};
  }
  function importCandidate(url){
