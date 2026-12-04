@@ -159,7 +159,51 @@ def fetch_github_reference(url):
         "assignees_count": len(item.get("assignees") or []),
         "labels": [str(label.get("name") or "")[:100] for label in (item.get("labels") or [])[:30] if isinstance(label, dict)],
         "comments": max(0, int(item.get("comments") or 0)),
+        "body": str(item.get("body") or "")[:20_000],
     }
+
+
+def canonical_reward_currencies(body):
+    """Return explicit currencies stated on payout/reward lines of a source."""
+    currencies = set()
+    for line in (body or "").splitlines():
+        if not re.search(r"\b(?:bounty reward|reward|payout|payment)\b", line, re.I):
+            continue
+        if re.search(r"\$|\bUSD\b|\bUS dollars?\b", line, re.I):
+            currencies.add("USD")
+        if re.search(r"€|\bEUR\b|\beuros?\b", line, re.I):
+            currencies.add("EUR")
+        if re.search(r"\bVND\b|\bVietnamese dong\b", line, re.I):
+            currencies.add("VND")
+        if re.search(r"£|\bGBP\b|\bpounds?\b", line, re.I):
+            currencies.add("GBP")
+        if re.search(r"\bAUD\b|\bAustralian dollars?\b", line, re.I):
+            currencies.add("AUD")
+        if re.search(r"\bCAD\b|\bCanadian dollars?\b", line, re.I):
+            currencies.add("CAD")
+    return currencies
+
+
+def advertised_reward_currency(reward):
+    value = str(reward or "")
+    if "$" in value or re.search(r"\bUSD\b", value, re.I):
+        return "USD"
+    if "€" in value or re.search(r"\bEUR\b", value, re.I):
+        return "EUR"
+    if "£" in value or re.search(r"\bGBP\b", value, re.I):
+        return "GBP"
+    return None
+
+
+def has_uncommitted_payment_terms(body):
+    """Detect explicit source language that makes the advertised payment unreliable."""
+    return bool(re.search(
+        r"\b(?:might|may|could)\s+not\s+(?:feel\s+like\s+)?pay(?:ing)?\b"
+        r"|\bnot\s+(?:guaranteed|funded|secured|committed)\b"
+        r"|\bno\s+(?:guarantee|commitment|funding)\b",
+        body or "",
+        re.I,
+    ))
 
 
 def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_reference):
@@ -180,6 +224,8 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "assignees_count": max(0, int(source.get("assignees_count") or 0)),
                 "labels": [str(label)[:100] for label in (source.get("labels") or [])[:30]],
                 "comments": max(0, int(source.get("comments") or 0)),
+                "reward_currencies": sorted(canonical_reward_currencies(source.get("body", ""))),
+                "payment_commitment_warning": has_uncommitted_payment_terms(source.get("body", "")),
             })
         except Exception:
             sources.append({
@@ -192,6 +238,8 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "assignees_count": 0,
                 "labels": [],
                 "comments": 0,
+                "reward_currencies": [],
+                "payment_commitment_warning": False,
             })
     candidate["canonical_sources"] = sources
     if not sources:
@@ -200,6 +248,19 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
         return candidate
     closed_issue = any(x["type"] == "issue" and x["state"] == "closed" for x in sources)
     linked_pr = any(x["type"] == "pull_request" and x["state"] in ("open", "closed") for x in sources)
+    expected_currency = advertised_reward_currency(candidate.get("advertised_cash_reward"))
+    source_currencies = {
+        currency
+        for source in sources
+        for currency in source.get("reward_currencies", [])
+    }
+    reward_currency_mismatch = bool(
+        expected_currency and source_currencies and
+        (expected_currency not in source_currencies or len(source_currencies) > 1)
+    )
+    payment_commitment_warning = any(
+        source.get("payment_commitment_warning") for source in sources
+    )
     claimed_labels = {"claimed", "assigned", "in progress", "working", "accepted", "filled", "delivered", "completed", "taken"}
     claimed_issue = any(
         x["type"] == "issue" and (
@@ -214,6 +275,21 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
     elif claimed_issue:
         candidate["status"] = "blocked_canonical_source_claimed"
         candidate["verification_note"] = "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
+    elif reward_currency_mismatch or payment_commitment_warning:
+        reasons = []
+        if reward_currency_mismatch:
+            reasons.append(
+                "the canonical source payout currency conflicts with the mirrored advertised reward"
+            )
+        if payment_commitment_warning:
+            reasons.append(
+                "the canonical source explicitly questions whether payment will be made"
+            )
+        candidate["status"] = "blocked_canonical_reward_unreliable"
+        candidate["verification_note"] = (
+            "Canonical source reward is unreliable: " + "; ".join(reasons) +
+            ". Do not treat the mirrored amount as payable without explicit maintainer confirmation."
+        )
     elif linked_pr:
         candidate["status"] = "duplicate_review_required"
         candidate["verification_note"] = "A linked implementation pull request exists; obtain maintainer confirmation before considering new work."
