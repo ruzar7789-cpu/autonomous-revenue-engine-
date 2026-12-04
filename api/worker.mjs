@@ -139,18 +139,16 @@ export function sanitizeWorkerPayload(raw) {
   }
   const repository = cleanString(raw.customerRepository, 200);
   const baseBranch = cleanString(raw.customerBaseBranch || "main", 100);
-  const installationId = cleanString(raw.customerInstallationId, 30);
   const approvalRef = cleanString(raw.customerApprovalRef, 500);
   const scope = cleanString(raw.customerScope, 2_500);
   if (!isSafeCustomerRepository(repository)) throw new TypeError("Enter a valid customer repository in owner/name format.");
   if (!isSafeBaseBranch(baseBranch)) throw new TypeError("The customer base branch name is invalid.");
-  if (!/^\d{1,20}$/.test(installationId)) throw new TypeError("A numeric GitHub App installation ID is required for the customer repository.");
   if (approvalRef.length < 6) throw new TypeError("A written customer approval or accepted-order reference is required.");
   if (scope.length < 20) throw new TypeError("Describe the specifically approved customer scope in at least 20 characters.");
   if (raw.customerActionsAcknowledged !== true) throw new TypeError("Acknowledge the customer repository and its GitHub Actions workflow risks before continuing.");
   if (paths.some(path => !isSafeCustomerPath(path))) throw new TypeError("A customer source path is unsafe or outside the supported source-file allowlist.");
   return { task, paths, workspace, customerRepository: repository, customerBaseBranch: baseBranch,
-    customerInstallationId: installationId, customerApprovalRef: approvalRef, customerScope: scope, customerActionsAcknowledged: true };
+    customerApprovalRef: approvalRef, customerScope: scope, customerActionsAcknowledged: true };
 }
 
 export function createAppJwt(appId, privateKey, nowMs = Date.now()) {
@@ -471,7 +469,7 @@ export function createWorkerHandler(options = {}) {
       if (!gatewayToken) return json({ error: "Server-side AI Gateway credentials are unavailable.", code: "AI_GATEWAY_AUTH_MISSING" }, 503);
       const targetRepository = payload.workspace === "customer" ? payload.customerRepository : config.repository;
       const targetBaseBranch = payload.workspace === "customer" ? payload.customerBaseBranch : BASE_BRANCH;
-      const targetInstallationId = payload.workspace === "customer" ? payload.customerInstallationId : String(env.GITHUB_APP_INSTALLATION_ID || "");
+      const configuredInstallationId = String(env.GITHUB_APP_INSTALLATION_ID || "");
       const jobKey = owner + ":" + targetRepository.toLowerCase();
       const previous = jobsByOwner.get(jobKey) || 0;
       if (now() - previous < MAX_JOB_INTERVAL_MS) return json({ error: "A coding task was recently started for this repository. Wait five minutes before starting another." }, 429);
@@ -482,8 +480,13 @@ export function createWorkerHandler(options = {}) {
       let installationToken = "";
       try {
         const jwt = createAppJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY, now());
-        const installation = await githubRequest(fetcher, "https://api.github.com/app/installations/" + targetInstallationId, jwt);
-        if (Number(installation.app_id) !== Number(env.GITHUB_APP_ID)) throw new Error("The supplied installation does not belong to the configured GitHub App.");
+        const installation = payload.workspace === "customer"
+          ? await githubRequest(fetcher, "https://api.github.com/repos/" + targetRepository + "/installation", jwt)
+          : await githubRequest(fetcher, "https://api.github.com/app/installations/" + configuredInstallationId, jwt);
+        const targetInstallationId = String(installation.id || configuredInstallationId);
+        if (!/^\d+$/.test(targetInstallationId) || Number(installation.app_id) !== Number(env.GITHUB_APP_ID)) {
+          throw new Error("The repository is not installed for the configured GitHub App.");
+        }
         if (String(installation.account?.login || "").toLowerCase() !== targetOwner.toLowerCase()) {
           throw new Error("The GitHub App installation does not belong to the requested repository owner.");
         }
