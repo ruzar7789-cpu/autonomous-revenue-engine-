@@ -43,7 +43,24 @@ test("payload accepts a bounded scanner candidate list and strips unsafe URLs", 
           status: "unverified_manual_review_required",
           score: 7,
           comments: 3,
-          updated_at: "2026-12-04T06:00:00Z"
+          updated_at: "2026-12-04T06:00:00Z",
+          verification_note: "Canonical original issue is closed.",
+          canonical_sources: [
+            {
+              url: "https://github.com/original/project/issues/42",
+              type: "issue",
+              title: "Original bounty",
+              state: "closed",
+              merged: false,
+              closed_at: "2026-11-17T23:40:12Z"
+            },
+            {
+              url: "https://evil.example/issue/1",
+              type: "issue",
+              title: "Unsafe",
+              state: "open"
+            }
+          ]
         },
         { title: "Unsafe URL", url: "https://evil.example/issue/1" }
       ]
@@ -52,6 +69,9 @@ test("payload accepts a bounded scanner candidate list and strips unsafe URLs", 
   assert.equal(result.context.scannerCandidates.length, 2);
   assert.equal(result.context.scannerCandidates[0].url, "https://github.com/octo/sample/issues/12");
   assert.equal(result.context.scannerCandidates[0].score, 7);
+  assert.equal(result.context.scannerCandidates[0].canonical_sources.length, 1);
+  assert.equal(result.context.scannerCandidates[0].canonical_sources[0].state, "closed");
+  assert.equal(result.context.scannerCandidates[0].verification_note, "Canonical original issue is closed.");
   assert.equal(result.context.scannerCandidates[1].url, "");
   assert.equal(sanitizePayload({
     agent: "orchestrator", language: "cs", task: "Zkontroluj seznam kandidátů.",
