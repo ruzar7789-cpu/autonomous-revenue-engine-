@@ -390,7 +390,6 @@ function pageAI(){
   '<div id="customerWorkspaceFields" class="panel" style="display:'+(aiUi.workerWorkspace==="customer"?"block":"none")+';margin-top:12px"><h3>Zákaznický workspace · pouze jeden schválený repozitář</h3><div class="formgrid">' +
   '<label>Repozitář zákazníka<input id="workerCustomerRepository" placeholder="firma/projekt"></label>' +
   '<label>Základní větev<input id="workerCustomerBaseBranch" value="main" maxlength="100"></label>' +
-  '<label>GitHub App installation ID<input id="workerCustomerInstallation" inputmode="numeric" placeholder="Číselné ID instalace"></label>' +
   '<label>Reference písemného schválení / objednávky<input id="workerCustomerApprovalRef" placeholder="Číslo objednávky, smlouva nebo e-mailové vlákno"></label>' +
   '<label class="wide">Přesný schválený rozsah práce<textarea id="workerCustomerScope" maxlength="2500" placeholder="Popiš pouze práci, kterou zákazník písemně schválil, a její hranice."></textarea></label>' +
   '<label class="wide">Povolené soubory — přesná relativní cesta, jeden na řádek<textarea id="workerCustomerPaths" maxlength="600" placeholder="src/components/Example.tsx&#10;tests/example.test.ts"></textarea><span class="field-help">1–3 existující soubory. Skryté soubory, workflow, závislosti a soubory s klíči nebo tajnými údaji jsou blokované.</span></label>' +
@@ -616,11 +615,10 @@ $("page").addEventListener("click",async e=>{
     requestPayload.workspace="customer";
     requestPayload.customerRepository=$("workerCustomerRepository").value.trim();
     requestPayload.customerBaseBranch=$("workerCustomerBaseBranch").value.trim()||"main";
-    requestPayload.customerInstallationId=$("workerCustomerInstallation").value.trim();
     requestPayload.customerApprovalRef=$("workerCustomerApprovalRef").value.trim();
     requestPayload.customerScope=$("workerCustomerScope").value.trim();
     requestPayload.customerActionsAcknowledged=$("workerCustomerActionsAcknowledged").checked;
-    if(!requestPayload.customerRepository||!requestPayload.customerInstallationId||requestPayload.customerApprovalRef.length<6||requestPayload.customerScope.length<20||!requestPayload.customerActionsAcknowledged){aiUi.workerError="Zákaznický režim vyžaduje repozitář, ID instalace, písemné schválení, přesný rozsah a potvrzení oprávnění.";render();return;}
+    if(!requestPayload.customerRepository||requestPayload.customerApprovalRef.length<6||requestPayload.customerScope.length<20||!requestPayload.customerActionsAcknowledged){aiUi.workerError="Zákaznický režim vyžaduje repozitář, ID instalace, písemné schválení, přesný rozsah a potvrzení oprávnění.";render();return;}
    }
    aiUi.workerWorkspace=workspace;aiUi.workerTask=task;aiUi.workerPaths=paths;aiUi.workerBusy=true;aiUi.workerError="";aiUi.workerResult=null;render();
    try{
