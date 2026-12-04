@@ -81,6 +81,22 @@ export function sanitizePayload(raw) {
   if (typeof rawContext.amount === "number" && Number.isFinite(rawContext.amount) && rawContext.amount >= 0) {
     context.amount = Math.min(rawContext.amount, 1_000_000);
   }
+  if (Array.isArray(rawContext.scannerCandidates)) {
+    context.scannerCandidates = rawContext.scannerCandidates.slice(0, 5).map(item => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+      const url = cleanString(item.url, 500);
+      return {
+        title: cleanString(item.title, 240),
+        repository: cleanString(item.repository, 160),
+        url: /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/\d+$/.test(url) ? url : "",
+        advertised_cash_reward: cleanString(item.advertised_cash_reward, 80),
+        status: cleanString(item.status, 80),
+        score: Number.isFinite(Number(item.score)) ? Math.max(0, Math.min(9, Number(item.score))) : 0,
+        comments: Number.isFinite(Number(item.comments)) ? Math.max(0, Math.min(100000, Number(item.comments))) : 0,
+        updated_at: cleanString(item.updated_at, 40)
+      };
+    }).filter(Boolean);
+  }
 
   return { agent, language, task, context };
 }
@@ -368,7 +384,7 @@ export default {
       let totalCompletionTokens = 0;
       let finalContent = "";
       let toolCallsUsed = 0;
-      const MAX_READ_ONLY_TOOL_CALLS = 1;
+      const MAX_READ_ONLY_TOOL_CALLS = 3;
 
       for (let step = 0; step < MAX_READ_ONLY_TOOL_CALLS + 1; step++) {
         const requestBody = {
