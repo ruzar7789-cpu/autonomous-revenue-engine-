@@ -7,6 +7,7 @@ import {
   createWorkerHandler,
   isAllowedWorkerPath,
   isSafeCustomerPath,
+  containsCredentialMaterial,
   isSameOriginWorkerRequest,
   parseWorkerPlanResponse,
   sanitizeWorkerPayload,
@@ -74,6 +75,9 @@ test("worker path allowlist is strict and rejects traversal and protected files"
   assert.equal(isSafeCustomerPath("package.json"), false);
   assert.equal(isSafeCustomerPath("../src/app.ts"), false);
   assert.equal(isSafeCustomerPath("src\\\\app.ts"), false);
+  assert.equal(containsCredentialMaterial("-----BEGIN PRIVATE KEY-----\\nsecret\\n-----END PRIVATE KEY-----"), true);
+  assert.equal(containsCredentialMaterial("const token = \\"ghp_abcdefghijklmnopqrstuvwxyz0123456789\\";"), true);
+  assert.equal(containsCredentialMaterial("export function getAccessToken() { return undefined; }"), false);
 });
 
 test("worker payload requires a bounded task and only allowlisted paths", () => {
