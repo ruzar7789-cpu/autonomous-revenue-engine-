@@ -47,7 +47,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Automation boundary
 
-Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The Coding Worker can create draft source-code PRs only in the owner's allowlisted Revenue Engine repository after a GitHub App is explicitly installed; it cannot merge, deploy, execute arbitrary commands, or write to third-party repositories. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, send deliverables, access bank accounts, or verify incoming transfers. Those actions require a human or a separately approved integration. Never treat a candidate or displayed reward as guaranteed income.
+Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The Coding Worker can create draft source-code PRs in the owner's allowlisted Revenue Engine repository and, after a customer installs the public GitHub App on one selected repository and an operator records written job approval, in that exact customer repository. Customer changes are limited to selected source files and are proposed in a draft PR; the worker does not execute customer code, merge, or deploy. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, send deliverables, access bank accounts, or independently verify incoming transfers. Those actions require a human or a separately approved integration. Never treat a candidate or displayed reward as guaranteed income.
 
 ## CI safeguards
 
