@@ -473,16 +473,14 @@ test("customer worker validates the exact installation, repository and explicit 
   const handler = createWorkerHandler({ env, fetcher, authenticate: async () => "ruzar7789-cpu", now: () => 1_900_001_000_000 });
   const denied = await handler.fetch(request("POST", {
     task: "Update one customer source file with an approved change.", workspace: "customer",
-    customerRepository: "customer-org/client-app", customerBaseBranch: "main", customerInstallationId: "789",
-    customerApprovalRef: "ORDER-2026-1234", customerScope: "Update the exported value in the selected customer TypeScript source file.",
+    customerRepository: "customer-org/client-app", customerBaseBranch: "main", customerApprovalRef: "ORDER-2026-1234", customerScope: "Update the exported value in the selected customer TypeScript source file.",
     customerActionsAcknowledged: false, paths: ["src/app.ts"]
   }));
   assert.equal(denied.status, 400);
   assert.equal(networkCalls, 0);
   const approved = await handler.fetch(request("POST", {
     task: "Update one customer source file with an approved change.", workspace: "customer",
-    customerRepository: "customer-org/client-app", customerBaseBranch: "main", customerInstallationId: "789",
-    customerApprovalRef: "ORDER-2026-1234", customerScope: "Update the exported value in the selected customer TypeScript source file.",
+    customerRepository: "customer-org/client-app", customerBaseBranch: "main", customerApprovalRef: "ORDER-2026-1234", customerScope: "Update the exported value in the selected customer TypeScript source file.",
     customerActionsAcknowledged: true, paths: ["src/app.ts"]
   }));
   assert.equal(approved.status, 201);
