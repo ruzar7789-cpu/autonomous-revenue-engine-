@@ -1,0 +1,229 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateKeyPairSync, createVerify } from "node:crypto";
+import {
+  applyWorkerReplacements,
+  createAppJwt,
+  createWorkerHandler,
+  isAllowedWorkerPath,
+  sanitizeWorkerPayload,
+  validateWorkerPlan
+} from "../api/worker.mjs";
+
+const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  publicKeyEncoding: { type: "spki", format: "pem" }
+});
+
+function request(method, body, headers = {}) {
+  return new Request("https://revenue.test/api/worker", {
+    method,
+    headers: {
+      Origin: "https://revenue.test",
+      Cookie: "__Host-are_session=test-session",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...headers
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+}
+
+test("worker path allowlist is strict and rejects traversal and protected files", () => {
+  assert.equal(isAllowedWorkerPath("scripts/opportunity_hunter.py"), true);
+  assert.equal(isAllowedWorkerPath("tests/test_agent_api.mjs"), true);
+  assert.equal(isAllowedWorkerPath("api/auth-callback.mjs"), false);
+  assert.equal(isAllowedWorkerPath(".github/workflows/ci.yml"), false);
+  assert.equal(isAllowedWorkerPath("../README.md"), false);
+  assert.equal(isAllowedWorkerPath("/README.md"), false);
+});
+
+test("worker payload requires a bounded task and only allowlisted paths", () => {
+  const valid = sanitizeWorkerPayload({
+    task: "Add a regression test for duplicate scanner candidates.",
+    paths: ["scripts/opportunity_hunter.py", "tests/test_opportunity_hunter.py"]
+  });
+  assert.equal(valid.paths.length, 2);
+  assert.throws(() => sanitizeWorkerPayload({
+    task: "Short task",
+    paths: ["README.md"]
+  }), /at least 20 characters/);
+  assert.throws(() => sanitizeWorkerPayload({
+    task: "Improve the repository safely.",
+    paths: ["api/auth-callback.mjs"]
+  }), /allowlist/);
+  assert.throws(() => sanitizeWorkerPayload({
+    task: "Update the dashboard copy safely.",
+    paths: ["index.html"]
+  }), /Select both/);
+});
+
+test("replacement engine requires a unique exact anchor and bounded edits", () => {
+  assert.equal(
+    applyWorkerReplacements("alpha\nold block\nomega", [
+      { oldText: "old block", newText: "new block" }
+    ]),
+    "alpha\nnew block\nomega"
+  );
+  assert.throws(() => applyWorkerReplacements("same same", [
+    { oldText: "same", newText: "changed" }
+  ]), /missing or ambiguous/);
+  assert.throws(() => applyWorkerReplacements("source", [
+    { oldText: "not present", newText: "replacement" }
+  ]), /missing or ambiguous/);
+});
+
+test("AI plan cannot escape the selected paths or change one side of the mirrored dashboard", () => {
+  const files = new Map([
+    ["README.md", "old documentation"],
+    ["tests/test_agent_api.mjs", "old test"]
+  ]);
+  assert.throws(() => validateWorkerPlan({
+    summary: "Add a test",
+    changes: [{ path: "api/auth-callback.mjs", replacements: [{ oldText: "x", newText: "y" }] }]
+  }, ["README.md"], files), /outside the selected allowlist/);
+
+  const mirrored = new Map([
+    ["index.html", "<html>same</html>"],
+    ["public/index.html", "<html>same</html>"]
+  ]);
+  assert.throws(() => validateWorkerPlan({
+    summary: "Change dashboard safely",
+    changes: [{ path: "public/index.html", replacements: [{ oldText: "same", newText: "changed" }] }]
+  }, ["index.html", "public/index.html"], mirrored), /copies differ/);
+});
+
+test("GitHub App JWT uses RS256 and a short installation-token lifetime", () => {
+  const now = 1_800_000_000_000;
+  const jwt = createAppJwt("12345", privateKey, now);
+  const [headerPart, payloadPart, signaturePart] = jwt.split(".");
+  const header = JSON.parse(Buffer.from(headerPart, "base64url").toString("utf8"));
+  const payload = JSON.parse(Buffer.from(payloadPart, "base64url").toString("utf8"));
+  const verifier = createVerify("RSA-SHA256");
+  verifier.update(headerPart + "." + payloadPart);
+  verifier.end();
+  assert.equal(header.alg, "RS256");
+  assert.equal(payload.iss, "12345");
+  assert.equal(payload.iat, Math.floor(now / 1000) - 60);
+  assert.equal(payload.exp - payload.iat, 8 * 60 + 60);
+  assert.equal(verifier.verify(publicKey, signaturePart, "base64url"), true);
+});
+
+test("worker GET status is authenticated and reports missing GitHub App setup", async () => {
+  const handler = createWorkerHandler({
+    env: { AI_AGENT_ENABLED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
+    authenticate: async () => "ruzar7789-cpu",
+    fetcher: async () => { throw new Error("No network should be used for status."); }
+  });
+  const result = await handler.fetch(request("GET"));
+  const body = await result.json();
+  assert.equal(result.status, 200);
+  assert.equal(body.configured, false);
+  assert.equal(body.repository, "ruzar7789-cpu/autonomous-revenue-engine-");
+  assert.equal(body.allowedPaths.includes(".github/workflows/ci.yml"), false);
+});
+
+test("worker refuses cross-origin, unauthenticated, and unconfigured writes", async () => {
+  const env = { AI_AGENT_ENABLED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" };
+  const handler = createWorkerHandler({
+    env,
+    authenticate: async () => "ruzar7789-cpu",
+    fetcher: async () => { throw new Error("No network expected."); }
+  });
+  const crossOrigin = await handler.fetch(request("POST", {
+    task: "Add a regression test safely to the scanner.",
+    paths: ["README.md"]
+  }, { Origin: "https://evil.example" }));
+  assert.equal(crossOrigin.status, 403);
+
+  const unauthenticated = createWorkerHandler({
+    env,
+    authenticate: async () => null,
+    fetcher: async () => { throw new Error("No network expected."); }
+  });
+  const denied = await unauthenticated.fetch(request("GET"));
+  assert.equal(denied.status, 401);
+
+  const notConfigured = await handler.fetch(request("POST", {
+    task: "Add a regression test safely to the scanner.",
+    paths: ["README.md"]
+  }));
+  assert.equal(notConfigured.status, 503);
+  assert.equal((await notConfigured.json()).code, "GITHUB_APP_NOT_CONFIGURED");
+});
+
+test("configured worker opens a draft PR and never merges it", async () => {
+  const env = {
+    AI_AGENT_ENABLED: "true",
+    AI_GATEWAY_API_KEY: "test-gateway-token",
+    GITHUB_ALLOWED_USER: "ruzar7789-cpu",
+    GITHUB_APP_ID: "12345",
+    GITHUB_APP_PRIVATE_KEY: privateKey,
+    GITHUB_APP_INSTALLATION_ID: "456",
+    GITHUB_WORKSPACE_REPOSITORY: "ruzar7789-cpu/autonomous-revenue-engine-"
+  };
+  const source = "# Autonomous Revenue Engine\n\nOld execution note.\n";
+  const calls = [];
+  const fetcher = async (url, options = {}) => {
+    calls.push({ url: String(url), method: options.method || "GET", headers: options.headers || {} });
+    if (String(url).endsWith("/app/installations/456/access_tokens")) {
+      return Response.json({ token: "ghs_test_installation_token" }, { status: 201 });
+    }
+    if (String(url).endsWith("/git/ref/heads/main")) {
+      return Response.json({ object: { sha: "a".repeat(40) } });
+    }
+    if (String(url).includes("/contents/README.md?ref=main")) {
+      return Response.json({
+        type: "file",
+        sha: "b".repeat(40),
+        content: Buffer.from(source, "utf8").toString("base64")
+      });
+    }
+    if (String(url) === "https://ai-gateway.vercel.sh/v1/chat/completions") {
+      const plan = {
+        summary: "Improve worker setup documentation",
+        changes: [{
+          path: "README.md",
+          replacements: [{ oldText: "Old execution note.", newText: "Draft PR execution note." }]
+        }],
+        tests: ["node --test tests/*.mjs"]
+      };
+      return Response.json({ choices: [{ message: { content: JSON.stringify(plan) } }], usage: { total_tokens: 321 } });
+    }
+    if (String(url).endsWith("/git/refs") && options.method === "POST") {
+      return Response.json({ ref: "refs/heads/agent/worker-test" }, { status: 201 });
+    }
+    if (String(url).endsWith("/contents/README.md") && options.method === "PUT") {
+      const saved = JSON.parse(options.body);
+      assert.equal(saved.branch.startsWith("agent/"), true);
+      assert.equal(Buffer.from(saved.content, "base64").toString("utf8"), "# Autonomous Revenue Engine\n\nDraft PR execution note.\n");
+      return Response.json({ content: { sha: "c".repeat(40) }, commit: { sha: "d".repeat(40) } });
+    }
+    if (String(url).endsWith("/pulls") && options.method === "POST") {
+      const pull = JSON.parse(options.body);
+      assert.equal(pull.draft, true);
+      assert.equal(pull.base, "main");
+      return Response.json({ html_url: "https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/pull/99", draft: true }, { status: 201 });
+    }
+    throw new Error("Unexpected worker request: " + url);
+  };
+  const handler = createWorkerHandler({
+    env,
+    fetcher,
+    authenticate: async () => "ruzar7789-cpu",
+    now: () => 1_900_000_000_000
+  });
+  const result = await handler.fetch(request("POST", {
+    task: "Update the README wording about the worker execution boundary.",
+    paths: ["README.md"]
+  }));
+  const body = await result.json();
+  assert.equal(result.status, 201);
+  assert.equal(body.ok, true);
+  assert.equal(body.draft, true);
+  assert.equal(body.pullRequest, "https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/pull/99");
+  assert.equal(body.changedPaths.includes("README.md"), true);
+  assert.equal(calls.some(call => call.method === "PUT" && call.url.endsWith("/contents/README.md")), true);
+  assert.equal(calls.some(call => call.method === "POST" && call.url.endsWith("/pulls")), true);
+  assert.equal(calls.some(call => call.url.includes("/merge")), false);
+});
