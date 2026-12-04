@@ -482,7 +482,8 @@ async function loadScanner(){
  try{
   const r=await fetch("/opportunities.json?ts="+Date.now(),{cache:"no-store"});
   if(!r.ok)throw new Error("Scanner report HTTP "+r.status);
-  const x=await r.json();state.scanner={generatedAt:x.generated_at||null,count:Number(x.count)||0,opportunities:Array.isArray(x.opportunities)?x.opportunities:[]};\n   reconcileScannerPipeline();
+  const x=await r.json();state.scanner={generatedAt:x.generated_at||null,count:Number(x.count)||0,opportunities:Array.isArray(x.opportunities)?x.opportunities:[]};
+   reconcileScannerPipeline();
  }catch(e){state.scanner.opportunities=[];state.scanner.error=String(e.message||e);}
  scanLoading=false;save();render();
 }
