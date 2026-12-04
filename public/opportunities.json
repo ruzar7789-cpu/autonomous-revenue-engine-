@@ -1,33 +1,24 @@
 {
-  "generated_at": "2026-12-03T17:46:05.835126+00:00",
+  "generated_at": "2026-12-04T06:43:59.108069+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
   "query_failures": [],
-  "count": 2,
+  "count": 1,
   "opportunities": [
     {
-      "title": "💰 Toyol Paid Tasks — kerja ejen, bukan iklan jawatan kosong",
-      "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/4",
-      "repository": "ilhamraduanbis-source/toyol-digital",
-      "created_at": "2026-11-10T02:36:32Z",
-      "updated_at": "2026-12-03T13:25:57Z",
-      "comments": 1,
-      "labels": [],
-      "advertised_cash_reward": "$200",
-      "score": 6,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "w07: claimed Erdos126 little-o prize research and checked-progress log",
-      "url": "https://github.com/tharunekam/math-work/issues/37",
-      "repository": "tharunekam/math-work",
-      "created_at": "2026-12-03T15:13:47Z",
-      "updated_at": "2026-12-03T17:06:27Z",
+      "title": "[Bounty] Bounty $150: capture adapter for Front",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4358",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-11-16T02:03:38Z",
+      "updated_at": "2026-12-04T02:52:09Z",
       "comments": 4,
-      "labels": [],
-      "advertised_cash_reward": "$2,371",
-      "score": 3,
+      "labels": [
+        "bounty",
+        "real"
+      ],
+      "advertised_cash_reward": "$150",
+      "score": 7,
       "status": "unverified_manual_review_required"
     }
   ]
