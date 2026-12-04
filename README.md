@@ -12,7 +12,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Operational workflow
 
-1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only, weak reward matches, and competitive prize-pool listings that are not per-task compensation. It verifies up to three direct canonical issue/PR links on the five highest-ranked candidates, blocks closed sources and duplicate submissions, and commits reports only on material changes. The dashboard automatically records only candidates with successful canonical-source checks as local `new` pipeline cases; funding, eligibility, payment terms and acceptance still require human verification.
+1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only, weak reward matches, and competitive prize-pool listings that are not per-task compensation. It verifies up to three direct canonical issue/PR links on the five highest-ranked candidates, blocks closed sources and duplicate submissions, and is being migrated in PR #24 to produce report changes through a dedicated Pull Request rather than pushing directly to `main`. The dashboard automatically records only candidates with successful canonical-source checks as local `new` pipeline cases; funding, eligibility, payment terms and acceptance still require human verification.
 2. **Qualification gate** requires the operator to check funding/escrow, availability, eligibility, payout method, acceptance criteria, and a source reference before a candidate becomes qualified.
 3. **Sales Agent** generates an editable proposal draft in Czech, German, or English. Sending is manual and must be recorded with a real submission reference.
 4. **Acceptance gate** requires a written acceptance reference and a funding, escrow, or agreed payment-terms reference before work can start.
@@ -22,13 +22,20 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Controlled Coding Worker
 
-- The worker is an optional server-side GitHub App integration. It is disabled until the app is installed only on the Revenue Engine repository and the App ID, installation ID, and PEM private key are stored as encrypted Vercel Production environment variables.
-- The GitHub App receives only Contents write, Pull requests write, and Metadata read permission. No Actions, Workflows, Administration, Secrets, or organization permissions are requested.
-- The server-side worker verifies the existing owner GitHub session, same-origin request, bounded input, repository and selected source-path allowlist, and a short per-instance job cooldown.
-- AI output is constrained to exact, unique source-text replacements. A path outside the selected allowlist, missing/ambiguous replacement, oversized patch, or mismatched root/public dashboard is rejected before a branch is created.
-- The worker creates a new branch, commits the selected changes, and opens a draft Pull Request. It never merges or deploys.
-- Pull request tests run in a separate workflow with contents: read, checkout credentials disabled, and no repository secrets. The write-capable Opportunity Hunter workflow does not run on pull_request events.
-- See docs/GITHUB-APP-SETUP.md for the one-time setup. Never paste the GitHub App private key into chat or commit it to source control.
+- The worker is a server-side GitHub App integration. Owner-repository jobs use a fixed source-path allowlist; customer jobs require a public GitHub App installation explicitly authorized by the customer for only the target repository.
+- For each customer job, the server discovers that repository's installation with the App JWT, verifies the installation App ID and account owner, and mints a one-hour token scoped to the exact repository with only Contents write and Pull requests write. It never accepts a customer-supplied installation ID.
+- Customer jobs require a written order/acceptance reference, a precise scope, 1–3 selected existing source files, and an operator acknowledgement that the customer's workflows may run after a draft PR is opened.
+- Customer source files and the scoped task are sent to the configured Vercel AI Gateway. Before forwarding, the worker rejects selected files containing recognized private-key headers, common GitHub/AWS credential formats, or high-confidence literal secret assignments. This conservative pattern scan is not a full secret scanner; the operator must never select or submit files containing credentials. The worker treats source as untrusted data and does not execute customer code, run shell commands, install packages, read secrets, edit workflow/configuration/dependency files, merge, or deploy.
+- AI output is constrained to exact, unique source-text replacements. A path outside the selected allowlist, missing/ambiguous replacement, oversized patch, or invalid customer path is rejected before a branch is created.
+- The worker creates a separate branch and draft Pull Request in the target repository. The customer reviews and merges it; the worker does not contact the customer, submit offers, accept contracts, deliver work, or verify payment.
+- The owner's GitHub App installation stays restricted to the Revenue Engine repository. Customer installations are separate and only granted to the one repository selected by that customer. See docs/GITHUB-APP-SETUP.md. Never paste the GitHub App private key into chat or commit it to source control.
+
+## Evidence-gated deal closure
+
+- Accepted work requires both a valid written-acceptance reference and a funding/escrow/payment-terms reference plus an explicit operator confirmation.
+- The QA gate requires all checklist items, written notes, and an explicit confirmation. Delivery and payment each require a separate confirmation flag and a valid reference.
+- Dashboard load, save, and backup import normalize legacy or tampered status values. An entry without the evidence for its current stage is rolled back to the last supported stage and an audit note is added. Only the supported paid state contributes to revenue totals.
+- References and confirmations are operator-entered evidence, not independent bank, escrow, customer-email, or delivery-provider verification. The local browser history is not a tamper-proof server audit log.
 
 ## Encrypted cloud synchronization
 
@@ -40,17 +47,24 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Automation boundary
 
-Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The Coding Worker can create draft source-code PRs only in the owner's allowlisted Revenue Engine repository after a GitHub App is explicitly installed; it cannot merge, deploy, execute arbitrary commands, or write to third-party repositories. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, send deliverables, access bank accounts, or verify incoming transfers. Those actions require a human or a separately approved integration. Never treat a candidate or displayed reward as guaranteed income.
+Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The Coding Worker can create draft source-code PRs in the owner's allowlisted Revenue Engine repository and, after a customer installs the public GitHub App on one selected repository and an operator records written job approval, in that exact customer repository. Customer changes are limited to selected source files and are proposed in a draft PR; the worker does not execute customer code, merge, or deploy. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, send deliverables, access bank accounts, or independently verify incoming transfers. Those actions require a human or a separately approved integration. Never treat a candidate or displayed reward as guaranteed income.
+
+## Main branch protection
+
+- The repository ruleset **Protect main** is active and targets the default branch `main`.
+- It requires a pull request and the GitHub Actions status check `validate`, blocks force pushes, and prevents deletion. The bypass list is empty; no GitHub Actions bypass is used.
+- Opportunity Hunter report changes are proposed through a dedicated report Pull Request. The workflow dispatches the CI workflow against that report branch so the required `validate` check can be produced even though GitHub suppresses most workflow chaining from events created with `GITHUB_TOKEN`.
+- See docs/MAIN-BRANCH-PROTECTION.md for the active ruleset and publication design.
 
 ## CI safeguards
 
-Each GitHub Actions run:
+Each GitHub Actions validation run:
 - compiles the Python scanner;
 - runs standard-library unit tests for reward filtering and false-positive rejection;
 - checks dashboard JavaScript syntax with Node;
-- verifies that root and \`public/index.html\` are identical;
-- runs the read-only scanner only after those checks pass;
-- publishes the report with retry handling for concurrent GitHub updates.
+- verifies that root and `public/index.html` are identical.
+
+The PR-based publication design proposed in PR #24 runs the Opportunity Hunter scan only after local validation steps pass. It will commit report changes to a dedicated automation branch and propose them through a Pull Request; it will not push directly to protected `main`. The report PR must receive the required `validate` check before it can be merged.
 
 ## Local development
 
@@ -58,23 +72,23 @@ No package installation is required. The dashboard is static HTML/CSS/JavaScript
 
 Run scanner tests:
 
-\`\`\`bash
+```bash
 python3 -m unittest discover -s tests -v
 python3 scripts/validate_dashboard.py
 python3 -m py_compile scripts/opportunity_hunter.py
-\`\`\`
+```
 
 To run the scanner manually:
 
-\`\`\`bash
+```bash
 python3 scripts/opportunity_hunter.py
-\`\`\`
+```
 
-The scanner uses the public GitHub search API. An optional \`GITHUB_TOKEN\` increases API rate limits; do not commit a token or expose it in browser JavaScript.
+The scanner uses the public GitHub search API. An optional `GITHUB_TOKEN` increases API rate limits; do not commit a token or expose it in browser JavaScript.
 
 ## Deployment
 
-The static Vercel output is served from \`public/\`. Keep \`index.html\` and \`public/index.html\` byte-for-byte identical; CI validates this before scanning.
+The static Vercel output is served from `public/`. Keep `index.html` and `public/index.html` byte-for-byte identical; CI validates this before scanning.
 
 ## Secure server-side AI workspace
 
@@ -100,6 +114,7 @@ Configure these through the Vercel project settings as **Encrypted** environment
 | `GITHUB_OAUTH_CLIENT_SECRET` | Yes | GitHub OAuth App client secret |
 | `GITHUB_ALLOWED_USER` | Optional | Allowed GitHub username; defaults to `ruzar7789-cpu` |
 | `AI_AGENT_ENABLED` | Yes, after safeguards | Must remain `false` until budget and authentication are configured |
+| `AI_SPEND_CONTROL_ACKNOWLEDGED` | Yes, before AI use | Set to `true` only after the Vercel AI Gateway project budget is checked and explicitly approved |
 | `AI_GATEWAY_MODEL` | Optional | Defaults to `alibaba/qwen3-coder-next` |
 | `AI_GATEWAY_API_KEY` | Optional | Encrypted server-side Gateway key; Vercel OIDC is preferred when available |
 
@@ -112,7 +127,7 @@ Create an OAuth App in GitHub settings:
 - Authorization callback URL: `https://autonomous-revenue-engine-beta.vercel.app/api/auth-callback`
 - Requested scope: `read:user`
 
-Add the resulting client ID and client secret to Vercel Environment Variables for Production (and Preview only if you intend to use Preview deployments). Keep the OAuth App owner allowlist set to `ruzar7789-cpu`.
+Add the resulting client ID and client secret to Vercel Environment Variables for Production only. The OAuth callback is currently fixed to the production domain, so Preview sign-in is intentionally disabled; do not copy production OAuth credentials into Preview. Keep the OAuth App owner allowlist set to `ruzar7789-cpu`.
 
 ### Activation and spend guard
 
@@ -120,6 +135,7 @@ Add the resulting client ID and client secret to Vercel Environment Variables fo
 - The API enforces same-origin browser requests, GitHub owner authentication, request-size limits, a per-instance rate limit, output token limits, and a request timeout.
 - The in-memory rate limit is per serverless instance, not a global WAF limit. Use a Vercel Firewall rate-limit rule if a global edge-level limit is required.
 - Set an AI Gateway **project budget** before activation. A budget can permit paid model calls up to its configured limit. Do not enable the AI flag without understanding and approving that maximum spend.
+- The additional `AI_SPEND_CONTROL_ACKNOWLEDGED=true` setting is a fail-closed application latch. It is an operator acknowledgement only: the app cannot independently verify or enforce the Vercel AI Gateway budget. Keep it `false` until the budget is visible and verified in Vercel.
 - The AI feature does not send offers, accept contracts, execute arbitrary code, submit deliverables, access financial accounts, or mark revenue paid.
 
 ### Activation checklist
@@ -128,9 +144,10 @@ Add the resulting client ID and client secret to Vercel Environment Variables fo
 2. Add the GitHub OAuth client ID and secret as encrypted Vercel Production variables.
 3. Confirm the Vercel deployment OIDC token reaches the function, or add an AI Gateway API key as an encrypted Production variable.
 4. Configure and verify an AI Gateway project budget with an explicitly approved limit.
-5. Set `AI_AGENT_ENABLED=true` only after all of the above.
-6. Redeploy and verify `/api/health`, GitHub sign-in, `/api/auth-status`, and one live AI request.
-7. Keep `AI_AGENT_ENABLED=false` whenever access or spend controls are uncertain.
+5. Set `AI_SPEND_CONTROL_ACKNOWLEDGED=true` only after the budget has been checked and approved. This flag does not create or verify the budget.
+6. Set `AI_AGENT_ENABLED=true` only after all of the above.
+7. Redeploy and verify `/api/health`, GitHub sign-in, `/api/auth-status`, and one live AI request.
+8. Keep both `AI_AGENT_ENABLED=false` and `AI_SPEND_CONTROL_ACKNOWLEDGED=false` whenever access or spend controls are uncertain.
 
 ### Verification
 

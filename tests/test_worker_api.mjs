@@ -6,6 +6,8 @@ import {
   createAppJwt,
   createWorkerHandler,
   isAllowedWorkerPath,
+  isSafeCustomerPath,
+  containsCredentialMaterial,
   isSameOriginWorkerRequest,
   parseWorkerPlanResponse,
   sanitizeWorkerPayload,
@@ -66,6 +68,16 @@ test("worker path allowlist is strict and rejects traversal and protected files"
   assert.equal(isAllowedWorkerPath(".github/workflows/ci.yml"), false);
   assert.equal(isAllowedWorkerPath("../README.md"), false);
   assert.equal(isAllowedWorkerPath("/README.md"), false);
+  assert.equal(isSafeCustomerPath("src/components/Worker.tsx"), true);
+  assert.equal(isSafeCustomerPath(".github/workflows/ci.yml"), false);
+  assert.equal(isSafeCustomerPath("src/.env"), false);
+  assert.equal(isSafeCustomerPath("src/secrets/api.ts"), false);
+  assert.equal(isSafeCustomerPath("package.json"), false);
+  assert.equal(isSafeCustomerPath("../src/app.ts"), false);
+  assert.equal(isSafeCustomerPath("src\\\\app.ts"), false);
+  assert.equal(containsCredentialMaterial("-----BEGIN PRIVATE KEY-----\\nsecret\\n-----END PRIVATE KEY-----"), true);
+  assert.equal(containsCredentialMaterial('const token = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";'), true);
+  assert.equal(containsCredentialMaterial("export function getAccessToken() { return undefined; }"), false);
 });
 
 test("worker payload requires a bounded task and only allowlisted paths", () => {
@@ -220,13 +232,30 @@ test("worker GET status is authenticated and reports missing GitHub App setup", 
   const body = await result.json();
   assert.equal(result.status, 200);
   assert.equal(body.configured, false);
+  assert.equal(body.enabled, false);
+  assert.equal(body.spendControlAcknowledged, false);
   assert.equal(body.repository, "ruzar7789-cpu/autonomous-revenue-engine-");
   assert.equal(body.allowedPaths.includes(".github/workflows/ci.yml"), false);
 });
 
+test("worker refuses paid coding work until spend-control acknowledgement is present", async () => {
+  const handler = createWorkerHandler({
+    env: { AI_AGENT_ENABLED: "true", AI_GATEWAY_API_KEY: "test-gateway-token", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
+    authenticate: async () => "ruzar7789-cpu",
+    fetcher: async () => { throw new Error("No network should be used before spend acknowledgement."); }
+  });
+  const result = await handler.fetch(request("POST", {
+    task: "Implement a small, approved source-code change safely.",
+    paths: ["README.md"]
+  }));
+  const body = await result.json();
+  assert.equal(result.status, 503);
+  assert.equal(body.code, "AI_SPEND_CONTROL_REQUIRED");
+});
+
 test("worker rejects non-JSON POST bodies before any GitHub or AI network request", async () => {
   const handler = createWorkerHandler({
-    env: { AI_AGENT_ENABLED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
+    env: { AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
     authenticate: async () => "ruzar7789-cpu",
     fetcher: async () => { throw new Error("No network should be used."); }
   });
@@ -243,7 +272,7 @@ test("worker rejects non-JSON POST bodies before any GitHub or AI network reques
 });
 
 test("worker refuses cross-origin, unauthenticated, and unconfigured writes", async () => {
-  const env = { AI_AGENT_ENABLED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" };
+  const env = { AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" };
   const handler = createWorkerHandler({
     env,
     authenticate: async () => "ruzar7789-cpu",
@@ -274,6 +303,7 @@ test("worker refuses cross-origin, unauthenticated, and unconfigured writes", as
 test("configured worker opens a draft PR and never merges it", async () => {
   const env = {
     AI_AGENT_ENABLED: "true",
+    AI_SPEND_CONTROL_ACKNOWLEDGED: "true",
     AI_GATEWAY_API_KEY: "test-gateway-token",
     GITHUB_ALLOWED_USER: "ruzar7789-cpu",
     GITHUB_APP_ID: "12345",
@@ -286,9 +316,10 @@ test("configured worker opens a draft PR and never merges it", async () => {
   let gatewayCalls = 0;
   const fetcher = async (url, options = {}) => {
     calls.push({ url: String(url), method: options.method || "GET", headers: options.headers || {} });
-    if (String(url).endsWith("/app/installations/456/access_tokens")) {
-      return Response.json({ token: "ghs_test_installation_token" }, { status: 201 });
-    }
+    if (String(url).endsWith("/app/installations/456")) return Response.json({ app_id: 12345, account: { login: "ruzar7789-cpu" } });
+    if (String(url).endsWith("/app/installations/456/access_tokens")) return Response.json({ token: "ghs_test_installation_token" }, { status: 201 });
+    if (String(url).endsWith("/installation/repositories?per_page=100")) return Response.json({ repositories: [{ full_name: "ruzar7789-cpu/autonomous-revenue-engine-" }] });
+    if (String(url) === "https://api.github.com/repos/ruzar7789-cpu/autonomous-revenue-engine-") return Response.json({ full_name: "ruzar7789-cpu/autonomous-revenue-engine-", archived: false, disabled: false });
     if (String(url).endsWith("/git/ref/heads/main")) {
       return Response.json({ object: { sha: "a".repeat(40) } });
     }
@@ -368,6 +399,7 @@ test("configured worker opens a draft PR and never merges it", async () => {
 test("worker fails closed when the one JSON repair attempt is still prose", async () => {
   const env = {
     AI_AGENT_ENABLED: "true",
+    AI_SPEND_CONTROL_ACKNOWLEDGED: "true",
     AI_GATEWAY_API_KEY: "test-gateway-token",
     GITHUB_ALLOWED_USER: "ruzar7789-cpu",
     GITHUB_APP_ID: "12345",
@@ -380,9 +412,10 @@ test("worker fails closed when the one JSON repair attempt is still prose", asyn
   const fetcher = async (url, options = {}) => {
     const target = String(url);
     calls.push({ url: target, method: options.method || "GET" });
-    if (target.endsWith("/app/installations/456/access_tokens")) {
-      return Response.json({ token: "ghs_test_installation_token" }, { status: 201 });
-    }
+    if (target.endsWith("/app/installations/456")) return Response.json({ app_id: 12345, account: { login: "ruzar7789-cpu" } });
+    if (target.endsWith("/app/installations/456/access_tokens")) return Response.json({ token: "ghs_test_installation_token" }, { status: 201 });
+    if (target.endsWith("/installation/repositories?per_page=100")) return Response.json({ repositories: [{ full_name: "ruzar7789-cpu/autonomous-revenue-engine-" }] });
+    if (target === "https://api.github.com/repos/ruzar7789-cpu/autonomous-revenue-engine-") return Response.json({ full_name: "ruzar7789-cpu/autonomous-revenue-engine-", archived: false, disabled: false });
     if (target.endsWith("/git/ref/heads/main")) {
       return Response.json({ object: { sha: "a".repeat(40) } });
     }
@@ -423,4 +456,63 @@ test("worker fails closed when the one JSON repair attempt is still prose", asyn
   assert.equal(calls.some(call => call.url.endsWith("/git/refs") && call.method === "POST"), false);
   assert.equal(calls.some(call => call.url.endsWith("/contents/README.md") && call.method === "PUT"), false);
   assert.equal(calls.some(call => call.url.endsWith("/pulls") && call.method === "POST"), false);
+});
+
+test("customer worker validates the exact installation, repository and explicit approval", async () => {
+  const env = {
+    AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", AI_GATEWAY_API_KEY: "test-gateway-token", GITHUB_ALLOWED_USER: "ruzar7789-cpu",
+    GITHUB_APP_ID: "12345", GITHUB_APP_PRIVATE_KEY: privateKey, GITHUB_APP_INSTALLATION_ID: "456",
+    GITHUB_WORKSPACE_REPOSITORY: "ruzar7789-cpu/autonomous-revenue-engine-"
+  };
+  let networkCalls = 0;
+  const fetcher = async (url, options = {}) => {
+    networkCalls += 1;
+    const target = String(url);
+    if (target.endsWith("/repos/customer-org/client-app/installation")) return Response.json({ id: 789, app_id: 12345, account: { login: "customer-org" } });
+    if (target.endsWith("/app/installations/789/access_tokens")) return Response.json({ token: "ghs_customer_scoped_token" }, { status: 201 });
+    if (target.endsWith("/installation/repositories?per_page=100")) return Response.json({ repositories: [{ full_name: "customer-org/client-app" }] });
+    if (target === "https://api.github.com/repos/customer-org/client-app") return Response.json({ full_name: "customer-org/client-app", archived: false, disabled: false });
+    if (target.endsWith("/git/ref/heads/main")) return Response.json({ object: { sha: "a".repeat(40) } });
+    if (target.includes("/contents/src/app.ts?ref=main")) return Response.json({ type: "file", sha: "b".repeat(40), content: Buffer.from("export const value = 'old';\\n").toString("base64") });
+    if (target === "https://ai-gateway.vercel.sh/v1/chat/completions") return Response.json({
+      choices: [{ message: { content: JSON.stringify({ summary: "Update customer app source safely", changes: [{ path: "src/app.ts", replacements: [{ oldText: "old", newText: "new" }] }], tests: ["Customer CI"] }) } }],
+      usage: { total_tokens: 120 }
+    });
+    if (target.endsWith("/git/refs") && options.method === "POST") return Response.json({ ref: "refs/heads/agent/customer-test" }, { status: 201 });
+    if (target.endsWith("/contents/src/app.ts") && options.method === "PUT") return Response.json({ content: { sha: "c".repeat(40) } });
+    if (target.endsWith("/pulls") && options.method === "POST") {
+      const pr = JSON.parse(options.body);
+      assert.equal(pr.base, "main");
+      assert.equal(pr.maintainer_can_modify, false);
+      assert.match(pr.body, /customer-org\/client-app/);
+      return Response.json({ html_url: "https://github.com/customer-org/client-app/pull/12", draft: true }, { status: 201 });
+    }
+    throw new Error("Unexpected customer worker request: " + target);
+  };
+  const handler = createWorkerHandler({ env, fetcher, authenticate: async () => "ruzar7789-cpu", now: () => 1_900_001_000_000 });
+  const denied = await handler.fetch(request("POST", {
+    task: "Update one customer source file with an approved change.", workspace: "customer",
+    customerRepository: "customer-org/client-app", customerBaseBranch: "main", customerApprovalRef: "ORDER-2026-1234", customerScope: "Update the exported value in the selected customer TypeScript source file.",
+    customerActionsAcknowledged: false, paths: ["src/app.ts"]
+  }));
+  assert.equal(denied.status, 400);
+  assert.equal(networkCalls, 0);
+  const placeholderApproval = await handler.fetch(request("POST", {
+    task: "Update one customer source file with an approved change.", workspace: "customer",
+    customerRepository: "customer-org/client-app", customerBaseBranch: "main",
+    customerApprovalRef: "pending", customerScope: "Update the exported value in the selected customer TypeScript source file.",
+    customerActionsAcknowledged: true, paths: ["src/app.ts"]
+  }));
+  assert.equal(placeholderApproval.status, 400);
+  assert.equal(networkCalls, 0);
+  const approved = await handler.fetch(request("POST", {
+    task: "Update one customer source file with an approved change.", workspace: "customer",
+    customerRepository: "customer-org/client-app", customerBaseBranch: "main", customerApprovalRef: "ORDER-2026-1234", customerScope: "Update the exported value in the selected customer TypeScript source file.",
+    customerActionsAcknowledged: true, paths: ["src/app.ts"]
+  }));
+  assert.equal(approved.status, 201);
+  const result = await approved.json();
+  assert.equal(result.workspace, "customer");
+  assert.equal(result.repository, "customer-org/client-app");
+  assert.equal(result.draft, true);
 });
