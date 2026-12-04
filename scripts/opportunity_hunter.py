@@ -148,6 +148,9 @@ def fetch_github_reference(url):
         "state": "open" if item.get("state") == "open" else "closed",
         "merged": bool(item.get("merged", False)),
         "closed_at": item.get("closed_at"),
+        "assignees_count": len(item.get("assignees") or []),
+        "labels": [str(label.get("name") or "")[:100] for label in (item.get("labels") or [])[:30] if isinstance(label, dict)],
+        "comments": max(0, int(item.get("comments") or 0)),
     }
 
 
@@ -166,6 +169,9 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "state": source.get("state", "lookup_failed"),
                 "merged": bool(source.get("merged", False)),
                 "closed_at": source.get("closed_at"),
+                "assignees_count": max(0, int(source.get("assignees_count") or 0)),
+                "labels": [str(label)[:100] for label in (source.get("labels") or [])[:30]],
+                "comments": max(0, int(source.get("comments") or 0)),
             })
         except Exception:
             sources.append({
@@ -175,6 +181,9 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "state": "lookup_failed",
                 "merged": False,
                 "closed_at": None,
+                "assignees_count": 0,
+                "labels": [],
+                "comments": 0,
             })
     candidate["canonical_sources"] = sources
     if not sources:
@@ -183,9 +192,20 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
         return candidate
     closed_issue = any(x["type"] == "issue" and x["state"] == "closed" for x in sources)
     linked_pr = any(x["type"] == "pull_request" and x["state"] in ("open", "closed") for x in sources)
+    claimed_labels = {"claimed", "assigned", "in progress", "working", "accepted", "filled", "delivered", "completed", "taken"}
+    claimed_issue = any(
+        x["type"] == "issue" and (
+            int(x.get("assignees_count") or 0) > 0 or
+            any(str(label).strip().lower() in claimed_labels for label in x.get("labels", []))
+        )
+        for x in sources
+    )
     if closed_issue:
         candidate["status"] = "blocked_canonical_source_closed"
         candidate["verification_note"] = "Linked canonical source issue is closed; do not import as an available paid task."
+    elif claimed_issue:
+        candidate["status"] = "blocked_canonical_source_claimed"
+        candidate["verification_note"] = "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
     elif linked_pr:
         candidate["status"] = "duplicate_review_required"
         candidate["verification_note"] = "A linked implementation pull request exists; obtain maintainer confirmation before considering new work."
