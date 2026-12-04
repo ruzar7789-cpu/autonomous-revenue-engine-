@@ -24,11 +24,19 @@ QUERIES = [
     'is:issue is:open "reward" "$"',
     'is:issue is:open "reward" "€"',
 ]
+# Accept both European notation (1.000,50 / 1,00) and English notation
+# (1,000.50 / 1.00). Group separators must form complete three-digit groups,
+# and decimal separators must have one or two trailing digits.
+EUR_AMOUNT = (
+    r"(?:[1-9][0-9]*(?:[.,][0-9]{1,2})?"
+    r"|[1-9][0-9]{0,2}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?"
+    r"|[1-9][0-9]{0,2}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?)"
+)
 CASH_PATTERNS = [
     re.compile(r"\$\s?([1-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9A-Za-z])"),
-    re.compile(r"€\s?([1-9][0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![0-9A-Za-z])"),
+    re.compile(r"€\s?(" + EUR_AMOUNT + r")(?![0-9A-Za-z.,])"),
     re.compile(r"\b([1-9][0-9,]*(?:\.[0-9]{1,2})?)\s?(?:USD|US dollars?)\b", re.I),
-    re.compile(r"\b([1-9][0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s?(?:EUR|euros?)\b", re.I),
+    re.compile(r"\b(" + EUR_AMOUNT + r")\s?(?:EUR|euros?)\b", re.I),
 ]
 MONEY_NEAR_REWARD = re.compile(
     r"(?:bounty|worker price).{0,40}"
