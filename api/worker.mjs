@@ -154,7 +154,9 @@ export function sanitizeWorkerPayload(raw) {
   const scope = cleanString(raw.customerScope, 2_500);
   if (!isSafeCustomerRepository(repository)) throw new TypeError("Enter a valid customer repository in owner/name format.");
   if (!isSafeBaseBranch(baseBranch)) throw new TypeError("The customer base branch name is invalid.");
-  if (approvalRef.length < 6) throw new TypeError("A written customer approval or accepted-order reference is required.");
+  if (approvalRef.length < 6 || /^(?:n\\/?a|none|null|unknown|tbd|todo|test|placeholder|pending|not provided|missing)$/i.test(approvalRef)) {
+    throw new TypeError("A written customer approval or accepted-order reference is required; placeholder values are not accepted.");
+  }
   if (scope.length < 20) throw new TypeError("Describe the specifically approved customer scope in at least 20 characters.");
   if (raw.customerActionsAcknowledged !== true) throw new TypeError("Acknowledge the customer repository and its GitHub Actions workflow risks before continuing.");
   if (paths.some(path => !isSafeCustomerPath(path))) throw new TypeError("A customer source path is unsafe or outside the supported source-file allowlist.");
