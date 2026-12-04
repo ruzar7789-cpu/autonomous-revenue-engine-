@@ -96,7 +96,7 @@ def cash_reward(title, body):
 
 
 GITHUB_ISSUE_OR_PR_URL = re.compile(
-    r"https://github\\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(issues|pull)/([1-9][0-9]*)"
+    r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(issues|pull)/([1-9][0-9]*)"
 )
 
 
@@ -116,7 +116,7 @@ def linked_github_refs(body, current_url):
 def fetch_github_reference(url):
     """Read one canonical public GitHub issue or PR. Never writes to GitHub."""
     match = re.fullmatch(
-        r"https://github\\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(issues|pull)/([1-9][0-9]*)",
+        r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(issues|pull)/([1-9][0-9]*)",
         url or "",
     )
     if not match:
