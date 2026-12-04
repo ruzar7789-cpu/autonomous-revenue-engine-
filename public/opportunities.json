@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T17:17:58.998361+00:00",
+  "generated_at": "2026-12-04T17:29:53.251674+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
@@ -33,7 +33,9 @@
             "bounty",
             "bounty_difficulty/easy"
           ],
-          "comments": 12
+          "comments": 12,
+          "reward_currencies": [],
+          "payment_commitment_warning": false
         },
         {
           "url": "https://github.com/tenstorrent/tt-metal/pull/63692",
@@ -48,7 +50,9 @@
             "pr-risk:low",
             "pr-complexity:low"
           ],
-          "comments": 2
+          "comments": 2,
+          "reward_currencies": [],
+          "payment_commitment_warning": false
         }
       ],
       "verification_note": "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
@@ -80,7 +84,9 @@
             "bounty",
             "bounty_difficulty/medium"
           ],
-          "comments": 7
+          "comments": 7,
+          "reward_currencies": [],
+          "payment_commitment_warning": false
         }
       ],
       "verification_note": "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
@@ -98,7 +104,7 @@
       ],
       "advertised_cash_reward": "$420",
       "score": 6,
-      "status": "unverified_manual_review_required",
+      "status": "blocked_canonical_reward_unreliable",
       "canonical_sources": [
         {
           "url": "https://github.com/theselfish/SlopStation13/issues/40",
@@ -112,9 +118,12 @@
             "good first issue",
             "BOUNTY"
           ],
-          "comments": 3
+          "comments": 3,
+          "reward_currencies": [],
+          "payment_commitment_warning": true
         }
-      ]
+      ],
+      "verification_note": "Canonical source reward is unreliable: the canonical source explicitly questions whether payment will be made. Do not treat the mirrored amount as payable without explicit maintainer confirmation."
     },
     {
       "title": "[Bounty] [Bounty $750] Fix sharded softmax on offset core grids",
@@ -143,7 +152,9 @@
             "bounty",
             "bounty_difficulty/medium"
           ],
-          "comments": 13
+          "comments": 13,
+          "reward_currencies": [],
+          "payment_commitment_warning": false
         }
       ],
       "verification_note": "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
