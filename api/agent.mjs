@@ -85,12 +85,31 @@ export function sanitizePayload(raw) {
     context.scannerCandidates = rawContext.scannerCandidates.slice(0, 5).map(item => {
       if (!item || typeof item !== "object" || Array.isArray(item)) return null;
       const url = cleanString(item.url, 500);
+      const canonicalSources = Array.isArray(item.canonical_sources)
+        ? item.canonical_sources.slice(0, 3).map(reference => {
+            if (!reference || typeof reference !== "object" || Array.isArray(reference)) return null;
+            const referenceUrl = cleanString(reference.url, 500);
+            if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/(?:issues|pull)\/\d+$/.test(referenceUrl)) return null;
+            const referenceState = ["open", "closed", "lookup_failed"].includes(reference.state)
+              ? reference.state : "unknown";
+            return {
+              url: referenceUrl,
+              type: reference.type === "pull_request" ? "pull_request" : "issue",
+              title: cleanString(reference.title, 300),
+              state: referenceState,
+              merged: reference.merged === true,
+              closed_at: cleanString(reference.closed_at, 40)
+            };
+          }).filter(Boolean)
+        : [];
       return {
         title: cleanString(item.title, 240),
         repository: cleanString(item.repository, 160),
         url: /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/\d+$/.test(url) ? url : "",
         advertised_cash_reward: cleanString(item.advertised_cash_reward, 80),
         status: cleanString(item.status, 80),
+        verification_note: cleanString(item.verification_note, 500),
+        canonical_sources: canonicalSources,
         score: Number.isFinite(Number(item.score)) ? Math.max(0, Math.min(9, Number(item.score))) : 0,
         comments: Number.isFinite(Number(item.comments)) ? Math.max(0, Math.min(100000, Number(item.comments))) : 0,
         updated_at: cleanString(item.updated_at, 40)
