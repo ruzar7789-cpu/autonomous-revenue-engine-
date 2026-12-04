@@ -246,7 +246,7 @@ def score(item):
     return max(0, points)
 
 
-def scan(fetcher=fetch):
+def scan(fetcher=fetch, reference_fetcher=fetch_github_reference):
     found = {}
     source_bodies = {}
     succeeded = 0
@@ -277,7 +277,7 @@ def scan(fetcher=fetch):
     # it has an explicitly safe state; closed sources and linked PRs are gated.
     for candidate in items[:5]:
         source_body = source_bodies.get(candidate["url"], "")
-        verify_canonical_sources(candidate, source_body)
+        verify_canonical_sources(candidate, source_body, reference_fetcher)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": "GitHub public issue search",
