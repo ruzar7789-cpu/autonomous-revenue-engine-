@@ -240,7 +240,7 @@ test("worker GET status is authenticated and reports missing GitHub App setup", 
 
 test("worker refuses paid coding work until spend-control acknowledgement is present", async () => {
   const handler = createWorkerHandler({
-    env: { AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", AI_GATEWAY_API_KEY: "test-gateway-token", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
+    env: { AI_AGENT_ENABLED: "true", AI_GATEWAY_API_KEY: "test-gateway-token", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
     authenticate: async () => "ruzar7789-cpu",
     fetcher: async () => { throw new Error("No network should be used before spend acknowledgement."); }
   });
@@ -399,6 +399,7 @@ test("configured worker opens a draft PR and never merges it", async () => {
 test("worker fails closed when the one JSON repair attempt is still prose", async () => {
   const env = {
     AI_AGENT_ENABLED: "true",
+    AI_SPEND_CONTROL_ACKNOWLEDGED: "true",
     AI_GATEWAY_API_KEY: "test-gateway-token",
     GITHUB_ALLOWED_USER: "ruzar7789-cpu",
     GITHUB_APP_ID: "12345",
@@ -459,7 +460,7 @@ test("worker fails closed when the one JSON repair attempt is still prose", asyn
 
 test("customer worker validates the exact installation, repository and explicit approval", async () => {
   const env = {
-    AI_AGENT_ENABLED: "true", AI_GATEWAY_API_KEY: "test-gateway-token", GITHUB_ALLOWED_USER: "ruzar7789-cpu",
+    AI_AGENT_ENABLED: "true", AI_SPEND_CONTROL_ACKNOWLEDGED: "true", AI_GATEWAY_API_KEY: "test-gateway-token", GITHUB_ALLOWED_USER: "ruzar7789-cpu",
     GITHUB_APP_ID: "12345", GITHUB_APP_PRIVATE_KEY: privateKey, GITHUB_APP_INSTALLATION_ID: "456",
     GITHUB_WORKSPACE_REPOSITORY: "ruzar7789-cpu/autonomous-revenue-engine-"
   };
