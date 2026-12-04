@@ -6,6 +6,7 @@ import {
   createAppJwt,
   createWorkerHandler,
   isAllowedWorkerPath,
+  isSameOriginWorkerRequest,
   sanitizeWorkerPayload,
   validateWorkerPlan
 } from "../api/worker.mjs";
@@ -28,6 +29,34 @@ function request(method, body, headers = {}) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
 }
+
+test("worker permits originless same-origin GET but requires Origin for POST", () => {
+  const originlessGet = new Request("https://revenue.test/api/worker", {
+    method: "GET",
+    headers: { "Sec-Fetch-Site": "same-origin" }
+  });
+  assert.equal(isSameOriginWorkerRequest(originlessGet), true);
+
+  const unsafeGet = new Request("https://revenue.test/api/worker", {
+    method: "GET",
+    headers: { "Sec-Fetch-Site": "cross-site" }
+  });
+  assert.equal(isSameOriginWorkerRequest(unsafeGet), false);
+
+  const originlessPost = new Request("https://revenue.test/api/worker", {
+    method: "POST",
+    headers: { "Sec-Fetch-Site": "same-origin" },
+    body: "{}"
+  });
+  assert.equal(isSameOriginWorkerRequest(originlessPost), false);
+
+  const crossOriginPost = new Request("https://revenue.test/api/worker", {
+    method: "POST",
+    headers: { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" },
+    body: "{}"
+  });
+  assert.equal(isSameOriginWorkerRequest(crossOriginPost), false);
+});
 
 test("worker path allowlist is strict and rejects traversal and protected files", () => {
   assert.equal(isAllowedWorkerPath("scripts/opportunity_hunter.py"), true);
@@ -121,6 +150,24 @@ test("worker GET status is authenticated and reports missing GitHub App setup", 
   assert.equal(body.configured, false);
   assert.equal(body.repository, "ruzar7789-cpu/autonomous-revenue-engine-");
   assert.equal(body.allowedPaths.includes(".github/workflows/ci.yml"), false);
+});
+
+test("worker rejects non-JSON POST bodies before any GitHub or AI network request", async () => {
+  const handler = createWorkerHandler({
+    env: { AI_AGENT_ENABLED: "true", GITHUB_ALLOWED_USER: "ruzar7789-cpu" },
+    authenticate: async () => "ruzar7789-cpu",
+    fetcher: async () => { throw new Error("No network should be used."); }
+  });
+  const result = await handler.fetch(new Request("https://revenue.test/api/worker", {
+    method: "POST",
+    headers: {
+      Origin: "https://revenue.test",
+      Cookie: "__Host-are_session=test-session",
+      "Content-Type": "text/plain"
+    },
+    body: "{}"
+  }));
+  assert.equal(result.status, 415);
 });
 
 test("worker refuses cross-origin, unauthenticated, and unconfigured writes", async () => {
