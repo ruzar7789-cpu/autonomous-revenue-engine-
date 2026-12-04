@@ -29,7 +29,7 @@ def main():
     if not scripts:
         raise SystemExit("No inline dashboard script found")
     for number, script in enumerate(scripts, start=1):
-        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as handle:
+        with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8", delete=False) as handle:
             handle.write(script)
             path = handle.name
         try:
@@ -46,8 +46,9 @@ def main():
         raise SystemExit("Missing server-side API functions: " + ", ".join(sorted(required_api - present_api)))
     for api_file in api_files:
         subprocess.run(["node", "--check", str(api_file)], check=True, capture_output=True, text=True)
+    subprocess.run(["node", "--check", str(ROOT / "public" / "deal-evidence.mjs")], check=True, capture_output=True, text=True)
 
-    print("Dashboard integrity OK: mirrored entrypoints, AI routes, and JavaScript syntax verified.")
+    print("Dashboard integrity OK: mirrored entrypoints, evidence gates, AI routes, and JavaScript syntax verified.")
 
 if __name__ == "__main__":
     main()
