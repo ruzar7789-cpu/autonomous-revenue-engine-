@@ -87,6 +87,17 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(verified["status"], "blocked_canonical_source_closed")
         self.assertEqual(verified["canonical_sources"][0]["url"], "https://github.com/original/project/issues/42")
 
+    def test_unavailable_canonical_source_blocks_automatic_import(self):
+        body = "Original: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: (_ for _ in ()).throw(RuntimeError("rate limited")),
+        )
+        self.assertEqual(verified["status"], "canonical_source_lookup_failed")
+        self.assertIn("do not auto-import", verified["verification_note"])
+
     def test_existing_linked_pull_request_requires_duplicate_review(self):
         body = "Implementation: https://github.com/original/project/pull/99"
         candidate = candidate_from_issue(issue("Bounty reward: $150"))
