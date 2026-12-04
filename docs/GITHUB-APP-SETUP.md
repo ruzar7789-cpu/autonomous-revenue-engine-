@@ -1,62 +1,64 @@
 # GitHub App setup for the Coding Worker
 
-The Coding Worker is disabled until a narrowly scoped GitHub App is installed and its credentials are added to the Revenue Engine Vercel project. The existing GitHub OAuth sign-in remains read-only (read:user); it is not expanded to broad repository access.
+The Coding Worker stays disabled until its GitHub App credentials are configured in the Revenue Engine Vercel project. The existing GitHub OAuth sign-in remains read-only (read:user); it is not expanded to broad repository access.
 
-## 1. Create a GitHub App
+## 1. GitHub App registration and visibility
 
-Open https://github.com/settings/apps/new while signed in as ruzar7789-cpu.
+The app must be public so a customer's GitHub account or organization can install it. Open GitHub Settings → Developer settings → GitHub Apps → Autonomous Revenue Engine Worker → Edit → Advanced → Danger zone → Make public. Do not publish it to GitHub Marketplace. Public visibility only makes installation possible; it does not grant access to repositories. Every customer must still install and authorize the app explicitly.
 
-Use:
-- GitHub App name: Autonomous Revenue Engine Worker (or another available name)
-- Homepage URL: https://autonomous-revenue-engine-beta.vercel.app
-- Webhook: inactive; no webhook URL or webhook secret is required
-- Where can this GitHub App be installed?: Only on this account
+If the current app is private, GitHub allows changing its visibility. A public app cannot be made private while it remains installed on other accounts. Read the official GitHub visibility and app-modification documentation before changing this setting.
 
-Grant only these repository permissions:
+## 2. Minimum repository permissions
+
+Grant only:
 - Contents: Read and write
 - Pull requests: Read and write
 - Metadata: Read-only (required by GitHub)
 
-Leave all other permissions at No access. In particular, do not grant Actions, Workflows, Administration, Secrets, Issues write, or organization permissions.
+Leave all other permissions at No access. In particular, do not grant Actions, Workflows, Administration, Secrets, Issues write, or organization permissions. Webhook: inactive; no webhook URL or webhook secret is required.
 
-## 2. Install on only the Revenue Engine repository
+The owner's installation should select Only select repositories and include only autonomous-revenue-engine-.
 
-Install the app on the account and select Only select repositories:
-- autonomous-revenue-engine-
+For a customer job, the customer (or organization owner) must install the same public app and select only the exact repository for that job. Do not ask them to install it on all repositories. Do not install it on EmergencyCard, ICE Card, or unrelated repositories.
 
-Do not install it on EmergencyCard, ICE Card, or unrelated repositories. The worker hard-codes this repository allowlist and requests an installation token for this single repository only.
+## 3. Vercel environment variables
 
-After installation, copy the numeric App ID, numeric Installation ID, and generate a new private key in PEM format.
-
-Keep the private key private. Never paste it into ChatGPT, GitHub source files, or a browser form.
-
-## 3. Add encrypted Vercel environment variables
-
-In the Vercel project autonomous-revenue-engine-, add the following to the Production environment. Set the private key variable type to Encrypted.
+In the Revenue Engine Vercel project autonomous-revenue-engine-, set these in the Production environment. Set the private key variable type to Encrypted.
 
 | Variable | Value |
 |---|---|
 | GITHUB_APP_ID | Numeric GitHub App ID |
-| GITHUB_APP_INSTALLATION_ID | Numeric installation ID |
+| GITHUB_APP_INSTALLATION_ID | Installation ID for the owner's Revenue Engine repository |
 | GITHUB_APP_PRIVATE_KEY | Entire PEM private key, including BEGIN/END lines; Vercel Encrypted |
 | GITHUB_WORKSPACE_REPOSITORY | ruzar7789-cpu/autonomous-revenue-engine- |
 
-Do not add these values to GITHUB_OAUTH_CLIENT_SECRET or any EmergencyCard project. The worker also requires the existing AI_AGENT_ENABLED=true and configured AI Gateway server credential.
+Do not add these values to GITHUB_OAUTH_CLIENT_SECRET or any EmergencyCard project. The worker also requires the existing AI_AGENT_ENABLED=true and configured AI Gateway server credential. Redeploy after changing environment variables.
 
-Redeploy the Revenue Engine project after adding the variables. The AI Workspace will then show whether the worker is configured. A GET status check does not create a token, branch, or PR.
+The customer does not provide an installation ID to the dashboard. For a customer repository, the worker uses its App JWT to discover that repository's GitHub App installation, verifies the App ID and account owner, then creates a temporary installation token scoped to that single repository and only contents:write plus pull_requests:write. GitHub documents that installation access tokens can be restricted to selected repositories and permissions and expire after one hour.
 
-## 4. What the worker is allowed to do
+## 4. Per-customer job approval and worker boundaries
 
-- Read only the fixed allowlisted source files displayed by the dashboard.
-- Generate small, exact-anchor source replacements using the configured Vercel AI Gateway model.
-- Create a new agent/* branch in the Revenue Engine repository.
-- Commit only the selected allowlisted files.
-- Open a draft pull request against main.
+Before starting a customer job, the operator must record a written customer acceptance/order reference, enter the precise approved scope, list 1–3 exact existing source files, and acknowledge that the selected code is processed by Vercel AI Gateway. A customer repository installation is the customer's explicit authorization for the app to access that repository; the written approval reference documents the commercial scope.
 
-It cannot merge or deploy a pull request, change workflows, Vercel configuration, package manifests, OAuth/sync/health endpoints, or access other repositories. Generated changes remain untrusted until reviewed.
+The worker:
+- Reads only the 1–3 exact selected files. It rejects hidden paths, workflow/configuration/dependency manifests, secret-like paths, unsupported extensions, and path traversal.
+- Sends only those selected source files and the scoped task to the configured Vercel AI Gateway. Never include customer secrets or credentials in source files or task text.
+- Uses a token restricted to the exact target repository, with the minimum two write permissions required for creating a branch and draft PR.
+- Creates a separate agent/* branch and a draft pull request against the explicitly selected base branch.
+- Never merges, deploys, executes customer code, runs shell commands, installs packages, reads customer secrets, or edits workflow/configuration/dependency files.
+- Does not contact the customer, accept a contract, submit a binding offer, deliver work, or verify payment.
+
+Opening a draft PR can cause the customer's own GitHub Actions workflows to run. The worker does not inspect or control those workflows. The customer/operator must understand that behavior before the job is started. Any resulting checks are the customer's automation, not proof that the work is accepted or paid.
 
 ## 5. CI and review gates
 
-Pull requests run the separate Pull Request CI workflow with contents: read, persist-credentials: false, and no repository secrets. It runs Python tests, Node tests, and dashboard syntax/parity validation. The hourly Opportunity Hunter workflow is separate and is not triggered by pull requests.
+Pull requests in this repository run the separate Pull Request CI workflow with contents: read, persist-credentials: false, and no repository secrets. It runs Python tests, Node tests, and dashboard syntax/parity validation. The hourly Opportunity Hunter workflow is separate and is not triggered by pull request events.
 
-A green CI run does not approve the code. Review the diff and CI results, then merge manually. Vercel may deploy the merged main change; the worker never invokes a production deployment.
+A green CI run does not approve the code. Review the diff and CI results, then merge manually. Vercel may deploy a merged main change; the worker never invokes a production deployment.
+
+## References
+
+- GitHub App visibility: https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/making-a-github-app-public-or-private
+- Modifying App visibility: https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration
+- GitHub App installation tokens: https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app
+- Get repository installation using an App JWT: https://docs.github.com/en/rest/apps/apps#get-a-repository-installation-for-the-authenticated-app
