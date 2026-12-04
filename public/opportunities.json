@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T09:37:32.816860+00:00",
+  "generated_at": "2026-12-04T09:40:02.721998+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
@@ -19,18 +19,18 @@
       ],
       "advertised_cash_reward": "$150",
       "score": 7,
-      "status": "blocked_canonical_source_closed",
+      "status": "canonical_source_lookup_failed",
       "canonical_sources": [
         {
           "url": "https://github.com/overturn-ai/overturn/issues/20",
-          "type": "issue",
-          "title": "Bounty $150: capture adapter for Front",
-          "state": "closed",
+          "type": "unknown",
+          "title": "",
+          "state": "lookup_failed",
           "merged": false,
-          "closed_at": "2026-11-17T23:40:12Z"
+          "closed_at": null
         }
       ],
-      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
+      "verification_note": "Canonical source lookup failed; do not auto-import until the original source can be checked."
     },
     {
       "title": "💰 Toyol Paid Tasks — kerja ejen, bukan iklan jawatan kosong",
@@ -42,33 +42,34 @@
       "labels": [],
       "advertised_cash_reward": "$200",
       "score": 6,
-      "status": "unverified_manual_review_required",
+      "status": "multiple_canonical_sources_review_required",
       "canonical_sources": [
         {
           "url": "https://github.com/BasedHardware/omi/issues/14453",
-          "type": "issue",
-          "title": "[Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
-          "state": "open",
+          "type": "unknown",
+          "title": "",
+          "state": "lookup_failed",
           "merged": false,
           "closed_at": null
         },
         {
           "url": "https://github.com/dictation-toolbox/Caster/issues/814",
-          "type": "issue",
-          "title": "Integration with OS accessibility APIs",
-          "state": "open",
+          "type": "unknown",
+          "title": "",
+          "state": "lookup_failed",
           "merged": false,
           "closed_at": null
         },
         {
           "url": "https://github.com/gajus/flow-runtime/issues/165",
-          "type": "issue",
-          "title": "webpack loader",
-          "state": "open",
+          "type": "unknown",
+          "title": "",
+          "state": "lookup_failed",
           "merged": false,
           "closed_at": null
         }
-      ]
+      ],
+      "verification_note": "Multiple distinct original tasks are linked; split and qualify each task individually before any pipeline admission."
     }
   ]
 }
