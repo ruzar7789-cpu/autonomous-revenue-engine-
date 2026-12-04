@@ -293,14 +293,31 @@ def scan(fetcher=fetch, reference_fetcher=fetch_github_reference):
 
 
 def write_report(report, destination="public/opportunities.json"):
+    """Atomically publish only material scanner changes, not timestamp-only updates.
+
+    The hourly workflow runs on a schedule, but a report commit triggers a
+    Vercel deployment. Keeping the last report timestamp when all candidate
+    data is identical avoids unnecessary commits and production deployments.
+    """
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        try:
+            previous = json.loads(path.read_text(encoding="utf-8"))
+            previous_content = {key: value for key, value in previous.items() if key != "generated_at"}
+            next_content = {key: value for key, value in report.items() if key != "generated_at"}
+            if previous_content == next_content:
+                return False
+        except (OSError, json.JSONDecodeError, TypeError):
+            # A missing or malformed prior report must be replaced with a valid one.
+            pass
     fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as output:
             json.dump(report, output, ensure_ascii=False, indent=2)
             output.write("\n")
-        os.replace(temp_name, path)
+            os.replace(temp_name, path)
+        return True
     except Exception:
         try:
             os.unlink(temp_name)
@@ -311,11 +328,14 @@ def write_report(report, destination="public/opportunities.json"):
 
 def main():
     report = scan()
-    write_report(report)
-    print(
-        "Saved " + str(report["count"]) + " cash-reward candidates from "
-        + str(report["queries_succeeded"]) + " successful queries."
-    )
+    updated = write_report(report)
+    if updated:
+        print(
+            "Published " + str(report["count"]) + " cash-reward candidates from "
+            + str(report["queries_succeeded"]) + " successful queries."
+        )
+    else:
+        print("No material candidate changes; retained the previous report without a new commit.")
 
 
 if __name__ == "__main__":
