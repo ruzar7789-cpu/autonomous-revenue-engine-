@@ -111,6 +111,23 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(verified["status"], "canonical_source_lookup_failed")
         self.assertIn("do not auto-import", verified["verification_note"])
 
+    def test_multiple_canonical_tasks_require_manual_split(self):
+        body = (
+            "Task A: https://github.com/original/a/issues/1 "
+            "Task B: https://github.com/original/b/issues/2"
+        )
+        candidate = candidate_from_issue(issue("Bounty reward: $200"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "state": "open",
+                "title": "Open task", "merged": False, "closed_at": None,
+            },
+        )
+        self.assertEqual(verified["status"], "multiple_canonical_sources_review_required")
+        self.assertIn("split and qualify", verified["verification_note"])
+
     def test_existing_linked_pull_request_requires_duplicate_review(self):
         body = "Implementation: https://github.com/original/project/pull/99"
         candidate = candidate_from_issue(issue("Bounty reward: $150"))
