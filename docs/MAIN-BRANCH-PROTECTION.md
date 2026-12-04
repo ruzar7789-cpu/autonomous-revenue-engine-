@@ -1,49 +1,52 @@
-# Protecting main without breaking Opportunity Hunter
+# Protecting main and publishing Opportunity Hunter reports
 
-## Current verified state (4 December 2026)
+## Verified repository state
 
-- The repository default branch is main.
-- The branch API currently reports main as not protected.
-- The repository rulesets endpoint currently returns an empty list.
-- The active GitHub App connection cannot read or change classic branch protection because it has no repository Administration permission. Apply this configuration from the repository owner account in GitHub Settings.
-- The Pull Request CI job check name is validate. It was observed passing on the current customer-workspace/evidence-gates draft PR before the latest small validation-only update; wait for the newest PR check before merging.
-- The Opportunity Hunter workflow currently commits public/opportunities.json directly to main using GITHUB_TOKEN and requires contents:write.
+Verified 4 December 2026 against the GitHub repository rulesets API:
 
-## Recommended repository ruleset
+- Active ruleset: `Protect main` (ruleset ID `28783894`).
+- Target: default branch only (`~DEFAULT_BRANCH`, currently `main`).
+- Enforcement: `active`.
+- Required status check: `validate` from GitHub Actions.
+- Required pull request before merging: enabled; required approvals: 0.
+- Force pushes: blocked.
+- Branch deletion: blocked.
+- Bypass actors: none; current user bypass: `never`.
 
-Open Repository → Settings → Rules → Rulesets → New branch ruleset.
+The ruleset is already created. Do not create a second ruleset or add GitHub Actions to the bypass list.
 
-Target:
-- Name: Protect main
-- Enforcement status: Active
-- Target branches: Include default branch (main), or include branch name pattern main
+## Opportunity Hunter publication design
 
-Rules:
-1. Require a pull request before merging. Keep required approvals at 0 unless a second independent maintainer is available; requiring one approval would block a single-maintainer repository from merging its own PRs.
-2. Require status checks to pass before merging. Add the exact status check validate (from Pull Request CI).
-3. Block force pushes.
-4. Restrict deletions / prevent branch deletion.
-5. Optionally require conversation resolution if all PR comments are expected to be resolved before merge.
+The previous scanner workflow committed `public/opportunities.json` directly to `main`. That design is incompatible with the active require-pull-request rule and is no longer the intended publication path.
 
-## Keep scheduled scanner publication working
+The replacement workflow in PR #24:
 
-The Opportunity Hunter workflow is intentionally different from ordinary code changes: it writes only the generated public/opportunities.json report directly to main on its hourly schedule, on main pushes, and on workflow_dispatch.
+1. Runs the read-only public GitHub issue scanner and local tests.
+2. Uses a dedicated branch named `automation/opportunity-hunter-report`.
+3. Creates or updates a report Pull Request containing only `public/opportunities.json`.
+4. Dispatches the repository CI workflow against that automation branch so the report commit receives the required `validate` check. This dispatch mechanism must be tested after the workflow changes are merged to `main`, because GitHub requires a `workflow_dispatch` workflow to exist on the default branch.
+5. Never merges the report PR, contacts maintainers, claims work, accepts contracts, or makes payments.
 
-To preserve that current behavior, add GitHub Actions to the ruleset bypass list with **Always allow**. The scanner's current direct push will otherwise be blocked by the require-pull-request rule. This is a deliberate exception and means any GitHub Actions workflow with a write-capable token may bypass the ruleset.
+The workflow uses a narrowly scoped `GITHUB_TOKEN` with `actions:write`, `contents:write`, `issues:read`, and `pull-requests:write`. This is not a ruleset bypass: all report changes remain on a separate branch and must pass the normal required check before a human merges them.
 
-Therefore keep these repository workflow permissions tightly constrained:
-- Only .github/workflows/opportunity-hunter.yml should have contents:write.
-- Pull Request CI and all other workflows should keep contents:read or less.
-- Do not grant Actions/Workflows write permissions to the Coding Worker GitHub App.
-- Keep the scanner's publication step restricted to public/opportunities.json. Review all workflow changes through a draft PR and the validate check.
+## Required validation
 
-If you prefer no GitHub Actions bypass exception, the scanner must be redesigned to create a report PR and merge it after validation instead of pushing directly. Do not enable the ruleset without choosing one of these two publication designs.
+The Pull Request CI job is named `validate` and checks:
 
-## Final verification after saving
+- Python syntax and unit tests;
+- Node tests;
+- dashboard JavaScript syntax;
+- byte-for-byte parity between `index.html` and `public/index.html`.
 
-1. Confirm the ruleset is Active and targets only main.
-2. Open a harmless draft PR and confirm the validate check is required and reported.
-3. Run Opportunity Hunter with workflow_dispatch. Confirm it can update public/opportunities.json on main, or adopt the PR-based scanner design before enforcing the require-PR rule.
-4. Re-fetch the main branch protection and ruleset endpoints using an admin-capable connection.
+A successful `validate` run is necessary but does not replace code review, source verification, commercial acceptance, or payment confirmation.
 
-Do not bypass required CI for normal code PRs. A green check is a prerequisite, not a substitute for review.
+## Current rollout sequence
+
+1. Review PR #23 (customer workspace isolation and evidence gates).
+2. Review PR #24 (PR-based Opportunity Hunter publication).
+3. Confirm both PRs have a successful `validate` check on their latest head commit.
+4. Merge the reviewed workflow changes through the protected `main` branch.
+5. After PR #24 is on `main`, manually run Opportunity Hunter once and confirm it creates or updates the report PR and dispatches `validate` on `automation/opportunity-hunter-report`.
+6. Confirm the report PR has the required check before merging any report update.
+
+Do not add a bypass actor to make automation easier. If the dispatch step fails, keep the report PR open and fix the workflow rather than weakening branch protection.
