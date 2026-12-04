@@ -12,7 +12,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Operational workflow
 
-1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only, weak reward matches, and competitive prize-pool listings that are not per-task compensation. It verifies up to three direct canonical issue/PR links on the five highest-ranked candidates, blocks closed sources and duplicate submissions, and produces report changes through a dedicated report Pull Request rather than pushing directly to `main`. The dashboard automatically records only candidates with successful canonical-source checks as local `new` pipeline cases; funding, eligibility, payment terms and acceptance still require human verification.
+1. **Opportunity Hunter** runs on GitHub Actions hourly (minute 23 UTC), reads public GitHub issues, rejects assigned/closed/filled/crypto-only, weak reward matches, and competitive prize-pool listings that are not per-task compensation. It verifies up to three direct canonical issue/PR links on the five highest-ranked candidates, blocks closed sources and duplicate submissions, and is being migrated in PR #24 to produce report changes through a dedicated Pull Request rather than pushing directly to `main`. The dashboard automatically records only candidates with successful canonical-source checks as local `new` pipeline cases; funding, eligibility, payment terms and acceptance still require human verification.
 2. **Qualification gate** requires the operator to check funding/escrow, availability, eligibility, payout method, acceptance criteria, and a source reference before a candidate becomes qualified.
 3. **Sales Agent** generates an editable proposal draft in Czech, German, or English. Sending is manual and must be recorded with a real submission reference.
 4. **Acceptance gate** requires a written acceptance reference and a funding, escrow, or agreed payment-terms reference before work can start.
@@ -64,7 +64,7 @@ Each GitHub Actions validation run:
 - checks dashboard JavaScript syntax with Node;
 - verifies that root and `public/index.html` are identical.
 
-The Opportunity Hunter scan runs only after its local validation steps pass. Report changes are committed to a dedicated automation branch and proposed through a Pull Request; the scanner does not push directly to protected `main`. The report PR must receive the required `validate` check before it can be merged.
+The PR-based publication design proposed in PR #24 runs the Opportunity Hunter scan only after local validation steps pass. It will commit report changes to a dedicated automation branch and propose them through a Pull Request; it will not push directly to protected `main`. The report PR must receive the required `validate` check before it can be merged.
 
 ## Local development
 
