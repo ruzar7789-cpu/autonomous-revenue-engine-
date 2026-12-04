@@ -326,7 +326,7 @@ const READ_ONLY_TOOLS = [{
   type: "function",
   function: {
     name: "get_github_issue",
-    description: "Read a public GitHub issue to verify its current title, open/closed state, pull-request status, assignees, comment count, labels and description. Read-only; it cannot comment, claim, assign, close, or edit anything.",
+    description: "Read a public GitHub issue and up to three direct GitHub issue/PR references in its body to verify current source availability and duplicate-work signals. Read-only; it cannot comment, claim, assign, close, or edit anything.",
     parameters: {
       type: "object",
       additionalProperties: false,
