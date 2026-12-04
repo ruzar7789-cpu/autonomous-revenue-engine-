@@ -93,7 +93,7 @@ let currentOfferId=null;
 let scanLoading=false;
 let authCallbackResult=new URLSearchParams(window.location.search).get("auth")||"";
 if(authCallbackResult){const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete("auth");window.history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}
-let aiUi={health:null,auth:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:"",worker:null,workerBusy:false,workerError:"",workerResult:null,workerTask:"",workerPaths:["scripts/opportunity_hunter.py","tests/test_opportunity_hunter.py","README.md"]};
+let aiUi={health:null,auth:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:"",worker:null,workerBusy:false,workerError:"",workerResult:null,workerTask:"",workerWorkspace:"owner",workerPaths:["scripts/opportunity_hunter.py","tests/test_opportunity_hunter.py","README.md"]};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function safeHttpsUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch(_){return "";}}
@@ -386,8 +386,17 @@ function pageAI(){
  '<div class="notice" style="margin-top:12px">Poznámka: lokální limit serverless instance není globální WAF limit. Projektový AI Gateway rozpočet zůstává omezený a serverové klíče se nevystavují prohlížeči.</div></div></div>'+
   '<div class="panel" style="margin-top:14px"><div class="section-head"><div><div class="kicker">Bezpečné provádění změn</div><h3 style="margin:5px 0">Coding Worker · vlastní repozitář</h3><p>AI načte vybrané soubory, připraví přesné změny a otevře návrhový Pull Request. Testy spustí samostatný GitHub Actions workflow.</p></div><span class="badge '+(aiUi.worker?.configured?"green":"amber")+'">'+(aiUi.worker?.configured?"GitHub App připojena":"Čeká na GitHub App")+'</span></div>'+
   '<div class="'+(aiUi.worker?.configured?"success-note":"notice")+'">'+esc(aiUi.worker?.note||"Coding Worker je ve výchozím stavu vypnutý. Je potřeba nastavit úzce oprávněnou GitHub App.")+'<div class="tiny" style="margin-top:5px">Cíl: '+esc(aiUi.worker?.repository||"ruzar7789-cpu/autonomous-revenue-engine-")+'</div></div>'+
+  '<div class="formgrid" style="margin-top:12px"><label>Pracovní prostor<select id="workerWorkspace"><option value="owner" '+(aiUi.workerWorkspace!=="customer"?"selected":"")+'>Náš vlastní repozitář</option><option value="customer" '+(aiUi.workerWorkspace==="customer"?"selected":"")+'>Zákaznický repozitář — schválená zakázka</option></select></label></div>' +
+  '<div id="customerWorkspaceFields" class="panel" style="display:'+(aiUi.workerWorkspace==="customer"?"block":"none")+';margin-top:12px"><h3>Zákaznický workspace · pouze jeden schválený repozitář</h3><div class="formgrid">' +
+  '<label>Repozitář zákazníka<input id="workerCustomerRepository" placeholder="firma/projekt"></label>' +
+  '<label>Základní větev<input id="workerCustomerBaseBranch" value="main" maxlength="100"></label>' +
+  '<label>GitHub App installation ID<input id="workerCustomerInstallation" inputmode="numeric" placeholder="Číselné ID instalace"></label>' +
+  '<label>Reference písemného schválení / objednávky<input id="workerCustomerApprovalRef" placeholder="Číslo objednávky, smlouva nebo e-mailové vlákno"></label>' +
+  '<label class="wide">Přesný schválený rozsah práce<textarea id="workerCustomerScope" maxlength="2500" placeholder="Popiš pouze práci, kterou zákazník písemně schválil, a její hranice."></textarea></label>' +
+  '<label class="wide">Povolené soubory — přesná relativní cesta, jeden na řádek<textarea id="workerCustomerPaths" maxlength="600" placeholder="src/components/Example.tsx&#10;tests/example.test.ts"></textarea><span class="field-help">1–3 existující soubory. Skryté soubory, workflow, závislosti a soubory s klíči nebo tajnými údaji jsou blokované.</span></label>' +
+  '</div><label class="checkline" style="margin-top:10px"><input id="workerCustomerActionsAcknowledged" type="checkbox"><span><strong>Potvrzuji oprávnění zákazníka a rizika jeho GitHub Actions.</strong><span>Zákazník nainstaloval naši GitHub App pro tento konkrétní repozitář a schválil zpracování vybraného kódu přes Vercel AI Gateway. Draft PR může spustit workflow zákazníka; Worker je nespouští ani nekontroluje.</span></span></label><p class="tiny">Worker pouze čte, navrhuje a zapisuje do nové větve. Nespouští zákaznické skripty, neinstaluje závislosti, nepoužívá zákaznické secrets a nevytváří merge ani deployment.</p></div>' +
   '<label style="margin-top:12px">Úkol pro Coding Worker<textarea id="workerTask" maxlength="2500" placeholder="Popiš konkrétní změnu v našem vlastním systému, požadované chování a jak ji ověříme.">'+esc(aiUi.workerTask||"")+'</textarea><span class="field-help">20–2 500 znaků. Worker pracuje pouze ve vlastním Revenue Engine repozitáři.</span></label>'+
-  '<div class="section"><strong>Zdrojové soubory k načtení</strong><div class="grid two" style="margin-top:7px">'+[
+  '<div class="section"><strong>Zdrojové soubory našeho repozitáře — pouze pro vlastní režim</strong><div class="grid two" style="margin-top:7px">'+[
    ["scripts/opportunity_hunter.py","Opportunity Hunter scanner"],
    ["tests/test_opportunity_hunter.py","Python scanner testy"],
    ["tests/test_agent_api.mjs","Node API testy"],
@@ -396,10 +405,10 @@ function pageAI(){
    ["index.html","Dashboard – hlavní kopie"],
    ["public/index.html","Dashboard – veřejná kopie"]
   ].map(([path,label])=>'<label class="checkline"><input type="checkbox" data-worker-path value="'+path+'" '+((aiUi.workerPaths||["scripts/opportunity_hunter.py","tests/test_opportunity_hunter.py","README.md"]).includes(path)?"checked":"")+'><span><strong>'+label+'</strong><span>'+path+'</span></span></label>').join("")+'</div><p class="tiny">Vyber 1–3 soubory. Pokud upravuješ dashboard, vyber obě jeho kopie.</p></div>'+
-  '<div class="toolbar"><button class="primary" id="runWorker" '+(!enabled||!aiUi.worker?.configured||aiUi.workerBusy?"disabled":"")+'>'+(aiUi.workerBusy?"Coding Worker pracuje…":"Připravit návrhový Pull Request")+'</button><button class="ghost small" id="refreshWorkerStatus">Obnovit stav Coding Workeru</button></div>'+
+  '<div class="toolbar"><button class="primary" id="runWorker" '+(!enabled||(aiUi.workerWorkspace==="customer"?!aiUi.worker?.customerWorkspaceSupported:!aiUi.worker?.configured)||aiUi.workerBusy?"disabled":"")+'>'+(aiUi.workerBusy?"Coding Worker pracuje…":"Připravit návrhový Pull Request")+'</button><button class="ghost small" id="refreshWorkerStatus">Obnovit stav Coding Workeru</button></div>'+
   (aiUi.workerError?'<div class="notice" style="margin-top:10px">'+esc(aiUi.workerError)+'</div>':'')+
-  (aiUi.workerResult?'<div class="success-note" style="margin-top:10px"><strong>Draft Pull Request vytvořen</strong><p>'+esc(aiUi.workerResult.summary||"Změny jsou připravené.")+'</p><p><a href="'+esc(safeHttpsUrl(aiUi.workerResult.pullRequest))+'" target="_blank" rel="noopener noreferrer">Otevřít návrhový Pull Request ↗</a></p><span class="tiny">Větev: '+esc(aiUi.workerResult.branch||"")+' · CI běží samostatně. Změny nebyly sloučeny ani nasazeny.</span></div>':'')+
-  '<p class="tiny" style="margin-top:10px">GitHub App může upravovat pouze vybraný seznam souborů v tomto repozitáři. Worker nemá přístup k workflow, tajemstvím, OAuth, synchronizaci, financím ani jiným repozitářům. Vytvoří pouze draft PR; sloučení a produkční deployment zůstávají pod lidskou kontrolou.</p></div>'+output;
+  (aiUi.workerResult?'<div class="success-note" style="margin-top:10px"><strong>Draft Pull Request vytvořen</strong><p>'+esc(aiUi.workerResult.summary||"Změny jsou připravené.")+'</p><p><a href="'+esc(safeHttpsUrl(aiUi.workerResult.pullRequest))+'" target="_blank" rel="noopener noreferrer">Otevřít návrhový Pull Request ↗</a></p><span class="tiny">Repozitář: '+esc(aiUi.workerResult.repository||"")+' · větev: '+esc(aiUi.workerResult.branch||"")+' · základ: '+esc(aiUi.workerResult.baseBranch||"")+' · draft nebyl sloučen ani nasazen.</span></div>':'')+
+  '<p class="tiny" style="margin-top:10px">Vlastní režim používá pevnou allowlist cest. Zákaznický režim ověřuje App installation, vlastníka a přesný repozitář; krátkodobý token se vydá jen pro něj. Změny zůstávají v samostatné větvi a draft PR. Není povolen merge, deployment, úprava workflows ani spouštění skriptů. Zákaznický kód je zpracován přes Vercel AI Gateway a PR může spustit workflow zákazníka.</p></div>'+output;
 }
 function pageActivity(){
  return '<div class="section-head"><div><h2>Auditní historie</h2><p>Lokální záznamy důležitých akcí. Nejde o serverový audit ani synchronizovanou evidenci.</p></div></div>'+(state.events.length?'<div class="panel"><div class="timeline">'+state.events.map(eventHTML).join("")+'</div></div>':'<div class="empty">Zatím nebyly zaznamenány žádné události.</div>');
@@ -595,13 +604,27 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="refreshAIHealth"||e.target.id==="refreshWorkerStatus"){loadAIStatus();return;}
   if(e.target.id==="runWorker"){
    const task=$("workerTask").value.trim();
-   const paths=[...document.querySelectorAll("[data-worker-path]:checked")].map(el=>el.value);
+   const workspace=$("workerWorkspace")?.value||"owner";
+   const ownerPaths=[...document.querySelectorAll("[data-worker-path]:checked")].map(el=>el.value);
+   const customerPaths=workspace==="customer"?($("workerCustomerPaths").value||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean):[];
+   const paths=workspace==="customer"?customerPaths:ownerPaths;
    if(task.length<20){aiUi.workerError="Zadej konkrétní implementační úkol alespoň na 20 znaků.";render();return;}
    if(paths.length<1||paths.length>3){aiUi.workerError="Vyber jeden až tři zdrojové soubory.";render();return;}
-   if(paths.includes("index.html")!==paths.includes("public/index.html")){aiUi.workerError="Při úpravě dashboardu vyber index.html i public/index.html.";render();return;}
-   aiUi.workerTask=task;aiUi.workerPaths=paths;aiUi.workerBusy=true;aiUi.workerError="";aiUi.workerResult=null;render();
+   if(workspace==="owner"&&paths.includes("index.html")!==paths.includes("public/index.html")){aiUi.workerError="Při úpravě dashboardu vyber index.html i public/index.html.";render();return;}
+   const requestPayload={task,paths};
+   if(workspace==="customer"){
+    requestPayload.workspace="customer";
+    requestPayload.customerRepository=$("workerCustomerRepository").value.trim();
+    requestPayload.customerBaseBranch=$("workerCustomerBaseBranch").value.trim()||"main";
+    requestPayload.customerInstallationId=$("workerCustomerInstallation").value.trim();
+    requestPayload.customerApprovalRef=$("workerCustomerApprovalRef").value.trim();
+    requestPayload.customerScope=$("workerCustomerScope").value.trim();
+    requestPayload.customerActionsAcknowledged=$("workerCustomerActionsAcknowledged").checked;
+    if(!requestPayload.customerRepository||!requestPayload.customerInstallationId||requestPayload.customerApprovalRef.length<6||requestPayload.customerScope.length<20||!requestPayload.customerActionsAcknowledged){aiUi.workerError="Zákaznický režim vyžaduje repozitář, ID instalace, písemné schválení, přesný rozsah a potvrzení oprávnění.";render();return;}
+   }
+   aiUi.workerWorkspace=workspace;aiUi.workerTask=task;aiUi.workerPaths=paths;aiUi.workerBusy=true;aiUi.workerError="";aiUi.workerResult=null;render();
    try{
-    const response=await fetch("/api/worker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,paths})});
+    const response=await fetch("/api/worker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestPayload)});
     const result=await response.json().catch(()=>({error:"Server returned an invalid response."}));
     if(!response.ok)throw new Error(result.error||("Coding Worker failed ("+response.status+")."));
     aiUi.workerResult=result;
@@ -651,6 +674,7 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="markPaid"&&d){const amount=Number($("paidAmount").value),ref=$("paymentRef").value.trim(),confirmed=$("paymentConfirmed").checked,dt=$("paidDate").value;if(!confirmed||!(amount>0)||!isValidEvidenceReference(ref)||!dt){alert("Vyžaduji potvrzení skutečného přijetí, částku, platné datum a dohledatelnou referenci transakce.");return;}if(!confirm("Opravdu jsou tyto peníze již připsané a dostupné na vlastním účtu nebo platební platformě? Doklad/ref. transakce je dohledatelný?"))return;d.paidAmount=amount;d.paymentRef=ref;d.paidAt=dt;d.paymentConfirmed=true;d.status="paid";addEvent(d,"Platba ověřena","Operátor potvrdil skutečně připsané peníze: "+money(amount,d.currency)+" · "+ref);save();render();return;}
 });
 $("page").addEventListener("change",e=>{
+ if(e.target.id==="workerWorkspace"){aiUi.workerWorkspace=e.target.value;render();return;}
  if(e.target.id==="aiDeal"){aiUi.dealId=e.target.value;return;}
  if(e.target.id==="aiAgent"){aiUi.agent=e.target.value;return;}
  if(e.target.id==="aiLanguage"){aiUi.language=e.target.value;return;}
