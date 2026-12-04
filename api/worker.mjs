@@ -102,9 +102,9 @@ export function containsCredentialMaterial(content) {
   return [
     /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
     /-----BEGIN CERTIFICATE-----/i,
-    /\\b(?:ghp|gho|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\\b/,
-    /\\bAKIA[0-9A-Z]{16}\\b/,
-    /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\\s*[:=]\\s*["'][A-Za-z0-9_/+.-]{24,}["']/i
+    /\b(?:ghp|gho|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\b/,
+    /\bAKIA[0-9A-Z]{16}\b/,
+    /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\s*[:=]\s*["'][A-Za-z0-9_/+.-]{24,}["']/i
   ].some(pattern => pattern.test(source));
 }
 
