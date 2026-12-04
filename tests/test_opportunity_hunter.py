@@ -33,6 +33,32 @@ class ScannerTests(unittest.TestCase):
     def test_worker_price_is_detected(self):
         self.assertEqual(cash_reward("", "Worker price: $25"), "$25")
 
+    def test_euro_amounts_accept_european_and_english_formats(self):
+        valid_amounts = [
+            ("€1,00", "€1,00"),
+            ("1,00 EUR", "1,00 EUR"),
+            ("€1.000,50", "€1.000,50"),
+            ("1.000,50 EUR", "1.000,50 EUR"),
+            ("€1,000.50", "€1,000.50"),
+            ("1,000.50 EUR", "1,000.50 EUR"),
+            ("€1234,56", "€1234,56"),
+            ("€1234.56", "€1234.56"),
+        ]
+        for amount, expected in valid_amounts:
+            with self.subTest(amount=amount):
+                self.assertEqual(cash_reward("", "Bounty reward: " + amount), expected)
+
+    def test_malformed_euro_amount_grouping_is_rejected(self):
+        invalid_amounts = [
+            "€1,00,00",
+            "1.000,000 EUR",
+            "€1..000",
+            "€1,00.50",
+        ]
+        for amount in invalid_amounts:
+            with self.subTest(amount=amount):
+                self.assertIsNone(cash_reward("", "Bounty reward: " + amount))
+
     def test_competition_prize_pool_is_not_a_task_bounty(self):
         body = "DOE GEMS: $300k total prize pool, competitive not guaranteed"
         self.assertIsNone(cash_reward("", body))
