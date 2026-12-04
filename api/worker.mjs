@@ -214,7 +214,7 @@ function isWorkerPlanObject(value) {
     Array.isArray(value.changes);
 }
 
-function parseWorkerPlanResponse(modelResult) {
+export function parseWorkerPlanResponse(modelResult) {
   const message = modelResult?.choices?.[0]?.message;
   if (isPlainObject(message?.parsed)) return message.parsed;
   if (isPlainObject(message?.content)) return message.content;
