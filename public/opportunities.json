@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T09:44:48.018695+00:00",
+  "generated_at": "2026-12-04T10:45:29.637653+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
@@ -7,15 +7,19 @@
   "count": 3,
   "opportunities": [
     {
-      "title": "[bounty] stdlib.crc tutorial",
-      "url": "https://github.com/bad-antics/lateralus-lang/issues/1662",
-      "repository": "bad-antics/lateralus-lang",
-      "created_at": "2026-12-04T09:41:11Z",
-      "updated_at": "2026-12-04T09:41:11Z",
+      "title": "[Epic] V1.1 program upgrade: Token-2022 Budgets and hardening, with a fresh audit",
+      "url": "https://github.com/nissan/reddi-agent-protocol/issues/1317",
+      "repository": "nissan/reddi-agent-protocol",
+      "created_at": "2026-12-03T07:53:23Z",
+      "updated_at": "2026-12-04T10:30:51Z",
       "comments": 0,
-      "labels": [],
-      "advertised_cash_reward": "$25",
-      "score": 7,
+      "labels": [
+        "epic",
+        "solana-rails",
+        "security"
+      ],
+      "advertised_cash_reward": "$500",
+      "score": 8,
       "status": "canonical_source_missing",
       "canonical_sources": [],
       "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
