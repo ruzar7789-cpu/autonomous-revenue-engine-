@@ -31,6 +31,15 @@ class ScannerTests(unittest.TestCase):
     def test_worker_price_is_detected(self):
         self.assertEqual(cash_reward("", "Worker price: $25"), "$25")
 
+    def test_competition_prize_pool_is_not_a_task_bounty(self):
+        body = "DOE GEMS: $300k total prize pool, competitive not guaranteed"
+        self.assertIsNone(cash_reward("", body))
+        self.assertIsNone(candidate_from_issue(issue(body, title="Innovation Prize Radar")))
+
+    def test_total_prize_pool_is_excluded_even_when_reward_word_is_nearby(self):
+        body = "Reward context: $300k total prize pool distributed competitively"
+        self.assertIsNone(cash_reward("", body))
+
     def test_title_only_amount_is_not_a_reward(self):
         self.assertIsNone(cash_reward("[bounty] $500 issue", "A bug report without reward terms."))
 
