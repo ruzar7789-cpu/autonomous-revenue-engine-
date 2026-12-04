@@ -26,9 +26,9 @@ QUERIES = [
 ]
 CASH_PATTERNS = [
     re.compile(r"\$\s?([1-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9A-Za-z])"),
-    re.compile(r"€\s?([1-9][0-9,.]*(?:,[0-9]{1,2})?)(?![0-9A-Za-z])"),
+    re.compile(r"€\s?([1-9][0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![0-9A-Za-z])"),
     re.compile(r"\b([1-9][0-9,]*(?:\.[0-9]{1,2})?)\s?(?:USD|US dollars?)\b", re.I),
-    re.compile(r"\b([1-9][0-9,.]*(?:,[0-9]{1,2})?)\s?(?:EUR|euros?)\b", re.I),
+    re.compile(r"\b([1-9][0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s?(?:EUR|euros?)\b", re.I),
 ]
 MONEY_NEAR_REWARD = re.compile(
     r"(?:bounty|worker price).{0,40}"
