@@ -164,22 +164,26 @@ def fetch_github_reference(url):
 
 
 def canonical_reward_currencies(body):
-    """Return explicit currencies stated on payout/reward lines of a source."""
+    """Return explicit currencies stated near reward/payout headings in a source."""
     currencies = set()
-    for line in (body or "").splitlines():
+    lines = (body or "").splitlines()
+    for index, line in enumerate(lines):
         if not re.search(r"\b(?:bounty reward|reward|payout|payment)\b", line, re.I):
             continue
-        if re.search(r"\$|\bUSD\b|\bUS dollars?\b", line, re.I):
+        # Canonical issues often put a Markdown reward heading on its own line
+        # and the actual amount on the next line (sometimes after a blank line).
+        context = "\\n".join(lines[index:index + 4])
+        if re.search(r"\$|\bUSD\b|\bUS dollars?\b", context, re.I):
             currencies.add("USD")
-        if re.search(r"€|\bEUR\b|\beuros?\b", line, re.I):
+        if re.search(r"€|\bEUR\b|\beuros?\b", context, re.I):
             currencies.add("EUR")
-        if re.search(r"\bVND\b|\bVietnamese dong\b", line, re.I):
+        if re.search(r"\bVND\b|\bVietnamese dong\b", context, re.I):
             currencies.add("VND")
-        if re.search(r"£|\bGBP\b|\bpounds?\b", line, re.I):
+        if re.search(r"£|\bGBP\b|\bpounds?\b", context, re.I):
             currencies.add("GBP")
-        if re.search(r"\bAUD\b|\bAustralian dollars?\b", line, re.I):
+        if re.search(r"\bAUD\b|\bAustralian dollars?\b", context, re.I):
             currencies.add("AUD")
-        if re.search(r"\bCAD\b|\bCanadian dollars?\b", line, re.I):
+        if re.search(r"\bCAD\b|\bCanadian dollars?\b", context, re.I):
             currencies.add("CAD")
     return currencies
 
