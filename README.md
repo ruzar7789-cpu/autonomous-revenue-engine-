@@ -49,6 +49,10 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The Coding Worker can create draft source-code PRs in the owner's allowlisted Revenue Engine repository and, after a customer installs the public GitHub App on one selected repository and an operator records written job approval, in that exact customer repository. Customer changes are limited to selected source files and are proposed in a draft PR; the worker does not execute customer code, merge, or deploy. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, send deliverables, access bank accounts, or independently verify incoming transfers. Those actions require a human or a separately approved integration. Never treat a candidate or displayed reward as guaranteed income.
 
+## Main branch protection
+
+- See docs/MAIN-BRANCH-PROTECTION.md for the verified branch state and the recommended ruleset. It protects normal code PRs with the validate status check while preserving the scheduled scanner's direct report publication through a narrowly constrained GitHub Actions bypass.
+
 ## CI safeguards
 
 Each GitHub Actions run:
