@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-04T07:09:25.289836+00:00",
+  "generated_at": "2026-12-04T07:19:17.420453+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
   "query_failures": [],
-  "count": 2,
+  "count": 1,
   "opportunities": [
     {
       "title": "[Bounty] Bounty $150: capture adapter for Front",
@@ -19,18 +19,6 @@
       ],
       "advertised_cash_reward": "$150",
       "score": 7,
-      "status": "unverified_manual_review_required"
-    },
-    {
-      "title": "Innovation Prize Radar: qualify DOE GEMS and NASA engineering challenges (Nov 2026)",
-      "url": "https://github.com/jgaethle10/forge-operator/issues/2117",
-      "repository": "jgaethle10/forge-operator",
-      "created_at": "2026-11-15T23:30:37Z",
-      "updated_at": "2026-12-04T06:54:57Z",
-      "comments": 11,
-      "labels": [],
-      "advertised_cash_reward": "$300",
-      "score": 2,
       "status": "unverified_manual_review_required"
     }
   ]
