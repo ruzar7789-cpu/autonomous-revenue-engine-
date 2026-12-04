@@ -7,6 +7,7 @@ import {
   createWorkerHandler,
   isAllowedWorkerPath,
   isSameOriginWorkerRequest,
+  parseWorkerPlanResponse,
   sanitizeWorkerPayload,
   validateWorkerPlan
 } from "../api/worker.mjs";
@@ -122,6 +123,43 @@ test("AI plan cannot escape the selected paths or change one side of the mirrore
   }, ["index.html", "public/index.html"], mirrored), /index.html and public\/index.html differ/);
 });
 
+test("worker parses direct JSON, fenced JSON, prose-wrapped JSON, and text content blocks", () => {
+  const plan = {
+    summary: "Harden scanner candidate validation",
+    changes: [{
+      path: "README.md",
+      replacements: [{ oldText: "old note", newText: "new note" }]
+    }],
+    tests: ["node --test tests/*.mjs"]
+  };
+  const encoded = JSON.stringify(plan);
+
+  assert.deepEqual(parseWorkerPlanResponse({
+    choices: [{ message: { content: encoded } }]
+  }), plan);
+  assert.deepEqual(parseWorkerPlanResponse({
+    choices: [{ message: { content: "Plan prepared:\n```json\n" + encoded + "\n```\nDone." } }]
+  }), plan);
+  assert.deepEqual(parseWorkerPlanResponse({
+    choices: [{ message: { content: [
+      { type: "text", text: "Here is the requested result:" },
+      { type: "text", text: "\n```json\n" + encoded + "\n```" }
+    ] } }]
+  }), plan);
+  assert.deepEqual(parseWorkerPlanResponse({
+    choices: [{ message: { parsed: plan, content: null } }]
+  }), plan);
+});
+
+test("worker labels a prose-only model response as invalid JSON", () => {
+  assert.throws(
+    () => parseWorkerPlanResponse({
+      choices: [{ message: { content: "I reviewed the repository and recommend improving validation." } }]
+    }),
+    error => error.code === "AI_INVALID_JSON"
+  );
+});
+
 test("GitHub App JWT uses RS256 and a short installation-token lifetime", () => {
   const now = 1_800_000_000_000;
   const jwt = createAppJwt("12345", privateKey, now);
@@ -211,6 +249,7 @@ test("configured worker opens a draft PR and never merges it", async () => {
   };
   const source = "# Autonomous Revenue Engine\n\nOld execution note.\n";
   const calls = [];
+  let gatewayCalls = 0;
   const fetcher = async (url, options = {}) => {
     calls.push({ url: String(url), method: options.method || "GET", headers: options.headers || {} });
     if (String(url).endsWith("/app/installations/456/access_tokens")) {
@@ -227,6 +266,7 @@ test("configured worker opens a draft PR and never merges it", async () => {
       });
     }
     if (String(url) === "https://ai-gateway.vercel.sh/v1/chat/completions") {
+      gatewayCalls += 1;
       const plan = {
         summary: "Improve worker setup documentation",
         changes: [{
@@ -235,7 +275,19 @@ test("configured worker opens a draft PR and never merges it", async () => {
         }],
         tests: ["node --test tests/*.mjs"]
       };
-      return Response.json({ choices: [{ message: { content: JSON.stringify(plan) } }], usage: { total_tokens: 321 } });
+      if (gatewayCalls === 1) {
+        return Response.json({
+          choices: [{ message: { content: "I will prepare a small implementation plan for the requested files." } }],
+          usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 }
+        });
+      }
+      const retryRequest = JSON.parse(options.body);
+      assert.equal(retryRequest.response_format.type, "json_object");
+      assert.match(retryRequest.messages[1].content, /FORMAT REPAIR/);
+      return Response.json({
+        choices: [{ message: { content: "Result:\n```json\n" + JSON.stringify(plan) + "\n```" } }],
+        usage: { prompt_tokens: 200, completion_tokens: 50, total_tokens: 250 }
+      });
     }
     if (String(url).endsWith("/git/refs") && options.method === "POST") {
       return Response.json({ ref: "refs/heads/agent/worker-test" }, { status: 201 });
@@ -268,9 +320,73 @@ test("configured worker opens a draft PR and never merges it", async () => {
   assert.equal(result.status, 201);
   assert.equal(body.ok, true);
   assert.equal(body.draft, true);
+  assert.equal(body.repairAttempted, true);
+  assert.equal(body.usage.total_tokens, 370);
+  assert.equal(gatewayCalls, 2);
   assert.equal(body.pullRequest, "https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/pull/99");
   assert.equal(body.changedPaths.includes("README.md"), true);
   assert.equal(calls.some(call => call.method === "PUT" && call.url.endsWith("/contents/README.md")), true);
   assert.equal(calls.some(call => call.method === "POST" && call.url.endsWith("/pulls")), true);
   assert.equal(calls.some(call => call.url.includes("/merge")), false);
+});
+
+
+test("worker fails closed when the one JSON repair attempt is still prose", async () => {
+  const env = {
+    AI_AGENT_ENABLED: "true",
+    AI_GATEWAY_API_KEY: "test-gateway-token",
+    GITHUB_ALLOWED_USER: "ruzar7789-cpu",
+    GITHUB_APP_ID: "12345",
+    GITHUB_APP_PRIVATE_KEY: privateKey,
+    GITHUB_APP_INSTALLATION_ID: "456",
+    GITHUB_WORKSPACE_REPOSITORY: "ruzar7789-cpu/autonomous-revenue-engine-"
+  };
+  const calls = [];
+  let gatewayCalls = 0;
+  const fetcher = async (url, options = {}) => {
+    const target = String(url);
+    calls.push({ url: target, method: options.method || "GET" });
+    if (target.endsWith("/app/installations/456/access_tokens")) {
+      return Response.json({ token: "ghs_test_installation_token" }, { status: 201 });
+    }
+    if (target.endsWith("/git/ref/heads/main")) {
+      return Response.json({ object: { sha: "a".repeat(40) } });
+    }
+    if (target.includes("/contents/README.md?ref=main")) {
+      return Response.json({
+        type: "file",
+        sha: "b".repeat(40),
+        content: Buffer.from("# Example\n", "utf8").toString("base64")
+      });
+    }
+    if (target === "https://ai-gateway.vercel.sh/v1/chat/completions") {
+      gatewayCalls += 1;
+      return Response.json({
+        choices: [{ message: { content: "I reviewed the code and recommend a cleanup." } }],
+        usage: { total_tokens: 80 }
+      });
+    }
+    throw new Error("Unexpected request; no write operation is expected: " + target);
+  };
+  const handler = createWorkerHandler({
+    env,
+    fetcher,
+    authenticate: async () => "ruzar7789-cpu",
+    now: () => 1_900_000_700_000
+  });
+
+  const response = await handler.fetch(request("POST", {
+    task: "Review the README execution boundary and propose a precise clarification.",
+    paths: ["README.md"]
+  }));
+  const body = await response.json();
+
+  assert.equal(response.status, 502);
+  assert.equal(body.code, "AI_INVALID_JSON");
+  assert.equal(body.cleanup, "not_needed");
+  assert.equal(body.branch, null);
+  assert.equal(gatewayCalls, 2);
+  assert.equal(calls.some(call => call.url.endsWith("/git/refs") && call.method === "POST"), false);
+  assert.equal(calls.some(call => call.url.endsWith("/contents/README.md") && call.method === "PUT"), false);
+  assert.equal(calls.some(call => call.url.endsWith("/pulls") && call.method === "POST"), false);
 });
