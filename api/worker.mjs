@@ -160,8 +160,7 @@ export function applyWorkerReplacements(source, replacements) {
 
 export function validateWorkerPlan(raw, selectedPaths, sourceFiles) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("AI returned an invalid plan.");
-  const summary = cleanString(raw.summary, 180);
-  if (summary.length < 8) throw new TypeError("AI plan has no useful summary.");
+  const requestedSummary = cleanString(raw.summary, 180);
   if (!Array.isArray(raw.changes) || raw.changes.length < 1 || raw.changes.length > MAX_FILES) {
     throw new TypeError("AI plan must change between one and three selected files.");
   }
@@ -186,6 +185,11 @@ export function validateWorkerPlan(raw, selectedPaths, sourceFiles) {
       throw new TypeError("AI changes would make index.html and public/index.html differ.");
     }
   }
+  // A missing or low-quality model summary must not discard an otherwise
+  // valid patch. Derive a neutral, bounded label only from validated paths.
+  const summary = requestedSummary.length >= 8
+    ? requestedSummary
+    : ("Update " + changes.map(change => change.path).join(", ")).slice(0, 180);
   const testPlan = Array.isArray(raw.tests)
     ? raw.tests.slice(0, 10).map(item => cleanString(item, 300)).filter(Boolean)
     : [];
