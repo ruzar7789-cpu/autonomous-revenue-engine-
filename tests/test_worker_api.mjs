@@ -90,7 +90,7 @@ test("AI plan cannot escape the selected paths or change one side of the mirrore
   assert.throws(() => validateWorkerPlan({
     summary: "Change dashboard safely",
     changes: [{ path: "public/index.html", replacements: [{ oldText: "same", newText: "changed" }] }]
-  }, ["index.html", "public/index.html"], mirrored), /copies differ/);
+  }, ["index.html", "public/index.html"], mirrored), /index.html and public\/index.html differ/);
 });
 
 test("GitHub App JWT uses RS256 and a short installation-token lifetime", () => {
