@@ -49,7 +49,8 @@ EXCLUDE_REWARD_LINES = (
     "proposed", "not reserved", "not funded", "candidate", "not income",
     "slots: 1 (filled)", "status: delivered", "status: filled",
     "calon tugasan", "not a payment", "not the payer", "not eligible",
-    "typing $", "portfolio sizing", "target",
+    "typing $", "portfolio sizing", "target", "total prize pool", "prize pool",
+    "award pool", "competitive prize", "prizes total", "funding pool",
 )
 
 
@@ -79,7 +80,9 @@ def cash_reward(title, body):
     del title  # The title alone must never establish that payment is offered.
     for line in (body or "").splitlines():
         lower = line.lower()
-        if not any(term in lower for term in ("bounty", "reward", "prize", "worker price")):
+        # Competitive prize pools are not per-task compensation and must not
+        # enter the commercial bounty pipeline as guaranteed or individual pay.
+        if not any(term in lower for term in ("bounty", "reward", "worker price")):
             continue
         if any(term in lower for term in EXCLUDE_REWARD_LINES):
             continue
