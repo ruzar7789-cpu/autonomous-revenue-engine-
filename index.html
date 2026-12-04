@@ -59,7 +59,8 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
  <div style="margin-top:5px">Samostatný projekt. EmergencyCard, jeho repozitář, doména i Stripe zůstávají nedotčené.</div>
 </footer>
 </div>
-<script>
+<script type="module">
+import { normalizeDealEvidence, isValidEvidenceReference } from "/deal-evidence.mjs";
 (function(){
 "use strict";
 const STORE="are_ops_v3";
@@ -92,7 +93,7 @@ let currentOfferId=null;
 let scanLoading=false;
 let authCallbackResult=new URLSearchParams(window.location.search).get("auth")||"";
 if(authCallbackResult){const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete("auth");window.history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}
-let aiUi={health:null,auth:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:"",worker:null,workerBusy:false,workerError:"",workerResult:null,workerTask:"",workerPaths:["scripts/opportunity_hunter.py","tests/test_opportunity_hunter.py","README.md"]};
+let aiUi={health:null,auth:null,busy:false,output:"",error:"",model:"",usage:null,agent:"orchestrator",language:"cs",task:"",dealId:"",worker:null,workerBusy:false,workerError:"",workerResult:null,workerTask:"",workerWorkspace:"owner",workerPaths:["scripts/opportunity_hunter.py","tests/test_opportunity_hunter.py","README.md"]};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function safeHttpsUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch(_){return "";}}
@@ -101,7 +102,7 @@ const stageLabel=id=>(STAGES.find(s=>s.id===id)||{label:id||"—"}).label;
 const dateLabel=v=>{if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("cs-CZ",{dateStyle:"medium",timeStyle:"short"})};
 const mkId=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 function defaultDeal(x){
- return {id:mkId(),name:x.name||"Nová příležitost",source:x.source||"Manuální",sourceUrl:x.sourceUrl||"",amount:Number(x.amount)||0,currency:x.currency||"EUR",status:x.status||"new",description:x.description||x.notes||"",deliverables:x.deliverables||"",deadline:x.deadline||"",createdAt:x.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),verification:{funded:false,available:false,eligibility:false,payout:false,criteria:false,evidence:""},buyerAcceptanceRef:"",fundingTermsRef:"",offerText:"",offerSentRef:"",tasks:[],qa:{},deliveryRef:"",paymentRef:"",paidAmount:"",paidAt:"",notes:x.notes||""};
+ return {id:mkId(),name:x.name||"Nová příležitost",source:x.source||"Manuální",sourceUrl:x.sourceUrl||"",amount:Number(x.amount)||0,currency:x.currency||"EUR",status:x.status||"new",description:x.description||x.notes||"",deliverables:x.deliverables||"",deadline:x.deadline||"",createdAt:x.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),verification:{funded:false,available:false,eligibility:false,payout:false,criteria:false,evidence:""},buyerAcceptanceRef:"",fundingTermsRef:"",acceptanceConfirmed:false,offerText:"",offerSentRef:"",tasks:[],qa:{},qaPassed:false,deliveryRef:"",deliveryConfirmed:false,paymentRef:"",paidAmount:"",paidAt:"",paymentConfirmed:false,notes:x.notes||""};
 }
 function addEvent(deal,action,detail){
  state.events.unshift({id:mkId(),at:new Date().toISOString(),dealId:deal?deal.id:null,dealName:deal?deal.name:"System",action,detail:detail||""});
@@ -153,9 +154,17 @@ async function syncWorkspaceNow(){
  alert("Synchronizace dokončena. Sloučeno cloudových snímků: "+merged+".");
 }
 
+function reconcileStoredDeal(d){
+ const result=normalizeDealEvidence(d);
+ if(result.changed)addEvent(result.deal,"Stav zakázky vrácen do bezpečné fáze",result.reason+" ("+result.from+" → "+result.to+"). Původní důkaz nebyl úplný nebo platný.");
+ return result.deal;
+}
 function save(){
- try{localStorage.setItem(STORE,JSON.stringify(state));}
- catch(e){alert("Uložení selhalo. Exportuj zálohu a uvolni místo v prohlížeči.");}
+ try{
+  state.deals=state.deals.map(reconcileStoredDeal);
+  state.version=4;
+  localStorage.setItem(STORE,JSON.stringify(state));
+ }catch(e){alert("Uložení selhalo. Exportuj zálohu a uvolni místo v prohlížeči.");}
 }
 function load(){
  try{
@@ -165,7 +174,10 @@ function load(){
    const legacy=JSON.parse(localStorage.getItem("are_pipeline_v1")||"[]");
    if(Array.isArray(legacy)){state.deals=legacy.map(x=>{const d=defaultDeal({name:x.name,source:x.source,sourceUrl:x.sourceUrl,amount:x.amount,notes:x.notes,createdAt:x.createdAt});const map={lead:"new",draft:"offer_draft",sent:"offer_sent",active:"in_progress",done:"delivered",paid:"paid",lost:"rejected"};d.status=map[x.stage]||"new";return d;});}
   }
- }catch(e){state={version:3,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}};}
+  state.events=Array.isArray(state.events)?state.events:[];
+  state.deals=state.deals.map(reconcileStoredDeal);
+  state.version=4;
+ }catch(e){state={version:4,deals:[],events:[],activePage:"overview",activeDealId:null,scanner:{generatedAt:null,count:0,opportunities:[]}};}
 }
 function activeDeal(){return state.deals.find(d=>d.id===state.activeDealId)||null;}
 function optionsForDeals(filter){
@@ -374,8 +386,16 @@ function pageAI(){
  '<div class="notice" style="margin-top:12px">Poznámka: lokální limit serverless instance není globální WAF limit. Projektový AI Gateway rozpočet zůstává omezený a serverové klíče se nevystavují prohlížeči.</div></div></div>'+
   '<div class="panel" style="margin-top:14px"><div class="section-head"><div><div class="kicker">Bezpečné provádění změn</div><h3 style="margin:5px 0">Coding Worker · vlastní repozitář</h3><p>AI načte vybrané soubory, připraví přesné změny a otevře návrhový Pull Request. Testy spustí samostatný GitHub Actions workflow.</p></div><span class="badge '+(aiUi.worker?.configured?"green":"amber")+'">'+(aiUi.worker?.configured?"GitHub App připojena":"Čeká na GitHub App")+'</span></div>'+
   '<div class="'+(aiUi.worker?.configured?"success-note":"notice")+'">'+esc(aiUi.worker?.note||"Coding Worker je ve výchozím stavu vypnutý. Je potřeba nastavit úzce oprávněnou GitHub App.")+'<div class="tiny" style="margin-top:5px">Cíl: '+esc(aiUi.worker?.repository||"ruzar7789-cpu/autonomous-revenue-engine-")+'</div></div>'+
+  '<div class="formgrid" style="margin-top:12px"><label>Pracovní prostor<select id="workerWorkspace"><option value="owner" '+(aiUi.workerWorkspace!=="customer"?"selected":"")+'>Náš vlastní repozitář</option><option value="customer" '+(aiUi.workerWorkspace==="customer"?"selected":"")+'>Zákaznický repozitář — schválená zakázka</option></select></label></div>' +
+  '<div id="customerWorkspaceFields" class="panel" style="display:'+(aiUi.workerWorkspace==="customer"?"block":"none")+';margin-top:12px"><h3>Zákaznický workspace · pouze jeden schválený repozitář</h3><div class="formgrid">' +
+  '<label>Repozitář zákazníka<input id="workerCustomerRepository" placeholder="firma/projekt"></label>' +
+  '<label>Základní větev<input id="workerCustomerBaseBranch" value="main" maxlength="100"></label>' +
+  '<label>Reference písemného schválení / objednávky<input id="workerCustomerApprovalRef" placeholder="Číslo objednávky, smlouva nebo e-mailové vlákno"></label>' +
+  '<label class="wide">Přesný schválený rozsah práce<textarea id="workerCustomerScope" maxlength="2500" placeholder="Popiš pouze práci, kterou zákazník písemně schválil, a její hranice."></textarea></label>' +
+  '<label class="wide">Povolené soubory — přesná relativní cesta, jeden na řádek<textarea id="workerCustomerPaths" maxlength="600" placeholder="src/components/Example.tsx&#10;tests/example.test.ts"></textarea><span class="field-help">1–3 existující soubory. Skryté soubory, workflow, závislosti a soubory s klíči nebo tajnými údaji jsou blokované.</span></label>' +
+  '</div><label class="checkline" style="margin-top:10px"><input id="workerCustomerActionsAcknowledged" type="checkbox"><span><strong>Potvrzuji oprávnění zákazníka a rizika jeho GitHub Actions.</strong><span>Zákazník nainstaloval naši GitHub App pro tento konkrétní repozitář a schválil zpracování vybraného kódu přes Vercel AI Gateway. Draft PR může spustit workflow zákazníka; Worker je nespouští ani nekontroluje.</span></span></label><p class="tiny">Worker pouze čte, navrhuje a zapisuje do nové větve. Nespouští zákaznické skripty, neinstaluje závislosti, nepoužívá zákaznické secrets a nevytváří merge ani deployment.</p></div>' +
   '<label style="margin-top:12px">Úkol pro Coding Worker<textarea id="workerTask" maxlength="2500" placeholder="Popiš konkrétní změnu v našem vlastním systému, požadované chování a jak ji ověříme.">'+esc(aiUi.workerTask||"")+'</textarea><span class="field-help">20–2 500 znaků. Worker pracuje pouze ve vlastním Revenue Engine repozitáři.</span></label>'+
-  '<div class="section"><strong>Zdrojové soubory k načtení</strong><div class="grid two" style="margin-top:7px">'+[
+  '<div class="section"><strong>Zdrojové soubory našeho repozitáře — pouze pro vlastní režim</strong><div class="grid two" style="margin-top:7px">'+[
    ["scripts/opportunity_hunter.py","Opportunity Hunter scanner"],
    ["tests/test_opportunity_hunter.py","Python scanner testy"],
    ["tests/test_agent_api.mjs","Node API testy"],
@@ -384,10 +404,10 @@ function pageAI(){
    ["index.html","Dashboard – hlavní kopie"],
    ["public/index.html","Dashboard – veřejná kopie"]
   ].map(([path,label])=>'<label class="checkline"><input type="checkbox" data-worker-path value="'+path+'" '+((aiUi.workerPaths||["scripts/opportunity_hunter.py","tests/test_opportunity_hunter.py","README.md"]).includes(path)?"checked":"")+'><span><strong>'+label+'</strong><span>'+path+'</span></span></label>').join("")+'</div><p class="tiny">Vyber 1–3 soubory. Pokud upravuješ dashboard, vyber obě jeho kopie.</p></div>'+
-  '<div class="toolbar"><button class="primary" id="runWorker" '+(!enabled||!aiUi.worker?.configured||aiUi.workerBusy?"disabled":"")+'>'+(aiUi.workerBusy?"Coding Worker pracuje…":"Připravit návrhový Pull Request")+'</button><button class="ghost small" id="refreshWorkerStatus">Obnovit stav Coding Workeru</button></div>'+
+  '<div class="toolbar"><button class="primary" id="runWorker" '+(!enabled||(aiUi.workerWorkspace==="customer"?!aiUi.worker?.customerWorkspaceSupported:!aiUi.worker?.configured)||aiUi.workerBusy?"disabled":"")+'>'+(aiUi.workerBusy?"Coding Worker pracuje…":"Připravit návrhový Pull Request")+'</button><button class="ghost small" id="refreshWorkerStatus">Obnovit stav Coding Workeru</button></div>'+
   (aiUi.workerError?'<div class="notice" style="margin-top:10px">'+esc(aiUi.workerError)+'</div>':'')+
-  (aiUi.workerResult?'<div class="success-note" style="margin-top:10px"><strong>Draft Pull Request vytvořen</strong><p>'+esc(aiUi.workerResult.summary||"Změny jsou připravené.")+'</p><p><a href="'+esc(safeHttpsUrl(aiUi.workerResult.pullRequest))+'" target="_blank" rel="noopener noreferrer">Otevřít návrhový Pull Request ↗</a></p><span class="tiny">Větev: '+esc(aiUi.workerResult.branch||"")+' · CI běží samostatně. Změny nebyly sloučeny ani nasazeny.</span></div>':'')+
-  '<p class="tiny" style="margin-top:10px">GitHub App může upravovat pouze vybraný seznam souborů v tomto repozitáři. Worker nemá přístup k workflow, tajemstvím, OAuth, synchronizaci, financím ani jiným repozitářům. Vytvoří pouze draft PR; sloučení a produkční deployment zůstávají pod lidskou kontrolou.</p></div>'+output;
+  (aiUi.workerResult?'<div class="success-note" style="margin-top:10px"><strong>Draft Pull Request vytvořen</strong><p>'+esc(aiUi.workerResult.summary||"Změny jsou připravené.")+'</p><p><a href="'+esc(safeHttpsUrl(aiUi.workerResult.pullRequest))+'" target="_blank" rel="noopener noreferrer">Otevřít návrhový Pull Request ↗</a></p><span class="tiny">Repozitář: '+esc(aiUi.workerResult.repository||"")+' · větev: '+esc(aiUi.workerResult.branch||"")+' · základ: '+esc(aiUi.workerResult.baseBranch||"")+' · draft nebyl sloučen ani nasazen.</span></div>':'')+
+  '<p class="tiny" style="margin-top:10px">Vlastní režim používá pevnou allowlist cest. Zákaznický režim ověřuje App installation, vlastníka a přesný repozitář; krátkodobý token se vydá jen pro něj. Změny zůstávají v samostatné větvi a draft PR. Není povolen merge, deployment, úprava workflows ani spouštění skriptů. Zákaznický kód je zpracován přes Vercel AI Gateway a PR může spustit workflow zákazníka.</p></div>'+output;
 }
 function pageActivity(){
  return '<div class="section-head"><div><h2>Auditní historie</h2><p>Lokální záznamy důležitých akcí. Nejde o serverový audit ani synchronizovanou evidenci.</p></div></div>'+(state.events.length?'<div class="panel"><div class="timeline">'+state.events.map(eventHTML).join("")+'</div></div>':'<div class="empty">Zatím nebyly zaznamenány žádné události.</div>');
@@ -583,13 +603,26 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="refreshAIHealth"||e.target.id==="refreshWorkerStatus"){loadAIStatus();return;}
   if(e.target.id==="runWorker"){
    const task=$("workerTask").value.trim();
-   const paths=[...document.querySelectorAll("[data-worker-path]:checked")].map(el=>el.value);
+   const workspace=$("workerWorkspace")?.value||"owner";
+   const ownerPaths=[...document.querySelectorAll("[data-worker-path]:checked")].map(el=>el.value);
+   const customerPaths=workspace==="customer"?($("workerCustomerPaths").value||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean):[];
+   const paths=workspace==="customer"?customerPaths:ownerPaths;
    if(task.length<20){aiUi.workerError="Zadej konkrétní implementační úkol alespoň na 20 znaků.";render();return;}
    if(paths.length<1||paths.length>3){aiUi.workerError="Vyber jeden až tři zdrojové soubory.";render();return;}
-   if(paths.includes("index.html")!==paths.includes("public/index.html")){aiUi.workerError="Při úpravě dashboardu vyber index.html i public/index.html.";render();return;}
-   aiUi.workerTask=task;aiUi.workerPaths=paths;aiUi.workerBusy=true;aiUi.workerError="";aiUi.workerResult=null;render();
+   if(workspace==="owner"&&paths.includes("index.html")!==paths.includes("public/index.html")){aiUi.workerError="Při úpravě dashboardu vyber index.html i public/index.html.";render();return;}
+   const requestPayload={task,paths};
+   if(workspace==="customer"){
+    requestPayload.workspace="customer";
+    requestPayload.customerRepository=$("workerCustomerRepository").value.trim();
+    requestPayload.customerBaseBranch=$("workerCustomerBaseBranch").value.trim()||"main";
+    requestPayload.customerApprovalRef=$("workerCustomerApprovalRef").value.trim();
+    requestPayload.customerScope=$("workerCustomerScope").value.trim();
+    requestPayload.customerActionsAcknowledged=$("workerCustomerActionsAcknowledged").checked;
+    if(!requestPayload.customerRepository||requestPayload.customerApprovalRef.length<6||requestPayload.customerScope.length<20||!requestPayload.customerActionsAcknowledged){aiUi.workerError="Zákaznický režim vyžaduje repozitář, ID instalace, písemné schválení, přesný rozsah a potvrzení oprávnění.";render();return;}
+   }
+   aiUi.workerWorkspace=workspace;aiUi.workerTask=task;aiUi.workerPaths=paths;aiUi.workerBusy=true;aiUi.workerError="";aiUi.workerResult=null;render();
    try{
-    const response=await fetch("/api/worker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,paths})});
+    const response=await fetch("/api/worker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestPayload)});
     const result=await response.json().catch(()=>({error:"Server returned an invalid response."}));
     if(!response.ok)throw new Error(result.error||("Coding Worker failed ("+response.status+")."));
     aiUi.workerResult=result;
@@ -627,24 +660,25 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="copyOffer"){const t=$("offerText");if(t){t.select();try{await navigator.clipboard.writeText(t.value);alert("Návrh zkopírován.");}catch{alert("Označ text a zkopíruj jej ručně.");}}return;}
  if(e.target.id==="saveOffer"&&d){saveDealEdits(d);d.offerText=$("offerText").value;addEvent(d,"Návrh nabídky uložen","Text zůstává konceptem, nebyl odeslán.");save();render();return;}
  if(e.target.id==="markOfferReady"&&d){saveDealEdits(d);d.offerText=$("offerText").value;d.status="offer_draft";addEvent(d,"Nabídka připravena","Návrh je uložen; před odesláním vyžaduje kontrolu člověkem.");save();render();return;}
- if(e.target.id==="markOfferSent"&&d){const ref=$("offerSentRef").value.trim();if(!ref){alert("Doplň referenci odeslané nabídky.");return;}d.offerSentRef=ref;d.status="offer_sent";addEvent(d,"Nabídka odeslána","Ručně odesláno. Reference: "+ref);save();render();return;}
- if(e.target.id==="confirmAcceptance"&&d){const accept=$("buyerAcceptanceRef").value.trim(),fund=$("fundingTermsRef").value.trim();if(!accept||!fund){alert("Doplň písemné přijetí i funding/platební podmínky.");return;}if(!confirm("Potvrzuješ, že zadavatel přijal nabídku a platební podmínky/escrow jsou skutečně ověřené?"))return;d.buyerAcceptanceRef=accept;d.fundingTermsRef=fund;d.status="accepted";addEvent(d,"Zakázka přijata","Písemné přijetí a platební podmínky zaznamenány.");save();goto("delivery");return;}
- if(e.target.id==="createPlan"&&d){if(!d.buyerAcceptanceRef||!d.fundingTermsRef){alert("Chybí doklad o přijetí nebo platebních podmínkách.");return;}d.tasks=defaultTasks(d);d.status="in_progress";addEvent(d,"Realizace zahájena","Vytvořen základní plán šesti úkolů.");save();render();return;}
+ if(e.target.id==="markOfferSent"&&d){const ref=$("offerSentRef").value.trim();if(!isValidEvidenceReference(ref)){alert("Doplň platnou referenci skutečně odeslané nabídky (alespoň 6 znaků).");return;}d.offerSentRef=ref;d.status="offer_sent";addEvent(d,"Nabídka odeslána","Operátor potvrdil skutečné ruční odeslání. Reference: "+ref);save();render();return;}
+ if(e.target.id==="confirmAcceptance"&&d){const accept=$("buyerAcceptanceRef").value.trim(),fund=$("fundingTermsRef").value.trim();if(!isValidEvidenceReference(accept)||!isValidEvidenceReference(fund)){alert("Doplň platnou referenci písemného přijetí i funding/platebních podmínek (alespoň 6 znaků, nikoli zástupný text).");return;}if(!confirm("Potvrzuješ, že zadavatel písemně přijal nabídku a že platební podmínky/escrow byly skutečně ověřeny?"))return;d.buyerAcceptanceRef=accept;d.fundingTermsRef=fund;d.acceptanceConfirmed=true;d.status="accepted";addEvent(d,"Zakázka přijata","Operátor potvrdil písemné přijetí a ověřené platební podmínky; reference jsou uloženy.");save();goto("delivery");return;}
+ if(e.target.id==="createPlan"&&d){if(!d.acceptanceConfirmed||!isValidEvidenceReference(d.buyerAcceptanceRef)||!isValidEvidenceReference(d.fundingTermsRef)){alert("Chybí potvrzené písemné přijetí nebo ověřené platební podmínky.");return;}d.tasks=defaultTasks(d);d.status="in_progress";addEvent(d,"Realizace zahájena","Vytvořen základní plán šesti úkolů po doloženém přijetí.");save();render();return;}
  if(e.target.id==="addTask"&&d){const name=$("newTaskName").value.trim();const detail=$("newTaskDetail").value.trim();if(!name){alert("Zadej název vlastního úkolu.");return;}if(d.status!=="in_progress"){alert("Vlastní úkoly lze přidávat pouze během realizace.");return;}d.tasks.push({id:mkId(),name,detail:detail||"Dokončit a ověřit výsledek úkolu.",done:false});addEvent(d,"Přidán vlastní úkol",name);save();render();return;}
  if(e.target.id==="resetTasks"&&d){if(!confirm("Obnovit realizační plán? Již dokončené úkoly se resetují."))return;d.tasks=defaultTasks(d);addEvent(d,"Plán obnoven","Úkoly byly vráceny do výchozího stavu.");save();render();return;}
  if(e.target.id==="moveToQA"&&d){if(!d.tasks.length||d.tasks.some(t=>!t.done)){alert("Nejdřív dokonči všechny úkoly.");return;}d.status="qa";d.qa={};addEvent(d,"Předáno do QA","Realizační plán dokončen; čeká na kontrolu.");save();goto("qa");return;}
- if(e.target.id==="saveQANotes"&&d){d.qaNotes=$("qaNotes").value.trim();addEvent(d,"QA poznámky uloženy",d.qaNotes);save();render();return;}
- if(e.target.id==="qaPass"&&d){if(QA_ITEMS.some(x=>!d.qa[x[0]])){alert("Nejsou dokončené všechny QA kontroly.");return;}if(!d.qaNotes||d.qaNotes.length<5){alert("Zapiš stručný výsledek testů a kontroly.");return;}d.status="ready";addEvent(d,"QA prošlo","Všechny kontroly potvrzeny; případ připraven k předání.");save();render();return;}
- if(e.target.id==="markDelivered"&&d){const ref=$("deliveryRef").value.trim();if(!ref){alert("Doplň odkaz nebo referenci skutečně předaného výstupu.");return;}if(!confirm("Potvrzuješ, že výstup byl skutečně předán zadavateli?"))return;d.deliveryRef=ref;d.status="delivered";addEvent(d,"Výstup předán","Reference: "+ref);save();goto("finance");return;}
- if(e.target.id==="markPaid"&&d){const amount=Number($("paidAmount").value),ref=$("paymentRef").value.trim(),confirmed=$("paymentConfirmed").checked,dt=$("paidDate").value;if(!confirmed||!(amount>0)||!ref||!dt){alert("Vyžaduji potvrzení skutečného přijetí, částku, datum a referenci.");return;}if(!confirm("Opravdu jsou tyto peníze již připsané a dostupné na účtu nebo platební platformě?"))return;d.paidAmount=amount;d.paymentRef=ref;d.paidAt=dt;d.status="paid";addEvent(d,"Platba ověřena",money(amount,d.currency)+" · "+ref);save();render();return;}
+ if(e.target.id==="saveQANotes"&&d){d.qaNotes=$("qaNotes").value.trim();d.qaPassed=false;addEvent(d,"QA poznámky upraveny","Předchozí potvrzení QA bylo zrušeno; po změně poznámek je nutné QA potvrdit znovu.");save();render();return;}
+ if(e.target.id==="qaPass"&&d){if(QA_ITEMS.some(x=>!d.qa[x[0]])){alert("Nejsou dokončené všechny QA kontroly.");return;}if(!d.qaNotes||d.qaNotes.length<5){alert("Zapiš stručný výsledek testů a kontroly.");return;}if(!confirm("Potvrzuješ, že byly všechny QA kontroly skutečně provedeny a výsledek je zdokumentován?"))return;d.qaPassed=true;d.status="ready";addEvent(d,"QA prošlo","Operátor potvrdil všechny kontroly a uložil výsledky; případ připraven k předání.");save();render();return;}
+ if(e.target.id==="markDelivered"&&d){const ref=$("deliveryRef").value.trim();if(!isValidEvidenceReference(ref)){alert("Doplň platnou referenci skutečně předaného výstupu (alespoň 6 znaků).");return;}if(!confirm("Potvrzuješ, že zákazník skutečně obdržel dohodnutý výstup a reference předání je dohledatelná?"))return;d.deliveryRef=ref;d.deliveryConfirmed=true;d.status="delivered";addEvent(d,"Výstup předán","Operátor potvrdil skutečné předání. Reference: "+ref);save();goto("finance");return;}
+ if(e.target.id==="markPaid"&&d){const amount=Number($("paidAmount").value),ref=$("paymentRef").value.trim(),confirmed=$("paymentConfirmed").checked,dt=$("paidDate").value;if(!confirmed||!(amount>0)||!isValidEvidenceReference(ref)||!dt){alert("Vyžaduji potvrzení skutečného přijetí, částku, platné datum a dohledatelnou referenci transakce.");return;}if(!confirm("Opravdu jsou tyto peníze již připsané a dostupné na vlastním účtu nebo platební platformě? Doklad/ref. transakce je dohledatelný?"))return;d.paidAmount=amount;d.paymentRef=ref;d.paidAt=dt;d.paymentConfirmed=true;d.status="paid";addEvent(d,"Platba ověřena","Operátor potvrdil skutečně připsané peníze: "+money(amount,d.currency)+" · "+ref);save();render();return;}
 });
 $("page").addEventListener("change",e=>{
+ if(e.target.id==="workerWorkspace"){aiUi.workerWorkspace=e.target.value;render();return;}
  if(e.target.id==="aiDeal"){aiUi.dealId=e.target.value;return;}
  if(e.target.id==="aiAgent"){aiUi.agent=e.target.value;return;}
  if(e.target.id==="aiLanguage"){aiUi.language=e.target.value;return;}
  if(e.target.id==="dealSelector"){state.activeDealId=e.target.value;render();return;}
  if(e.target.dataset.task){const d=activeDeal();if(!d)return;const t=(d.tasks||[]).find(x=>x.id===e.target.dataset.task);if(t){t.done=e.target.checked;addEvent(d,t.done?"Úkol dokončen":"Úkol znovu otevřen",t.name);save();render();}return;}
- if(e.target.dataset.qa){const d=activeDeal();if(!d)return;d.qa=d.qa||{};d.qa[e.target.dataset.qa]=e.target.checked;save();render();return;}
+ if(e.target.dataset.qa){const d=activeDeal();if(!d)return;d.qa=d.qa||{};d.qa[e.target.dataset.qa]=e.target.checked;if(!e.target.checked)d.qaPassed=false;save();render();return;}
 });
 $("page").addEventListener("submit",e=>{
  if(e.target.id==="newDealForm"){e.preventDefault();const f=new FormData(e.target);const d=defaultDeal({name:String(f.get("name")||"").trim(),source:String(f.get("source")||"").trim(),sourceUrl:String(f.get("sourceUrl")||"").trim(),amount:Number(f.get("amount"))||0,currency:String(f.get("currency")||"EUR"),description:String(f.get("description")||"").trim()});if(!d.name)return;state.deals.unshift(d);state.activeDealId=d.id;addEvent(d,"Případ založen","Nový obchodní případ vytvořen.");save();goto("pipeline");}
@@ -667,6 +701,7 @@ $("importFile").addEventListener("change",async e=>{
   if(!imported||!Array.isArray(imported.deals)||imported.deals.length>500)throw new Error("Neplatný seznam případů.");
   if(imported.events!==undefined&&(!Array.isArray(imported.events)||imported.events.length>2000))throw new Error("Neplatná historie událostí.");
   const ids=new Set();
+  let importEvidenceDowngraded=0;
   const deals=imported.deals.map(raw=>{
    if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("Neplatný záznam případu.");
    const d=Object.assign(defaultDeal({}),raw);
@@ -681,7 +716,9 @@ $("importFile").addEventListener("change",async e=>{
    d.paidAmount=Math.max(0,Math.min(Number(raw.paidAmount)||0,100000000));
    d.currency=/^[A-Z]{3}$/.test(String(raw.currency||"EUR"))?raw.currency:"EUR";
    d.sourceUrl=safeHttpsUrl(raw.sourceUrl);
-   return d;
+   const normalized=normalizeDealEvidence(d);
+   if(normalized.changed)importEvidenceDowngraded++;
+   return normalized.deal;
   });
   const events=(Array.isArray(imported.events)?imported.events:[]).slice(0,2000).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map(x=>({id:String(x.id||mkId()).slice(0,100),at:String(x.at||"").slice(0,40),dealId:typeof x.dealId==="string"?x.dealId:null,dealName:String(x.dealName||"System").slice(0,300),action:String(x.action||"Importovaná událost").slice(0,200),detail:String(x.detail||"").slice(0,1000)}));
   const merge=confirm("Sloučit přenos s tímto zařízením? OK = sloučit podle ID a novější změny, Zrušit = pokračovat k možnosti úplného nahrazení.");
@@ -690,7 +727,7 @@ $("importFile").addEventListener("change",async e=>{
   else if(!confirm("Opravdu nahradit "+state.deals.length+" místních případů "+deals.length+" importovanými? Tato volba přepíše místní evidenci."))return;
   const previousScanner=state.scanner;
   state={version:3,deals:finalDeals,events:finalEvents,activePage:"overview",activeDealId:finalDeals.some(d=>d.id===imported.activeDealId)?imported.activeDealId:null,scanner:previousScanner};
-  addEvent(null,merge?"Šifrovaný přenos sloučen":"Záloha obnovena",(merge?"Sloučeno":"Importováno")+" "+deals.length+" případů; serverový scanner report byl zachován.");save();goto("overview");
+  addEvent(null,merge?"Šifrovaný přenos sloučen":"Záloha obnovena",(merge?"Sloučeno":"Importováno")+" "+deals.length+" případů; serverový scanner report byl zachován."+(importEvidenceDowngraded? " · "+importEvidenceDowngraded+" neprokázaných stavů bylo vráceno do bezpečné fáze.":""));save();goto("overview");
  }catch(err){alert("Import odmítnut: "+String(err.message||"Soubor není platná záloha."));}
  e.target.value="";
 });
