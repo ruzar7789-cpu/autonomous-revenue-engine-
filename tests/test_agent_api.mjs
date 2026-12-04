@@ -28,6 +28,37 @@ test("payload accepts a supported agent and language", () => {
   assert.equal("ignoredSecret" in result.context, false);
 });
 
+test("payload accepts a bounded scanner candidate list and strips unsafe URLs", () => {
+  const result = sanitizePayload({
+    agent: "orchestrator",
+    language: "cs",
+    task: "Vyhodnoť nalezené kandidáty a další bezpečný krok.",
+    context: {
+      scannerCandidates: [
+        {
+          title: "Example bounty",
+          repository: "octo/sample",
+          url: "https://github.com/octo/sample/issues/12",
+          advertised_cash_reward: "$150",
+          status: "unverified_manual_review_required",
+          score: 7,
+          comments: 3,
+          updated_at: "2026-12-04T06:00:00Z"
+        },
+        { title: "Unsafe URL", url: "https://evil.example/issue/1" }
+      ]
+    }
+  });
+  assert.equal(result.context.scannerCandidates.length, 2);
+  assert.equal(result.context.scannerCandidates[0].url, "https://github.com/octo/sample/issues/12");
+  assert.equal(result.context.scannerCandidates[0].score, 7);
+  assert.equal(result.context.scannerCandidates[1].url, "");
+  assert.equal(sanitizePayload({
+    agent: "orchestrator", language: "cs", task: "Zkontroluj seznam kandidátů.",
+    context: { scannerCandidates: Array.from({ length: 8 }, (_, i) => ({ title: "Candidate " + i })) }
+  }).context.scannerCandidates.length, 5);
+});
+
 test("payload rejects unknown agent, language, and short task", () => {
   assert.throws(() => sanitizePayload({ agent: "admin", language: "cs", task: "do it now please" }));
   assert.throws(() => sanitizePayload({ agent: "sales", language: "xx", task: "prepare a proposal" }));
