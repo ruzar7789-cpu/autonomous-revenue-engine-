@@ -128,6 +128,35 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(verified["status"], "multiple_canonical_sources_review_required")
         self.assertIn("split and qualify", verified["verification_note"])
 
+    def test_assigned_canonical_issue_blocks_open_mirror_bounty(self):
+        body = "Original source: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "title": "Original bounty",
+                "state": "open", "merged": False, "closed_at": None,
+                "assignees_count": 1, "labels": [], "comments": 2,
+            },
+        )
+        self.assertEqual(verified["status"], "blocked_canonical_source_claimed")
+        self.assertIn("assigned or marked claimed", verified["verification_note"])
+
+    def test_claimed_label_on_canonical_issue_blocks_import(self):
+        body = "Original source: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "title": "Original bounty",
+                "state": "open", "merged": False, "closed_at": None,
+                "assignees_count": 0, "labels": ["claimed"], "comments": 2,
+            },
+        )
+        self.assertEqual(verified["status"], "blocked_canonical_source_claimed")
+
     def test_existing_linked_pull_request_requires_duplicate_review(self):
         body = "Implementation: https://github.com/original/project/pull/99"
         candidate = candidate_from_issue(issue("Bounty reward: $150"))
