@@ -1,0 +1,34 @@
+name: Pull Request CI
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: pull-request-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Python syntax
+        run: python3 -m py_compile scripts/opportunity_hunter.py scripts/validate_dashboard.py
+      - name: Run Python tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Run Node tests
+        run: node --test tests/*.mjs
+      - name: Validate dashboard JavaScript and root/public parity
+        run: python3 scripts/validate_dashboard.py

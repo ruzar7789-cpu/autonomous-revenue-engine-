@@ -8,7 +8,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 - No shared environment variables, secrets, payment credentials, or Stripe settings.
 - No server database and no password storage.
 - The dashboard keeps operational records in the current browser's local storage. Private cloud sync is available after owner-only GitHub sign-in; the server stores encrypted envelopes only, while encryption and decryption happen in the browser. A passphrase is entered at sync time and is never stored by the application.
-- No paid APIs, AI model keys, advertising spend, purchases, transfers, or financial commitments are required by the current build.
+- Vercel AI Gateway is a metered service protected by a project-level monthly USD 1 budget. No advertising spend, purchases, transfers, or financial commitments are enabled.
 
 ## Operational workflow
 
@@ -16,9 +16,19 @@ Independent operations workspace for discovering opportunities, qualifying engag
 2. **Qualification gate** requires the operator to check funding/escrow, availability, eligibility, payout method, acceptance criteria, and a source reference before a candidate becomes qualified.
 3. **Sales Agent** generates an editable proposal draft in Czech, German, or English. Sending is manual and must be recorded with a real submission reference.
 4. **Acceptance gate** requires a written acceptance reference and a funding, escrow, or agreed payment-terms reference before work can start.
-5. **Production Agent** creates and tracks a delivery plan, including custom tasks. It is an operations checklist and work manager, not a remote code-execution agent.
+5. **Production Agent** creates and tracks a delivery plan. The optional Coding Worker can prepare bounded source edits to the owner's Revenue Engine repository and open a draft pull request; it does not merge or deploy. It is not a general remote shell or third-party code executor.
 6. **QA Agent** requires all quality checks and written test notes before the deliverable can be marked ready.
 7. **Handoff and finance** require a real delivery reference. Revenue is counted only when the operator confirms that funds are actually received and records a payment reference, amount, and date.
+
+## Controlled Coding Worker
+
+- The worker is an optional server-side GitHub App integration. It is disabled until the app is installed only on the Revenue Engine repository and the App ID, installation ID, and PEM private key are stored as encrypted Vercel Production environment variables.
+- The GitHub App receives only Contents write, Pull requests write, and Metadata read permission. No Actions, Workflows, Administration, Secrets, or organization permissions are requested.
+- The server-side worker verifies the existing owner GitHub session, same-origin request, bounded input, repository and selected source-path allowlist, and a short per-instance job cooldown.
+- AI output is constrained to exact, unique source-text replacements. A path outside the selected allowlist, missing/ambiguous replacement, oversized patch, or mismatched root/public dashboard is rejected before a branch is created.
+- The worker creates a new branch, commits the selected changes, and opens a draft Pull Request. It never merges or deploys.
+- Pull request tests run in a separate workflow with contents: read, checkout credentials disabled, and no repository secrets. The write-capable Opportunity Hunter workflow does not run on pull_request events.
+- See docs/GITHUB-APP-SETUP.md for the one-time setup. Never paste the GitHub App private key into chat or commit it to source control.
 
 ## Encrypted cloud synchronization
 
@@ -30,7 +40,7 @@ Independent operations workspace for discovering opportunities, qualifying engag
 
 ## Automation boundary
 
-Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, execute third-party code, send deliverables, access bank accounts, or verify incoming transfers. Those actions require a human or an approved external integration. Never treat a candidate or displayed reward as guaranteed income.
+Discovery, scanning, report publication, status calculations, proposal drafting, and workflow guidance are automated or tool-assisted. The Coding Worker can create draft source-code PRs only in the owner's allowlisted Revenue Engine repository after a GitHub App is explicitly installed; it cannot merge, deploy, execute arbitrary commands, or write to third-party repositories. The dashboard does not autonomously contact clients, submit binding bids, accept contracts, send deliverables, access bank accounts, or verify incoming transfers. Those actions require a human or a separately approved integration. Never treat a candidate or displayed reward as guaranteed income.
 
 ## CI safeguards
 

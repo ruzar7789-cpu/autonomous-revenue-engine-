@@ -5,6 +5,9 @@
     "api/agent.mjs": {
       "maxDuration": 30
     },
+    "api/worker.mjs": {
+      "maxDuration": 30
+    },
     "api/health.mjs": {
       "maxDuration": 5
     },
