@@ -248,6 +248,7 @@ def score(item):
 
 def scan(fetcher=fetch):
     found = {}
+    source_bodies = {}
     succeeded = 0
     failures = []
     for query in QUERIES:
@@ -258,6 +259,7 @@ def scan(fetcher=fetch):
                 candidate = candidate_from_issue(issue)
                 if candidate:
                     found[candidate["url"]] = candidate
+                    source_bodies[candidate["url"]] = issue.get("body", "") or ""
         except Exception as exc:  # Keep partial successful scans, record failures.
             failures.append({"query": query, "error": str(exc)[:300]})
             print("Warning: query failed: " + str(exc), file=sys.stderr)
