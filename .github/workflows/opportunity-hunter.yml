@@ -8,6 +8,7 @@ on:
     - cron: "23 * * * *"
   workflow_dispatch:
 permissions:
+  actions: write
   contents: write
   issues: read
   pull-requests: write
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,6 +35,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/opportunity_hunter.py
       - name: Create or update opportunity report pull request
+        id: cpr
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -52,3 +54,8 @@ jobs:
             - The workflow does not contact maintainers, submit bids, accept work, or perform customer code changes.
 
             Please review the report and merge only after the normal `validate` check passes.
+      - name: Dispatch required validation for automation PR branch
+        if: steps.cpr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run ci.yml --ref automation/opportunity-hunter-report
