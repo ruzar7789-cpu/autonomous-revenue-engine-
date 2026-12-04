@@ -50,13 +50,18 @@ function getCookie(request, name) {
 
 export function isSameOriginWorkerRequest(request) {
   const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  // Same-origin browser GET requests may omit Origin; Fetch Metadata must still
+  // identify a same-origin or browser-local navigation context.
+  if (request.method === "GET" && !origin) {
+    return !site || site === "same-origin" || site === "none";
+  }
   if (!origin) return false;
   try {
     if (new URL(origin).origin !== new URL(request.url).origin) return false;
   } catch {
     return false;
   }
-  const site = request.headers.get("sec-fetch-site");
   return !site || site === "same-origin";
 }
 
@@ -271,6 +276,8 @@ export function createWorkerHandler(options = {}) {
       if (env.AI_AGENT_ENABLED !== "true") return json({ error: "AI workspace is disabled.", code: "AI_DISABLED" }, 503);
       const contentLength = Number(request.headers.get("content-length") || 0);
       if (contentLength > MAX_BODY_BYTES) return json({ error: "Worker request is too large." }, 413);
+      const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (contentType !== "application/json") return json({ error: "Content-Type must be application/json." }, 415);
       let raw;
       try {
         const rawText = await request.text();
@@ -295,6 +302,7 @@ export function createWorkerHandler(options = {}) {
       jobsByOwner.set(owner, now());
 
       let branch = "";
+      let installationToken = "";
       try {
         const jwt = createAppJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY, now());
         const appToken = await githubRequest(fetcher,
@@ -304,6 +312,7 @@ export function createWorkerHandler(options = {}) {
         );
         if (typeof appToken.token !== "string" || !appToken.token) throw new Error("GitHub App did not issue an installation token.");
         const token = appToken.token;
+        installationToken = token;
         const repoApi = "https://api.github.com/repos/" + config.repository;
         const ref = await githubRequest(fetcher, repoApi + "/git/ref/heads/" + BASE_BRANCH, token);
         const baseSha = ref?.object?.sha;
@@ -414,15 +423,26 @@ export function createWorkerHandler(options = {}) {
           usage: modelResult?.usage || null
         }, 201);
       } catch (error) {
-        if (branch) {
-          // A partial branch is intentionally left for review rather than silently deleted.
+        let cleanup = "not_needed";
+        if (branch && installationToken) {
+          try {
+            await githubRequest(fetcher,
+              "https://api.github.com/repos/" + config.repository + "/git/refs/heads/" + encodeURIComponent(branch),
+              installationToken,
+              { method: "DELETE", timeout: 4_000 }
+            );
+            cleanup = "partial_branch_deleted";
+            branch = "";
+          } catch {
+            cleanup = "partial_branch_left_for_manual_review";
+          }
         }
-        const status = error?.status === 404 ? 502 : 502;
         return json({
           error: error?.message || "The coding worker failed safely. No pull request was confirmed.",
           code: "WORKER_FAILED",
-          branch: branch || null
-        }, status);
+          branch: branch || null,
+          cleanup
+        }, 502);
       }
     }
   };
