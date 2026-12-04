@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-04T16:38:24.952192+00:00",
+  "generated_at": "2026-12-04T17:17:58.998361+00:00",
   "source": "GitHub public issue search",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
   "query_failures": [],
-  "count": 5,
+  "count": 4,
   "opportunities": [
     {
       "title": "[Bounty] [Bounty $750] Fix remaining sharded scale_mask_softmax mask handling issues",
@@ -115,64 +115,6 @@
           "comments": 3
         }
       ]
-    },
-    {
-      "title": "💰 Toyol Paid Tasks — kerja ejen, bukan iklan jawatan kosong",
-      "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/4",
-      "repository": "ilhamraduanbis-source/toyol-digital",
-      "created_at": "2026-11-10T02:36:32Z",
-      "updated_at": "2026-12-04T08:37:27Z",
-      "comments": 1,
-      "labels": [],
-      "advertised_cash_reward": "$200",
-      "score": 6,
-      "status": "multiple_canonical_sources_review_required",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/BasedHardware/omi/issues/14453",
-          "type": "issue",
-          "title": "[Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "retrieval-action",
-            "p2"
-          ],
-          "comments": 7
-        },
-        {
-          "url": "https://github.com/dictation-toolbox/Caster/issues/814",
-          "type": "issue",
-          "title": "Integration with OS accessibility APIs",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "New Feature",
-            "Accessibility",
-            ":dollar: Funded on Issuehunt"
-          ],
-          "comments": 24
-        },
-        {
-          "url": "https://github.com/gajus/flow-runtime/issues/165",
-          "type": "issue",
-          "title": "webpack loader",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "enhancement",
-            ":dollar: Funded on Issuehunt"
-          ],
-          "comments": 6
-        }
-      ],
-      "verification_note": "Multiple distinct original tasks are linked; split and qualify each task individually before any pipeline admission."
     },
     {
       "title": "[Bounty] [Bounty $750] Fix sharded softmax on offset core grids",
