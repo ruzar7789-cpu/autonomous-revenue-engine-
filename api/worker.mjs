@@ -97,6 +97,17 @@ export function isAllowedWorkerPath(path) {
     !path.includes("\\") && ALLOWED_PATHS.has(path);
 }
 
+export function containsCredentialMaterial(content) {
+  const source = String(content || "");
+  return [
+    /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
+    /-----BEGIN CERTIFICATE-----/i,
+    /\\b(?:ghp|gho|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\\b/,
+    /\\bAKIA[0-9A-Z]{16}\\b/,
+    /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\\s*[:=]\\s*["'][A-Za-z0-9_/+.-]{24,}["']/i
+  ].some(pattern => pattern.test(source));
+}
+
 export function isSafeCustomerPath(path) {
   if (typeof path !== "string" || path.length < 3 || path.length > CUSTOMER_MAX_PATH_CHARS) return false;
   if (path.startsWith("/") || path.includes("\\") || /[\u0000-\u001f\s]/.test(path)) return false;
@@ -518,6 +529,9 @@ export function createWorkerHandler(options = {}) {
           if (file.type !== "file" || typeof file.content !== "string" || !file.sha) throw new Error("A selected source path is not a readable file.");
           const content = Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8");
           if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) throw new Error("A selected source file exceeds the worker size limit.");
+          if (payload.workspace === "customer" && containsCredentialMaterial(content)) {
+            throw new Error("A selected customer file appears to contain credentials or private key material; it was not sent to the AI service.");
+          }
           totalChars += content.length;
           if (totalChars > MAX_CONTEXT_CHARS) throw new Error("Selected source files exceed the combined context limit.");
           sourceFiles.set(path, content);
