@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from opportunity_hunter import candidate_from_issue, cash_reward, fetch_github_reference, linked_github_refs, merge_opire_metadata, opire_candidate_from_reward, scan, verify_canonical_sources, write_report
+from opportunity_hunter import candidate_from_issue, cash_reward, fetch_github_reference, is_explicit_claim_comment, linked_github_refs, merge_opire_metadata, opire_candidate_from_reward, scan, verify_canonical_sources, write_report
 
 
 def issue(body, title="[bounty] Example issue", **overrides):
@@ -333,6 +333,74 @@ class ScannerTests(unittest.TestCase):
         )
         self.assertEqual(verified["status"], "unverified_manual_review_required")
         
+    def test_explicit_discussion_claim_blocks_open_canonical_issue(self):
+        body = "Original source: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "title": "Original bounty",
+                "state": "open", "merged": False, "closed_at": None,
+                "assignees_count": 0, "labels": [], "comments": 1,
+            },
+            comments_fetcher=lambda url: [
+                {"body": "I am claiming this bounty.", "html_url": url + "#comment", "user": {"login": "contributor"}}
+            ],
+        )
+        self.assertEqual(verified["status"], "blocked_canonical_source_claimed")
+        self.assertTrue(verified["canonical_sources"][0]["discussion_claim_detected"])
+
+    def test_tentative_interest_is_not_a_discussion_claim(self):
+        self.assertFalse(is_explicit_claim_comment("I would like to apply if this is approved."))
+        self.assertFalse(is_explicit_claim_comment("Could you confirm whether this is still available?"))
+        self.assertTrue(is_explicit_claim_comment("/opire try"))
+        self.assertTrue(is_explicit_claim_comment("I'm claiming this task."))
+        self.assertTrue(is_explicit_claim_comment("I am starting work on the bounty now."))
+
+    def test_pull_request_linked_in_discussion_requires_duplicate_review(self):
+        body = "Original source: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        def reference_fetcher(url):
+            if url.endswith("/issues/42"):
+                return {
+                    "url": url, "type": "issue", "title": "Original bounty",
+                    "state": "open", "merged": False, "closed_at": None,
+                    "assignees_count": 0, "labels": [], "comments": 1,
+                }
+            return {
+                "url": url, "type": "pull_request", "title": "Implementation",
+                "state": "open", "merged": False, "closed_at": None,
+            }
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=reference_fetcher,
+            comments_fetcher=lambda url: [
+                {"body": "Implementation submitted: https://github.com/original/project/pull/99"}
+            ],
+        )
+        self.assertEqual(verified["status"], "duplicate_review_required")
+        self.assertEqual(
+            verified["canonical_sources"][0]["discussion_pull_requests"][0]["url"],
+            "https://github.com/original/project/pull/99",
+        )
+
+    def test_comment_lookup_failure_blocks_opportunity(self):
+        body = "Original source: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "title": "Original bounty",
+                "state": "open", "merged": False, "closed_at": None,
+                "assignees_count": 0, "labels": [], "comments": 0,
+            },
+            comments_fetcher=lambda url: (_ for _ in ()).throw(RuntimeError("rate limited")),
+        )
+        self.assertEqual(verified["status"], "canonical_source_comments_lookup_failed")
+
     def test_closed_canonical_source_blocks_open_mirror_listing(self):
         body = "Original source: https://github.com/original/project/issues/42"
         candidate = candidate_from_issue(issue("Bounty reward: $150"))
