@@ -242,6 +242,53 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(verified["canonical_sources"][0]["reward_currencies"], ["VND"])
         self.assertIn("currency conflicts", verified["verification_note"])
 
+    def test_canonical_reward_amount_mismatch_blocks_mirror_amount(self):
+        mirror_body = (
+            "Bounty reward: $150\\n"
+            "Original source: https://github.com/original/project/issues/42"
+        )
+        candidate = candidate_from_issue(issue(mirror_body))
+        verified = verify_canonical_sources(
+            candidate,
+            mirror_body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "open",
+                "body": "### Bounty Reward:\\n\\n$200 USD will be paid after accepted work.",
+                "merged": False,
+                "closed_at": None,
+            },
+        )
+        self.assertEqual(verified["status"], "blocked_canonical_reward_unreliable")
+        self.assertIn("payout amount conflicts", verified["verification_note"])
+        self.assertEqual(
+            verified["canonical_sources"][0]["reward_signatures"],
+            [{"currency": "USD", "amount": 200.0}],
+        )
+
+    def test_canonical_reward_amount_match_still_requires_manual_review(self):
+        mirror_body = (
+            "Bounty reward: $150\\n"
+            "Original source: https://github.com/original/project/issues/42"
+        )
+        candidate = candidate_from_issue(issue(mirror_body))
+        verified = verify_canonical_sources(
+            candidate,
+            mirror_body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "open",
+                "body": "### Bounty Reward:\\n\\n$150 USD will be paid after accepted work.",
+                "merged": False,
+                "closed_at": None,
+            },
+        )
+        self.assertEqual(verified["status"], "unverified_manual_review_required")
+
     def test_canonical_source_payment_disclaimer_blocks_mirror_amount(self):
         mirror_body = (
             "Bounty reward: $420\\n"
