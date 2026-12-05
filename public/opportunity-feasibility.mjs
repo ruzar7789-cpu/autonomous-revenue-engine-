@@ -1,19 +1,19 @@
-const finiteNonNegative = (value) => Number.isFinite(Number(value)) && Number(value) >= 0;
+const hasNumericValue = (value) => value !== null && value !== undefined && String(value).trim() !== "" && Number.isFinite(Number(value));
+const finiteNonNegative = (value) => hasNumericValue(value) && Number(value) >= 0;
 const validCurrency = (value) => typeof value === "string" && /^[A-Z]{3}$/.test(value);
 
 export function evaluateOpportunityFeasibility(input) {
   const d = input && typeof input === "object" ? input : {};
   const amountValid = finiteNonNegative(d.grossAmount) && Number(d.grossAmount) > 0;
-  const hoursValid = Number.isFinite(Number(d.estimatedHours)) && Number(d.estimatedHours) > 0;
+  const hoursValid = hasNumericValue(d.estimatedHours) && Number(d.estimatedHours) > 0;
   const costValid = finiteNonNegative(d.directCosts);
-  const feeValid = Number.isFinite(Number(d.platformFeePercent)) &&
+  const feeValid = hasNumericValue(d.platformFeePercent) &&
     Number(d.platformFeePercent) >= 0 && Number(d.platformFeePercent) <= 100;
   const currencyValid = validCurrency(d.currency) &&
     (d.costCurrency === undefined || d.costCurrency === d.currency);
-  const capacityValid = Number.isFinite(Number(d.availableHours)) && Number(d.availableHours) >= 0;
+  const capacityValid = finiteNonNegative(d.availableHours);
   const rateFloorValid = finiteNonNegative(d.minimumHourlyRate);
-  const deadlineValid = Number.isFinite(Number(d.daysUntilDeadline)) && Number(d.daysUntilDeadline) >= 0 &&
-    Number.isFinite(Number(d.hoursPerDay)) && Number(d.hoursPerDay) >= 0;
+  const deadlineValid = finiteNonNegative(d.daysUntilDeadline) && finiteNonNegative(d.hoursPerDay);
 
   const checks = {
     amount: amountValid,
