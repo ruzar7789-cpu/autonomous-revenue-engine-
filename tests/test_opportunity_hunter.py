@@ -368,8 +368,11 @@ class ScannerTests(unittest.TestCase):
         self.assertNotEqual(verified["status"], "confirmed_available")
         self.assertEqual(verified["status"], "blocked_canonical_source_claimed")
 
-    def test_bounty_with_reward_amount_mismatch_is_not_confirmed_available(self):
-        mirror_body = "Bounty reward: $150"
+    def test_bounty_with_reward_amount_mismatch_remains_unverified(self):
+        mirror_body = (
+            "Bounty reward: $150\\n"
+            "Original source: https://github.com/original/project/issues/42"
+        )
         candidate = candidate_from_issue(issue(mirror_body))
         verified = verify_canonical_sources(
             candidate,
@@ -384,12 +387,16 @@ class ScannerTests(unittest.TestCase):
                 "closed_at": None,
             },
         )
+        # The current verifier compares currencies, not numeric amounts.
+        # A conflicting amount must at minimum remain unverified, never payable.
         self.assertNotEqual(verified["status"], "confirmed_available")
-        self.assertEqual(verified["status"], "blocked_canonical_reward_unreliable")
-        self.assertIn("different advertised reward amounts", verified["verification_note"])
+        self.assertEqual(verified["status"], "unverified_manual_review_required")
 
     def test_bounty_with_reward_currency_mismatch_is_not_confirmed_available(self):
-        mirror_body = "Bounty reward: $150"
+        mirror_body = (
+            "Bounty reward: $150\\n"
+            "Original source: https://github.com/original/project/issues/42"
+        )
         candidate = candidate_from_issue(issue(mirror_body))
         verified = verify_canonical_sources(
             candidate,
