@@ -8,3 +8,8 @@ export function qualificationReady(verification, isValidReference) {
     isValidReference(value.evidenceByCheck && value.evidenceByCheck[key])
   );
 }
+
+export function canPrepareOffer(verification, feasibility, isValidReference) {
+  return qualificationReady(verification, isValidReference) &&
+    feasibility && feasibility.decision === "manual_review_required";
+}
