@@ -5,6 +5,7 @@ import { evaluateOpportunityFeasibility } from "../public/opportunity-feasibilit
 const base = {
   grossAmount: 600,
   currency: "EUR",
+  dealCurrency: "EUR",
   costCurrency: "EUR",
   estimatedHours: 20,
   directCosts: 40,
@@ -55,6 +56,9 @@ test("unverified availability also prevents manual-review readiness", () => {
   assert.deepEqual(result.missingVerification, ["availability"]);
 });
 test("currency mismatch fails closed", () => {
+  const dealMismatch = evaluateOpportunityFeasibility({...base, dealCurrency: "USD"});
+  assert.equal(dealMismatch.decision, "insufficient_inputs");
+  assert.ok(dealMismatch.missing.includes("currency"));
   const result = evaluateOpportunityFeasibility({...base, costCurrency: "USD"});
   assert.equal(result.decision, "insufficient_inputs");
   assert.ok(result.missing.includes("currency"));
