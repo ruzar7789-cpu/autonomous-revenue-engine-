@@ -16,7 +16,7 @@ def main():
         raise SystemExit("index.html and public/index.html are out of sync")
 
     required = [
-        'id="metrics"', 'id="tabs"', 'id="page"', 'opportunities.json',
+        'id="metrics"', 'id="tabs"', 'id="page"', 'opportunities.json', '/api/scanner',
         "function pagePipeline()", "function pageDelivery()", "function pageQA()",
         "function pageFinance()", "function pageAI()", "function verificationWorkspace(d)",
         "function buildOffer(d,language)", "function defaultTasks(d)", "scoreOpportunityReadiness", "scoreOpportunityPriority", "Priorita:", "Skóre připravenosti", "evidenceByCheck", "blocked_canonical_reward_unreliable", "ODMĚNA NESOUHLASÍ", "canPrepareOffer", "availabilityVerified", "fundingVerified", "eligibilityVerified", "payoutVerified", "scopeConfirmed", "loginGitHub", "logoutGitHub", "runAI", "are_ops_v3",
