@@ -1,0 +1,37 @@
+name: Bounty Read-only Hunter
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: bounty-readonly-hunter
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan Bounty Agent API (read-only)
+        env:
+          BOUNTY_AGENT_API_KEY: ${{ secrets.BOUNTY_AGENT_API_KEY }}
+        run: python3 scripts/bounty_hunter.py
+      - name: Publish report for review
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/bounty-readonly-report
+          delete-branch: false
+          add-paths: public/bounty-opportunities.json
+          commit-message: "chore: update read-only Bounty opportunity report"
+          title: "chore: update read-only Bounty opportunity report"
+          body: |
+            Automated read-only report from the Bounty Agent API.
+            It does not bid, claim, message owners, submit work, or move money.
+            Review candidate availability, terms, acceptance criteria, and scope before any offer.
