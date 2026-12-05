@@ -276,15 +276,18 @@ def merge_opire_metadata(existing, incoming):
         existing["verification_note"] = incoming["verification_note"]
     elif existing.get("status") in ("canonical_source_missing", "canonical_source_lookup_failed"):
         existing["status"] = incoming.get("status", existing["status"])
-    if incoming.get("advertised_cash_reward") and existing.get("advertised_cash_reward"):
-        if incoming["advertised_cash_reward"] != existing["advertised_cash_reward"]:
+    if incoming.get("advertised_cash_reward"):
+        existing["opire_advertised_cash_reward"] = incoming["advertised_cash_reward"]
+        existing_signature = advertised_reward_signature(existing.get("advertised_cash_reward"))
+        incoming_signature = advertised_reward_signature(incoming.get("advertised_cash_reward"))
+        if existing_signature and incoming_signature and existing_signature != incoming_signature:
             existing["status"] = "blocked_canonical_reward_unreliable"
             existing["verification_note"] = (
                 "GitHub and Opire display different advertised reward amounts. "
                 "Do not treat either amount as payable until the organizer confirms the amount and currency."
             )
-    elif incoming.get("advertised_cash_reward"):
-        existing["advertised_cash_reward"] = incoming["advertised_cash_reward"]
+        elif not existing.get("advertised_cash_reward"):
+            existing["advertised_cash_reward"] = incoming["advertised_cash_reward"]
     return existing
 
 
@@ -322,6 +325,34 @@ def advertised_reward_currency(reward):
     if "£" in value or re.search(r"\bGBP\b", value, re.I):
         return "GBP"
     return None
+
+
+def advertised_reward_signature(reward):
+    """Normalize an advertised amount for duplicate-source comparison only."""
+    currency = advertised_reward_currency(reward)
+    match = re.search(r"[0-9][0-9.,]*", str(reward or ""))
+    if not currency or not match:
+        return None
+    numeric = match.group(0)
+    if "." in numeric and "," in numeric:
+        if numeric.rfind(".") > numeric.rfind(","):
+            numeric = numeric.replace(",", "")
+        else:
+            numeric = numeric.replace(".", "").replace(",", ".")
+    elif "," in numeric:
+        decimals = len(numeric.rsplit(",", 1)[1])
+        numeric = numeric.replace(",", ".") if 0 < decimals <= 2 else numeric.replace(",", "")
+    elif "." in numeric:
+        decimals = len(numeric.rsplit(".", 1)[1])
+        if decimals > 2:
+            numeric = numeric.replace(".", "")
+    try:
+        amount = float(numeric)
+    except ValueError:
+        return None
+    if not (0 < amount <= 1_000_000):
+        return None
+    return (currency, round(amount, 2))
 
 
 def has_uncommitted_payment_terms(body):
