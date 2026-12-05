@@ -61,7 +61,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
 </div>
 <script type="module">
 import { normalizeDealEvidence, isValidEvidenceReference } from "/deal-evidence.mjs";
-import { qualificationReady } from "/qualification.mjs";
+import { qualificationReady, canPrepareOffer } from "/qualification.mjs";
 import { scoreOpportunityReadiness } from "/opportunity-readiness.mjs";
 import { evaluateOpportunityFeasibility } from "/opportunity-feasibility.mjs";
 import { scoreOpportunityPriority } from "/opportunity-priority.mjs";
@@ -160,8 +160,16 @@ async function syncWorkspaceNow(){
 
 function reconcileStoredDeal(d){
  const result=normalizeDealEvidence(d);
- if(result.changed)addEvent(result.deal,"Stav zakázky vrácen do bezpečné fáze",result.reason+" ("+result.from+" → "+result.to+"). Původní důkaz nebyl úplný nebo platný.");
- return result.deal;
+ const deal=result.deal;
+ if(result.changed)addEvent(deal,"Stav zakázky vrácen do bezpečné fáze",result.reason+" ("+result.from+" → "+result.to+"). Původní důkaz nebyl úplný nebo platný.");
+ if(["qualified","offer_draft"].includes(deal.status)){
+  const feasibility=evaluateOpportunityFeasibility(deal.feasibility||{});
+  if(!canPrepareOffer(deal.verification,feasibility,isValidEvidenceReference)){
+   const from=deal.status;deal.status="verifying";
+   addEvent(deal,"Dodatečná ověřovací brána","Případ "+from+" byl vrácen k ověření, protože nemá všech pět individuálních důkazů a vyhovující ekonomickou i časovou proveditelnost. Uložený koncept nabídky zůstává zachován.");
+  }
+ }
+ return deal;
 }
 function save(){
  try{
@@ -604,8 +612,15 @@ function saveVerification(d){
  d.feasibility.payoutVerified=d.verification.payout===true&&isValidEvidenceReference(d.verification.evidenceByCheck.payout);
  d.feasibility.scopeConfirmed=d.verification.criteria===true&&isValidEvidenceReference(d.verification.evidenceByCheck.criteria);
  const readiness=scoreOpportunityReadiness(d);
- if(qualifies(d)){d.status="qualified";addEvent(d,"Příležitost kvalifikována","Všech pět podmínek má samostatný důkaz. Skóre připravenosti: "+readiness.score+"/100.");}
- else{d.status="verifying";addEvent(d,"Ověření uloženo","Skóre připravenosti "+readiness.score+"/100; každá podmínka musí mít vlastní platnou referenci; případ zatím nelze nabídnout.");}
+ const feasibility=evaluateOpportunityFeasibility(d.feasibility);
+ if(canPrepareOffer(d.verification,feasibility,isValidEvidenceReference)){
+  d.status="qualified";
+  addEvent(d,"Příležitost kvalifikována","Všech pět podmínek má samostatný důkaz a kapacita i ekonomika vyhovují. Skóre připravenosti: "+readiness.score+"/100.");
+ }else{
+  d.status="verifying";
+  const reason=qualifies(d)?"Důkazy jsou kompletní, ale ekonomická nebo časová proveditelnost není potvrzena ("+feasibility.decision+").":"Každá z pěti podmínek vyžaduje vlastní platnou referenci.";
+  addEvent(d,"Ověření uloženo","Skóre připravenosti "+readiness.score+"/100. "+reason+" Nabídku zatím nelze připravit.");
+ }
  save();render();
 }
 function verificationWorkspace(d){
