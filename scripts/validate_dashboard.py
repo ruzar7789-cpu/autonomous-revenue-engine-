@@ -47,6 +47,8 @@ def main():
     for api_file in api_files:
         subprocess.run(["node", "--check", str(api_file)], check=True, capture_output=True, text=True)
     subprocess.run(["node", "--check", str(ROOT / "public" / "deal-evidence.mjs")], check=True, capture_output=True, text=True)
+    subprocess.run(["node", "--check", str(ROOT / "public" / "qualification.mjs")], check=True, capture_output=True, text=True)
+    subprocess.run(["node", "--check", str(ROOT / "public" / "opportunity-readiness.mjs")], check=True, capture_output=True, text=True)
 
     print("Dashboard integrity OK: mirrored entrypoints, evidence gates, AI routes, and JavaScript syntax verified.")
 
