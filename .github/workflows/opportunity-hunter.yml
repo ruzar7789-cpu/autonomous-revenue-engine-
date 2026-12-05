@@ -7,6 +7,8 @@ on:
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
+  repository_dispatch:
+    types: [opportunity_scan_requested]
 permissions:
   actions: write
   contents: write
