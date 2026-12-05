@@ -56,6 +56,10 @@ test("economics points require valid metrics and no hard feasibility blocker", (
   assert.equal(good.components.economics, 25);
   assert.equal(bad.components.economics, 0);
 });
+test("verification-incomplete feasibility receives no economics points", () => {
+  const result = scoreOpportunityPriority({feasibility: {decision: "verification_incomplete", metrics: {effectiveHourlyRate: 30, minimumHourlyRate: 20, netBeforeTax: 500}}});
+  assert.equal(result.components.economics, 0);
+});
 test("blocked and duplicate scanner states reduce priority", () => {
   const blocked = scoreOpportunityPriority({...complete, scannerStatus: "blocked_canonical_source_claimed"});
   const duplicate = scoreOpportunityPriority({...complete, scannerStatus: "duplicate_review_required"});
