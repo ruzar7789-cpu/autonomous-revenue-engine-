@@ -1,4 +1,4 @@
-import { isValidEvidenceReference } from "/deal-evidence.mjs";
+import { isValidEvidenceReference } from "./deal-evidence.mjs";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const validHttps = (value) => {
