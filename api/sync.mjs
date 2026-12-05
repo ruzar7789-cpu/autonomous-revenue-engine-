@@ -116,14 +116,15 @@ export function createSyncHandler(options = {}) {
       if (!owner || typeof owner !== "string") {
         return json({ error: "Authorized GitHub sign-in required." }, 401);
       }
-      // Vercel Blob OIDC uses the short-lived VERCEL_OIDC_TOKEN together with
-      // BLOB_STORE_ID. Keep the static token as a migration/local fallback, but
-      // fail closed unless one complete credential mode is available.
-      const hasOidcCredentials = Boolean(
-        process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID
-      );
+      // Vercel Functions receive the short-lived OIDC token in the
+      // x-vercel-oidc-token request header, not necessarily in process.env.
+      // @vercel/blob resolves that request-scoped token automatically when
+      // BLOB_STORE_ID is present, and falls back to BLOB_READ_WRITE_TOKEN only
+      // if no OIDC token is available. The static token remains a local/dev
+      // fallback during migration; production can run with BLOB_STORE_ID only.
+      const hasOidcStore = Boolean(process.env.BLOB_STORE_ID);
       const hasStaticCredentials = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-      if (!hasOidcCredentials && !hasStaticCredentials) {
+      if (!hasOidcStore && !hasStaticCredentials) {
         return json({ error: "Private sync storage is not configured." }, 503);
       }
 

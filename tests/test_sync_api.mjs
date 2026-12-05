@@ -111,7 +111,7 @@ test("sync fails closed when private Blob storage is not configured", async () =
   }
 });
 
-test("sync accepts complete Vercel Blob OIDC configuration without a static token", async () => {
+test("sync accepts a connected Blob store for request-scoped OIDC without static or env token", async () => {
   const previous = {
     token: process.env.BLOB_READ_WRITE_TOKEN,
     storeId: process.env.BLOB_STORE_ID,
@@ -119,13 +119,18 @@ test("sync accepts complete Vercel Blob OIDC configuration without a static toke
   };
   delete process.env.BLOB_READ_WRITE_TOKEN;
   process.env.BLOB_STORE_ID = "store_test_oidc";
-  process.env.VERCEL_OIDC_TOKEN = "test-only-short-lived-oidc-token";
+  delete process.env.VERCEL_OIDC_TOKEN;
   try {
     const handler = createSyncHandler({
-      authenticate: async () => "ruzar7789-cpu",
+      authenticate: async (req) => {
+        assert.equal(req.headers.get("x-vercel-oidc-token"), "test-only-request-scoped-oidc-token");
+        return "ruzar7789-cpu";
+      },
       storage: { list: async () => ({ blobs: [] }) }
     });
-    const response = await handler.fetch(request("GET"));
+    const response = await handler.fetch(request("GET", {
+      "x-vercel-oidc-token": "test-only-request-scoped-oidc-token"
+    }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, snapshots: [] });
   } finally {
