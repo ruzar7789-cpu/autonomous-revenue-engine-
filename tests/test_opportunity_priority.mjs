@@ -59,7 +59,7 @@ test("economics points require valid metrics and no hard feasibility blocker", (
 test("blocked and duplicate scanner states reduce priority", () => {
   const blocked = scoreOpportunityPriority({...complete, scannerStatus: "blocked_canonical_source_claimed"});
   const duplicate = scoreOpportunityPriority({...complete, scannerStatus: "duplicate_review_required"});
-  assert.ok(blocked.score < complete && duplicate.score < complete);
+  assert.ok(blocked.score < scoreOpportunityPriority(complete).score && duplicate.score < scoreOpportunityPriority(complete).score);
 });
 test("reward mismatch applies a risk penalty", () => {
   const result = scoreOpportunityPriority({...complete, rewardMismatch: true});
