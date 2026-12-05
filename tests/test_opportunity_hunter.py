@@ -2,11 +2,13 @@ import json
 import sys
 import tempfile
 import unittest
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, merge_opire_metadata, opire_candidate_from_reward, scan, verify_canonical_sources, write_report
+from opportunity_hunter import candidate_from_issue, cash_reward, fetch_github_reference, linked_github_refs, merge_opire_metadata, opire_candidate_from_reward, scan, verify_canonical_sources, write_report
 
 
 def issue(body, title="[bounty] Example issue", **overrides):
@@ -45,6 +47,36 @@ def opire_reward(**overrides):
 
 
 class ScannerTests(unittest.TestCase):
+    def test_issue_endpoint_detects_pull_request_payload(self):
+        payload = {
+            "title": "Windows support research",
+            "state": "open",
+            "assignees": [],
+            "labels": [],
+            "comments": 120,
+            "body": "Research implementation.",
+            "pull_request": {
+                "url": "https://api.github.com/repos/example/project/pulls/3",
+                "html_url": "https://github.com/example/project/pull/3",
+            },
+        }
+        response = BytesIO(json.dumps(payload).encode("utf-8"))
+        with patch("opportunity_hunter.urllib.request.urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value = response
+            source = fetch_github_reference("https://github.com/example/project/issues/3")
+        self.assertEqual(source["type"], "pull_request")
+        candidate = {
+            "url": "https://github.com/example/project/issues/3",
+            "advertised_cash_reward": "$42",
+        }
+        verified = verify_canonical_sources(
+            candidate,
+            candidate["url"],
+            reference_fetcher=lambda url: source,
+            include_candidate_url=True,
+        )
+        self.assertEqual(verified["status"], "duplicate_review_required")
+
     def test_opire_reward_is_normalized_from_cents_and_limited_to_public_github_issues(self):
         candidate = opire_candidate_from_reward(opire_reward())
         self.assertIsNotNone(candidate)
