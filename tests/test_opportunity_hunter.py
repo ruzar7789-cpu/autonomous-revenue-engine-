@@ -353,6 +353,79 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(verified["status"], "blocked_canonical_source_claimed")
         self.assertIn("assigned or marked claimed", verified["verification_note"])
 
+    def test_bounty_with_assigned_canonical_task_is_not_confirmed_available(self):
+        body = "Original source: https://github.com/original/project/issues/42"
+        candidate = candidate_from_issue(issue("Bounty reward: $150"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "title": "Original bounty",
+                "state": "open", "merged": False, "closed_at": None,
+                "assignees_count": 1, "labels": [], "comments": 2,
+            },
+        )
+        self.assertNotEqual(verified["status"], "confirmed_available")
+        self.assertEqual(verified["status"], "blocked_canonical_source_claimed")
+
+    def test_bounty_with_reward_amount_mismatch_is_not_confirmed_available(self):
+        mirror_body = "Bounty reward: $150"
+        candidate = candidate_from_issue(issue(mirror_body))
+        verified = verify_canonical_sources(
+            candidate,
+            mirror_body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "open",
+                "body": "Bounty Reward: $200 USD",
+                "merged": False,
+                "closed_at": None,
+            },
+        )
+        self.assertNotEqual(verified["status"], "confirmed_available")
+        self.assertEqual(verified["status"], "blocked_canonical_reward_unreliable")
+        self.assertIn("different advertised reward amounts", verified["verification_note"])
+
+    def test_bounty_with_reward_currency_mismatch_is_not_confirmed_available(self):
+        mirror_body = "Bounty reward: $150"
+        candidate = candidate_from_issue(issue(mirror_body))
+        verified = verify_canonical_sources(
+            candidate,
+            mirror_body,
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Original bounty",
+                "state": "open",
+                "body": "Bounty Reward: 150 EUR",
+                "merged": False,
+                "closed_at": None,
+            },
+        )
+        self.assertNotEqual(verified["status"], "confirmed_available")
+        self.assertEqual(verified["status"], "blocked_canonical_reward_unreliable")
+        self.assertIn("currency conflicts", verified["verification_note"])
+
+    def test_multiple_canonical_sources_require_manual_review_and_are_not_confirmed_available(self):
+        body = (
+            "Task A: https://github.com/original/a/issues/1 "
+            "Task B: https://github.com/original/b/issues/2"
+        )
+        candidate = candidate_from_issue(issue("Bounty reward: $200"))
+        verified = verify_canonical_sources(
+            candidate,
+            body,
+            reference_fetcher=lambda url: {
+                "url": url, "type": "issue", "state": "open",
+                "title": "Open task", "merged": False, "closed_at": None,
+            },
+        )
+        self.assertNotEqual(verified["status"], "confirmed_available")
+        self.assertEqual(verified["status"], "multiple_canonical_sources_review_required")
+        self.assertIn("split and qualify", verified["verification_note"])
+
     def test_claimed_label_on_canonical_issue_blocks_import(self):
         body = "Original source: https://github.com/original/project/issues/42"
         candidate = candidate_from_issue(issue("Bounty reward: $150"))
