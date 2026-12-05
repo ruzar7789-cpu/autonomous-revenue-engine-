@@ -1,95 +1,90 @@
 {
-  "generated_at": "2026-12-04T17:32:15.135772+00:00",
-  "source": "GitHub public issue search",
+  "generated_at": "2026-12-05T10:37:36.792315+00:00",
+  "source": "GitHub public issue search + Opire public rewards API",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
+  "opire_rewards_checked": 5,
+  "opire_candidates_found": 5,
   "query_failures": [],
-  "count": 4,
+  "count": 6,
   "opportunities": [
     {
-      "title": "[Bounty] [Bounty $750] Fix remaining sharded scale_mask_softmax mask handling issues",
-      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4243",
-      "repository": "zhangjiayang6835-cyber/bounty-plaza",
-      "created_at": "2026-11-06T18:27:20Z",
-      "updated_at": "2026-12-04T15:55:19Z",
-      "comments": 5,
+      "title": "c1work",
+      "url": "https://github.com/rodrigompy/bugb/issues/1",
+      "repository": "rodrigompy/bugb",
+      "created_at": "2026-05-31T02:30:46.040000+00:00",
+      "updated_at": "2026-05-31T02:30:46.040000+00:00",
+      "comments": 1,
       "labels": [
-        "bounty",
-        "real"
+        "Opire"
       ],
-      "advertised_cash_reward": "$750",
-      "score": 7,
-      "status": "blocked_canonical_source_claimed",
+      "advertised_cash_reward": "$100.00",
+      "score": 6,
+      "status": "blocked_canonical_source_closed",
+      "source_platform": "Opire",
+      "source_platforms": [
+        "Opire"
+      ],
+      "opire_listing_id": "01KSXXX60RR76RSSXZXD0F4AGF",
+      "opire_claimer_count": 0,
+      "opire_trying_count": 0,
+      "opire_reward_currency": "USD",
       "canonical_sources": [
         {
-          "url": "https://github.com/tenstorrent/tt-metal/issues/64647",
+          "url": "https://github.com/rodrigompy/bugb/issues/1",
           "type": "issue",
-          "title": "[Bounty $750] Fix remaining sharded scale_mask_softmax mask handling issues",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 1,
-          "labels": [
-            "bounty",
-            "bounty_difficulty/easy"
-          ],
-          "comments": 12,
-          "reward_currencies": [],
-          "payment_commitment_warning": false
-        },
-        {
-          "url": "https://github.com/tenstorrent/tt-metal/pull/63692",
-          "type": "pull_request",
-          "title": "[Bug fix] softmax: reject causal masks the sharded reader cannot walk",
+          "title": "c1work",
           "state": "closed",
           "merged": false,
-          "closed_at": "2026-11-11T17:20:46Z",
-          "assignees_count": 0,
-          "labels": [
-            "pr-priority:p2",
-            "pr-risk:low",
-            "pr-complexity:low"
-          ],
-          "comments": 2,
+          "closed_at": "2026-05-31T02:34:38Z",
+          "assignees_count": 1,
+          "labels": [],
+          "comments": 1,
           "reward_currencies": [],
+          "reward_signatures": [],
           "payment_commitment_warning": false
         }
       ],
-      "verification_note": "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
+      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
     },
     {
-      "title": "[Bounty] [Bounty $2,000] Restore OpenVLA execution and action correctness",
-      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4313",
-      "repository": "zhangjiayang6835-cyber/bounty-plaza",
-      "created_at": "2026-11-13T00:41:10Z",
-      "updated_at": "2026-12-04T14:54:08Z",
-      "comments": 5,
+      "title": "research implementation for Windows",
+      "url": "https://github.com/radumarias/rencfs/issues/3",
+      "repository": "radumarias/rencfs",
+      "created_at": "2024-07-30T17:46:26.532000+00:00",
+      "updated_at": "2024-07-30T17:46:26.532000+00:00",
+      "comments": 120,
       "labels": [
-        "bounty",
-        "real"
+        "Opire"
       ],
-      "advertised_cash_reward": "$2,000",
-      "score": 7,
-      "status": "blocked_canonical_source_claimed",
+      "advertised_cash_reward": "$42.00",
+      "score": 6,
+      "status": "duplicate_review_required",
+      "source_platform": "Opire",
+      "source_platforms": [
+        "Opire"
+      ],
+      "opire_listing_id": "01J42C08V4J78ZAWH8JH2RQS8G",
+      "opire_claimer_count": 0,
+      "opire_trying_count": 0,
+      "opire_reward_currency": "USD",
       "canonical_sources": [
         {
-          "url": "https://github.com/tenstorrent/tt-metal/issues/65437",
-          "type": "issue",
-          "title": "[Bounty $2,000] Restore OpenVLA execution and action correctness",
+          "url": "https://github.com/radumarias/rencfs/issues/3",
+          "type": "pull_request",
+          "title": "docs: add Windows support implementation research",
           "state": "open",
           "merged": false,
           "closed_at": null,
-          "assignees_count": 1,
-          "labels": [
-            "bounty",
-            "bounty_difficulty/medium"
-          ],
-          "comments": 7,
+          "assignees_count": 0,
+          "labels": [],
+          "comments": 120,
           "reward_currencies": [],
+          "reward_signatures": [],
           "payment_commitment_warning": false
         }
       ],
-      "verification_note": "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
+      "verification_note": "A linked implementation pull request exists; obtain maintainer confirmation before considering new work."
     },
     {
       "title": "[Bounty] [BOUNTY][$420][ADD] P. Diddy Lube",
@@ -97,7 +92,7 @@
       "repository": "zhangjiayang6835-cyber/bounty-plaza",
       "created_at": "2026-11-11T01:28:12Z",
       "updated_at": "2026-12-04T15:57:41Z",
-      "comments": 1,
+      "comments": 3,
       "labels": [
         "bounty",
         "real"
@@ -122,44 +117,117 @@
           "reward_currencies": [
             "VND"
           ],
+          "reward_signatures": [],
           "payment_commitment_warning": true
         }
       ],
       "verification_note": "Canonical source reward is unreliable: the canonical source payout currency conflicts with the mirrored advertised reward; the canonical source explicitly questions whether payment will be made. Do not treat the mirrored amount as payable without explicit maintainer confirmation."
     },
     {
-      "title": "[Bounty] [Bounty $750] Fix sharded softmax on offset core grids",
-      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4225",
-      "repository": "zhangjiayang6835-cyber/bounty-plaza",
-      "created_at": "2026-11-06T03:42:47Z",
-      "updated_at": "2026-12-04T15:55:29Z",
-      "comments": 4,
+      "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
+      "url": "https://github.com/agent402-dev/agent402-toolkit/issues/3",
+      "repository": "agent402-dev/agent402-toolkit",
+      "created_at": "2026-12-05T09:30:13.002000+00:00",
+      "updated_at": "2026-12-05T09:30:13.002000+00:00",
+      "comments": 10,
       "labels": [
-        "bounty",
-        "real"
+        "Opire"
       ],
-      "advertised_cash_reward": "$750",
-      "score": 6,
-      "status": "blocked_canonical_source_claimed",
+      "advertised_cash_reward": "$50.00",
+      "score": 2,
+      "status": "blocked_opire_claimed_or_in_progress",
+      "source_platform": "Opire",
+      "source_platforms": [
+        "Opire"
+      ],
+      "opire_listing_id": "01M92RMB4A8R14MEQ87QXFGK8M",
+      "opire_claimer_count": 3,
+      "opire_trying_count": 7,
+      "opire_reward_currency": "USD",
       "canonical_sources": [
         {
-          "url": "https://github.com/tenstorrent/tt-metal/issues/64575",
+          "url": "https://github.com/agent402-dev/agent402-toolkit/issues/3",
           "type": "issue",
-          "title": "[Bounty $750] Fix sharded softmax on offset core grids",
+          "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
           "state": "open",
           "merged": false,
           "closed_at": null,
-          "assignees_count": 1,
+          "assignees_count": 0,
           "labels": [
-            "bounty",
-            "bounty_difficulty/medium"
+            "💰 Reward"
           ],
-          "comments": 13,
+          "comments": 10,
           "reward_currencies": [],
+          "reward_signatures": [],
           "payment_commitment_warning": false
         }
       ],
-      "verification_note": "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
+    },
+    {
+      "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
+      "url": "https://github.com/agent402-dev/agent402-toolkit/issues/2",
+      "repository": "agent402-dev/agent402-toolkit",
+      "created_at": "2026-12-05T09:29:46.059000+00:00",
+      "updated_at": "2026-12-05T09:29:46.059000+00:00",
+      "comments": 14,
+      "labels": [
+        "Opire"
+      ],
+      "advertised_cash_reward": "$100.00",
+      "score": 2,
+      "status": "blocked_opire_claimed_or_in_progress",
+      "source_platform": "Opire",
+      "source_platforms": [
+        "Opire"
+      ],
+      "opire_listing_id": "01M92RKGTBVWPVEBWFHKWJ8R8Z",
+      "opire_claimer_count": 5,
+      "opire_trying_count": 11,
+      "opire_reward_currency": "USD",
+      "canonical_sources": [
+        {
+          "url": "https://github.com/agent402-dev/agent402-toolkit/issues/2",
+          "type": "issue",
+          "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
+          "state": "open",
+          "merged": false,
+          "closed_at": null,
+          "assignees_count": 0,
+          "labels": [
+            "💰 Reward"
+          ],
+          "comments": 14,
+          "reward_currencies": [],
+          "reward_signatures": [],
+          "payment_commitment_warning": false
+        }
+      ],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
+    },
+    {
+      "title": "500 Server Error - Auto Solve hcapcha",
+      "url": "https://github.com/flowese/UdioWrapper/issues/7",
+      "repository": "flowese/UdioWrapper",
+      "created_at": "2024-04-24T15:46:35.364000+00:00",
+      "updated_at": "2024-04-24T15:46:35.364000+00:00",
+      "comments": 0,
+      "labels": [
+        "Opire"
+      ],
+      "advertised_cash_reward": "$20.00",
+      "score": 2,
+      "status": "blocked_opire_claimed_or_in_progress",
+      "source_platform": "Opire",
+      "source_platforms": [
+        "Opire"
+      ],
+      "opire_listing_id": "01HW8CK374Y67WDDZG22BYVZQ4",
+      "opire_claimer_count": 36,
+      "opire_trying_count": 55,
+      "opire_reward_currency": "USD",
+      "canonical_sources": [],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
     }
   ]
 }
