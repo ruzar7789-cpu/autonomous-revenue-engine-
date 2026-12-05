@@ -151,7 +151,7 @@ def fetch_github_reference(url):
         item = json.load(response)
     return {
         "url": url,
-        "type": "pull_request" if kind == "pull" else "issue",
+        "type": "pull_request" if kind == "pull" or bool(item.get("pull_request")) else "issue",
         "title": str(item.get("title") or "")[:300],
         "state": "open" if item.get("state") == "open" else "closed",
         "merged": bool(item.get("merged", False)),
