@@ -561,10 +561,7 @@ function verifyDeal(d){
  d.status="verifying";save();goto("pipeline");
 }
 function qualifies(d){
- const v=d.verification||{};
- return ["funded","available","eligibility","payout","criteria"].every(k=>
-  v[k]===true && isValidEvidenceReference(v.evidenceByCheck&&v.evidenceByCheck[k])
- );
+ return qualificationReady(d.verification||{},isValidEvidenceReference);
 }
 function saveVerification(d){
  const keys=["funded","available","eligibility","payout","criteria"];
