@@ -61,6 +61,12 @@ test("blocked and duplicate scanner states reduce priority", () => {
   const duplicate = scoreOpportunityPriority({...complete, scannerStatus: "duplicate_review_required"});
   assert.ok(blocked.score < scoreOpportunityPriority(complete).score && duplicate.score < scoreOpportunityPriority(complete).score);
 });
+test("unreliable canonical reward status receives a high-risk penalty", () => {
+  const result = scoreOpportunityPriority({...complete, scannerStatus: "blocked_canonical_reward_unreliable"});
+  assert.equal(result.components.riskPenalty, 40);
+  assert.equal(result.score, 60);
+});
+
 test("reward mismatch applies a risk penalty", () => {
   const result = scoreOpportunityPriority({...complete, rewardMismatch: true});
   assert.equal(result.components.riskPenalty, 15);
