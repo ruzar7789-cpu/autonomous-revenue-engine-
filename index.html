@@ -61,6 +61,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
 </div>
 <script type="module">
 import { normalizeDealEvidence, isValidEvidenceReference } from "/deal-evidence.mjs";
+import { qualificationReady } from "/qualification.mjs";
 (function(){
 "use strict";
 const STORE="are_ops_v3";
@@ -561,21 +562,28 @@ function verifyDeal(d){
 }
 function qualifies(d){
  const v=d.verification||{};
- return ["funded","available","eligibility","payout","criteria"].every(k=>v[k]===true)&&String(v.evidence||"").trim().length>=5;
+ return ["funded","available","eligibility","payout","criteria"].every(k=>
+  v[k]===true && isValidEvidenceReference(v.evidenceByCheck&&v.evidenceByCheck[k])
+ );
 }
 function saveVerification(d){
  const keys=["funded","available","eligibility","payout","criteria"];
- keys.forEach(k=>{const el=$("verify_"+k);d.verification[k]=!!(el&&el.checked);});
- d.verification.evidence=$("verifyEvidence").value.trim();
- if(qualifies(d)){d.status="qualified";addEvent(d,"Příležitost kvalifikována","Všechny kontrolní body byly ručně potvrzeny. Reference: "+d.verification.evidence);}
- else{d.status="verifying";addEvent(d,"Ověření uloženo","Ověření stále není úplné; případ nelze nabídnout.");}
+ d.verification.evidenceByCheck=d.verification.evidenceByCheck||{};
+ keys.forEach(k=>{
+  const el=$("verify_"+k);
+  d.verification[k]=!!(el&&el.checked);
+  const ref=$("verifyEvidence_"+k);
+  d.verification.evidenceByCheck[k]=ref?ref.value.trim():"";
+ });
+ if(qualifies(d)){d.status="qualified";addEvent(d,"Příležitost kvalifikována","Všech pět podmínek má samostatný důkaz.");}
+ else{d.status="verifying";addEvent(d,"Ověření uloženo","Každá podmínka musí mít vlastní platnou referenci; případ zatím nelze nabídnout.");}
  save();render();
 }
 function verificationWorkspace(d){
  return '<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>Ověřovací brána</h3><p>'+esc(d.name)+'</p></div>'+stageBadge(d.status)+'</div><p class="tiny">Otevři původní zadání a potvrď každý bod na základě zdroje. Nikdy nezaškrtávej podle odhadu nebo jen podle textu scanneru.</p>'+
  (safeHttpsUrl(d.sourceUrl)?'<p><a href="'+esc(safeHttpsUrl(d.sourceUrl))+'" target="_blank" rel="noopener noreferrer">Otevřít původní zadání ↗</a></p>':'')+
- [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<label class="checkline"><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><span><strong>'+x[1]+'</strong><span>Potvrď pouze po ověření u původního zadavatele.</span></span></label>').join("")+
- '<label style="margin-top:10px">Reference ověření / URL důkazu<input id="verifyEvidence" value="'+esc(d.verification.evidence||"")+'" placeholder="Odkaz na escrow, oficiální bounty stránku, podmínky výplaty…"></label><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit ověření</button></div></div>';
+ [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<div class="checkline"><label><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><strong>'+x[1]+'</strong></label><input id="verifyEvidence_'+x[0]+'" value="'+esc((d.verification.evidenceByCheck||{})[x[0]]||"")+'" placeholder="Samostatná URL / ID důkazu pro tuto podmínku"></div>').join("")+
+ '<p class="tiny">Každý bod vyžaduje vlastní dohledatelnou referenci. Jedna obecná URL nestačí.</p><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit ověření</button></div></div>';
 }
 function saveDealEdits(d){
  const desc=$("dealDescription");if(desc)d.description=desc.value.trim();
