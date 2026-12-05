@@ -166,8 +166,9 @@ def fetch_github_reference(url):
 
 CLAIM_COMMENT_PATTERNS = tuple(re.compile(pattern, re.I) for pattern in (
     r"^\s*/(?:opire\s+try|attempt)\b",
+    r"^\s*claiming\b",
     r"\b(?:i am|i'm)\s+(?:now\s+)?claiming\s+(?:this|the|[a-z0-9_.-]+)",
-    r"\bclaiming\s+(?:this|the)\s+(?:bounty|task|issue)\b",
+    r"\bclaiming\s+(?:this|the)\s+(?:one|bounty|task|issue)\b",
     r"\b(?:i am|i'm)\s+(?:now\s+)?taking\s+(?:this|the)\s+(?:bounty|task)\b",
     r"\b(?:i am|i'm|i have|i've)\s+(?:now\s+)?(?:starting|started)\s+(?:work|implementation)\b",
     r"\bstarting work on (?:this|the) (?:bounty|task)\b",
