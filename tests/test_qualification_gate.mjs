@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { qualificationReady, QUALIFICATION_CHECKS } from "../public/qualification.mjs";
+import { qualificationReady, canPrepareOffer, QUALIFICATION_CHECKS } from "../public/qualification.mjs";
 
 const validRef = (value) => typeof value === "string" && value.trim().length >= 5 && !["TBD","pending","test"].includes(value.trim().toLowerCase());
 const complete = {
