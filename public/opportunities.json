@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T10:37:36.792315+00:00",
+  "generated_at": "2026-12-05T18:46:30.954371+00:00",
   "source": "GitHub public issue search + Opire public rewards API",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
@@ -8,6 +8,20 @@
   "query_failures": [],
   "count": 6,
   "opportunities": [
+    {
+      "title": "[bounty] linear_regression halves the slope after translating two x coordinates by 2**53",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1694",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-05T17:56:16Z",
+      "updated_at": "2026-12-05T18:36:20Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$10",
+      "score": 6,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
     {
       "title": "c1work",
       "url": "https://github.com/rodrigompy/bugb/issues/1",
@@ -87,82 +101,45 @@
       "verification_note": "A linked implementation pull request exists; obtain maintainer confirmation before considering new work."
     },
     {
-      "title": "[Bounty] [BOUNTY][$420][ADD] P. Diddy Lube",
-      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4309",
-      "repository": "zhangjiayang6835-cyber/bounty-plaza",
-      "created_at": "2026-11-11T01:28:12Z",
-      "updated_at": "2026-12-04T15:57:41Z",
-      "comments": 3,
-      "labels": [
-        "bounty",
-        "real"
-      ],
-      "advertised_cash_reward": "$420",
-      "score": 6,
-      "status": "blocked_canonical_reward_unreliable",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/theselfish/SlopStation13/issues/40",
-          "type": "issue",
-          "title": "[BOUNTY][$420][ADD] P. Diddy Lube",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "good first issue",
-            "BOUNTY"
-          ],
-          "comments": 3,
-          "reward_currencies": [
-            "VND"
-          ],
-          "reward_signatures": [],
-          "payment_commitment_warning": true
-        }
-      ],
-      "verification_note": "Canonical source reward is unreliable: the canonical source payout currency conflicts with the mirrored advertised reward; the canonical source explicitly questions whether payment will be made. Do not treat the mirrored amount as payable without explicit maintainer confirmation."
-    },
-    {
       "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
       "url": "https://github.com/agent402-dev/agent402-toolkit/issues/3",
       "repository": "agent402-dev/agent402-toolkit",
       "created_at": "2026-12-05T09:30:13.002000+00:00",
       "updated_at": "2026-12-05T09:30:13.002000+00:00",
-      "comments": 10,
+      "comments": 15,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$50.00",
       "score": 2,
-      "status": "blocked_opire_claimed_or_in_progress",
+      "status": "blocked_canonical_source_closed",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
       ],
       "opire_listing_id": "01M92RMB4A8R14MEQ87QXFGK8M",
-      "opire_claimer_count": 3,
-      "opire_trying_count": 7,
+      "opire_claimer_count": 6,
+      "opire_trying_count": 10,
       "opire_reward_currency": "USD",
       "canonical_sources": [
         {
           "url": "https://github.com/agent402-dev/agent402-toolkit/issues/3",
           "type": "issue",
           "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
-          "state": "open",
+          "state": "closed",
           "merged": false,
-          "closed_at": null,
+          "closed_at": "2026-12-05T14:40:21Z",
           "assignees_count": 0,
           "labels": [
             "💰 Reward"
           ],
-          "comments": 10,
+          "comments": 15,
           "reward_currencies": [],
           "reward_signatures": [],
           "payment_commitment_warning": false
         }
       ],
-      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
+      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
     },
     {
       "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
@@ -170,40 +147,40 @@
       "repository": "agent402-dev/agent402-toolkit",
       "created_at": "2026-12-05T09:29:46.059000+00:00",
       "updated_at": "2026-12-05T09:29:46.059000+00:00",
-      "comments": 14,
+      "comments": 19,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$100.00",
       "score": 2,
-      "status": "blocked_opire_claimed_or_in_progress",
+      "status": "blocked_canonical_source_closed",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
       ],
       "opire_listing_id": "01M92RKGTBVWPVEBWFHKWJ8R8Z",
-      "opire_claimer_count": 5,
-      "opire_trying_count": 11,
+      "opire_claimer_count": 7,
+      "opire_trying_count": 13,
       "opire_reward_currency": "USD",
       "canonical_sources": [
         {
           "url": "https://github.com/agent402-dev/agent402-toolkit/issues/2",
           "type": "issue",
           "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
-          "state": "open",
+          "state": "closed",
           "merged": false,
-          "closed_at": null,
+          "closed_at": "2026-12-05T12:37:13Z",
           "assignees_count": 0,
           "labels": [
             "💰 Reward"
           ],
-          "comments": 14,
+          "comments": 19,
           "reward_currencies": [],
           "reward_signatures": [],
           "payment_commitment_warning": false
         }
       ],
-      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
+      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
     },
     {
       "title": "500 Server Error - Auto Solve hcapcha",
@@ -224,7 +201,7 @@
       ],
       "opire_listing_id": "01HW8CK374Y67WDDZG22BYVZQ4",
       "opire_claimer_count": 36,
-      "opire_trying_count": 55,
+      "opire_trying_count": 56,
       "opire_reward_currency": "USD",
       "canonical_sources": [],
       "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
