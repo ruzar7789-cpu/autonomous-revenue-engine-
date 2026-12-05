@@ -10,6 +10,7 @@ export function evaluateOpportunityFeasibility(input) {
   const feeValid = hasNumericValue(d.platformFeePercent) &&
     Number(d.platformFeePercent) >= 0 && Number(d.platformFeePercent) <= 100;
   const currencyValid = validCurrency(d.currency) &&
+    validCurrency(d.dealCurrency) && d.dealCurrency === d.currency &&
     (d.costCurrency === undefined || d.costCurrency === d.currency);
   const capacityValid = finiteNonNegative(d.availableHours);
   const rateFloorValid = finiteNonNegative(d.minimumHourlyRate);
