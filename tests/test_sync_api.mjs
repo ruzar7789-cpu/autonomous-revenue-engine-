@@ -87,8 +87,14 @@ test("sync requires an authorized GitHub owner session", async () => {
 });
 
 test("sync fails closed when private Blob storage is not configured", async () => {
-  const previous = process.env.BLOB_READ_WRITE_TOKEN;
+  const previous = {
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    storeId: process.env.BLOB_STORE_ID,
+    oidcToken: process.env.VERCEL_OIDC_TOKEN
+  };
   delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.BLOB_STORE_ID;
+  delete process.env.VERCEL_OIDC_TOKEN;
   try {
     const handler = createSyncHandler({
       authenticate: async () => "ruzar7789-cpu",
@@ -96,8 +102,39 @@ test("sync fails closed when private Blob storage is not configured", async () =
     });
     assert.equal((await handler.fetch(request("GET"))).status, 503);
   } finally {
-    if (previous === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
-    else process.env.BLOB_READ_WRITE_TOKEN = previous;
+    if (previous.token === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+    else process.env.BLOB_READ_WRITE_TOKEN = previous.token;
+    if (previous.storeId === undefined) delete process.env.BLOB_STORE_ID;
+    else process.env.BLOB_STORE_ID = previous.storeId;
+    if (previous.oidcToken === undefined) delete process.env.VERCEL_OIDC_TOKEN;
+    else process.env.VERCEL_OIDC_TOKEN = previous.oidcToken;
+  }
+});
+
+test("sync accepts complete Vercel Blob OIDC configuration without a static token", async () => {
+  const previous = {
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    storeId: process.env.BLOB_STORE_ID,
+    oidcToken: process.env.VERCEL_OIDC_TOKEN
+  };
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_STORE_ID = "store_test_oidc";
+  process.env.VERCEL_OIDC_TOKEN = "test-only-short-lived-oidc-token";
+  try {
+    const handler = createSyncHandler({
+      authenticate: async () => "ruzar7789-cpu",
+      storage: { list: async () => ({ blobs: [] }) }
+    });
+    const response = await handler.fetch(request("GET"));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, snapshots: [] });
+  } finally {
+    if (previous.token === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+    else process.env.BLOB_READ_WRITE_TOKEN = previous.token;
+    if (previous.storeId === undefined) delete process.env.BLOB_STORE_ID;
+    else process.env.BLOB_STORE_ID = previous.storeId;
+    if (previous.oidcToken === undefined) delete process.env.VERCEL_OIDC_TOKEN;
+    else process.env.VERCEL_OIDC_TOKEN = previous.oidcToken;
   }
 });
 
