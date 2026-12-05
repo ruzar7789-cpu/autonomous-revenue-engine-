@@ -30,3 +30,14 @@ test("legacy single evidence field cannot bypass individual evidence requirement
 test("invalid validator fails closed",()=>{
  assert.equal(qualificationReady(complete,null),false);
 });
+
+
+test("offer preparation requires all evidence plus a passing feasibility decision", () => {
+  const verification = {funded:true,available:true,eligibility:true,payout:true,criteria:true,evidenceByCheck:Object.fromEntries(["funded","available","eligibility","payout","criteria"].map(key=>[key,"https://example.com/"+key]))};
+  const valid = value => typeof value === "string" && value.startsWith("https://");
+  assert.equal(canPrepareOffer(verification,{decision:"manual_review_required"},valid),true);
+  assert.equal(canPrepareOffer(verification,{decision:"verification_incomplete"},valid),false);
+  assert.equal(canPrepareOffer(verification,{decision:"below_minimum_rate"},valid),false);
+  assert.equal(canPrepareOffer(verification,{decision:"capacity_not_feasible"},valid),false);
+  assert.equal(canPrepareOffer(verification,{decision:"insufficient_inputs"},valid),false);
+});
