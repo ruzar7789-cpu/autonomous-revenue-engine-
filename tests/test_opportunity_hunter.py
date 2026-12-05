@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, opire_candidate_from_reward, scan, verify_canonical_sources, write_report
+from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, merge_opire_metadata, opire_candidate_from_reward, scan, verify_canonical_sources, write_report
 
 
 def issue(body, title="[bounty] Example issue", **overrides):
@@ -53,6 +53,26 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(candidate["repository"], "example/project")
         self.assertEqual(candidate["status"], "unverified_manual_review_required")
         self.assertEqual(candidate["opire_claimer_count"], 0)
+
+    def test_duplicate_github_and_opire_rewards_compare_numeric_amounts(self):
+        same = merge_opire_metadata(
+            {"advertised_cash_reward": "$125.00", "status": "unverified_manual_review_required"},
+            opire_candidate_from_reward(opire_reward()),
+        )
+        self.assertEqual(same["status"], "unverified_manual_review_required")
+        self.assertEqual(same["advertised_cash_reward"], "$125.00")
+        self.assertEqual(same["opire_advertised_cash_reward"], "$125.00")
+
+    def test_duplicate_github_and_opire_rewards_with_different_amounts_are_blocked(self):
+        incoming = opire_candidate_from_reward(opire_reward(
+            pendingPrice={"value": 15000, "unit": "USD_CENT"}
+        ))
+        merged = merge_opire_metadata(
+            {"advertised_cash_reward": "$125.00", "status": "unverified_manual_review_required"},
+            incoming,
+        )
+        self.assertEqual(merged["status"], "blocked_canonical_reward_unreliable")
+        self.assertIn("different advertised reward amounts", merged["verification_note"])
 
     def test_opire_claimers_and_attempts_block_the_listing(self):
         claimed = opire_candidate_from_reward(opire_reward(claimerUsers=[{"username": "worker"}]))
