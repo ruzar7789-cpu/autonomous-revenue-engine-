@@ -163,6 +163,134 @@ def fetch_github_reference(url):
     }
 
 
+
+OPIRE_REWARDS_API = "https://api.opire.dev/rewards"
+GITHUB_ISSUE_URL = re.compile(
+    r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/issues/([1-9][0-9]*)"
+)
+
+
+def fetch_opire_rewards():
+    """Fetch the public Opire rewards inventory. This endpoint is read-only and needs no credentials."""
+    request = urllib.request.Request(OPIRE_REWARDS_API, headers={
+        "Accept": "application/json",
+        "User-Agent": "autonomous-revenue-engine-opportunity-hunter",
+    })
+    with urllib.request.urlopen(request, timeout=20) as response:
+        payload = json.load(response)
+    if isinstance(payload, dict):
+        payload = payload.get("rewards")
+    if not isinstance(payload, list):
+        raise ValueError("Opire API did not return a reward list.")
+    return payload[:200]
+
+
+def opire_candidate_from_reward(item):
+    """Normalize one public Opire GitHub reward without treating it as funded income."""
+    if not isinstance(item, dict) or str(item.get("platform") or "").lower() != "github":
+        return None
+    project = item.get("project")
+    if not isinstance(project, dict) or project.get("isPublic") is not True:
+        return None
+
+    url = str(item.get("url") or "").strip()
+    match = GITHUB_ISSUE_URL.fullmatch(url)
+    if not match:
+        return None
+
+    pending = item.get("pendingPrice")
+    if not isinstance(pending, dict):
+        return None
+    raw_value = pending.get("value")
+    unit = str(pending.get("unit") or "").upper()
+    units = {
+        "USD_CENT": ("USD", "$", 100.0),
+        "EUR_CENT": ("EUR", "€", 100.0),
+        "GBP_CENT": ("GBP", "£", 100.0),
+        "USD": ("USD", "$", 1.0),
+        "EUR": ("EUR", "€", 1.0),
+        "GBP": ("GBP", "£", 1.0),
+    }
+    if unit not in units or isinstance(raw_value, bool):
+        return None
+    try:
+        value = float(raw_value)
+    except (TypeError, ValueError):
+        return None
+    if not (0 < value < 100_000_000):
+        return None
+    currency, symbol, divisor = units[unit]
+    amount = value / divisor
+    if not (0 < amount <= 1_000_000):
+        return None
+
+    claimer_users = item.get("claimerUsers") if isinstance(item.get("claimerUsers"), list) else []
+    trying_users = item.get("tryingUsers") if isinstance(item.get("tryingUsers"), list) else []
+    claimed_or_attempted = bool(claimer_users or trying_users)
+    owner, repository, issue_number = match.groups()
+    created_at = None
+    try:
+        timestamp = float(item.get("createdAt"))
+        if timestamp > 0:
+            created_at = datetime.fromtimestamp(timestamp / 1000, tz=timezone.utc).isoformat()
+    except (TypeError, ValueError, OverflowError, OSError):
+        pass
+
+    return {
+        "title": str(item.get("title") or "Opire reward")[:300],
+        "url": url,
+        "repository": owner + "/" + repository,
+        "created_at": created_at,
+        "updated_at": created_at,
+        "comments": 0,
+        "labels": ["Opire"],
+        "advertised_cash_reward": symbol + format(amount, ",.2f"),
+        "score": 6 if not claimed_or_attempted else 2,
+        "status": "blocked_opire_claimed_or_in_progress" if claimed_or_attempted else "unverified_manual_review_required",
+        "source_platform": "Opire",
+        "source_platforms": ["Opire"],
+        "opire_listing_id": str(item.get("id") or "")[:100],
+        "opire_claimer_count": len(claimer_users),
+        "opire_trying_count": len(trying_users),
+        "opire_reward_currency": currency,
+        "canonical_sources": [],
+        "verification_note": (
+            "Opire reports an existing claimer or active attempt; do not treat this listing as available."
+            if claimed_or_attempted else
+            "Public Opire listing. Canonical GitHub issue state, funding, eligibility and payout still require verification."
+        ),
+    }
+
+
+def merge_opire_metadata(existing, incoming):
+    """Retain one task per canonical issue while preserving every discovered source and claim warning."""
+    platforms = set(existing.get("source_platforms") or [existing.get("source_platform") or "GitHub"])
+    platforms.update(incoming.get("source_platforms") or ["Opire"])
+    existing["source_platforms"] = sorted(platforms)
+    existing["source_platform"] = " + ".join(existing["source_platforms"])
+    for key in ("opire_listing_id", "opire_claimer_count", "opire_trying_count", "opire_reward_currency"):
+        if key in incoming:
+            existing[key] = incoming[key]
+    if incoming.get("status") == "blocked_opire_claimed_or_in_progress":
+        existing["status"] = incoming["status"]
+        existing["verification_note"] = incoming["verification_note"]
+    elif existing.get("status") in ("canonical_source_missing", "canonical_source_lookup_failed"):
+        existing["status"] = incoming.get("status", existing["status"])
+    if incoming.get("advertised_cash_reward"):
+        existing["opire_advertised_cash_reward"] = incoming["advertised_cash_reward"]
+        existing_signature = advertised_reward_signature(existing.get("advertised_cash_reward"))
+        incoming_signature = advertised_reward_signature(incoming.get("advertised_cash_reward"))
+        if existing_signature and incoming_signature and existing_signature != incoming_signature:
+            existing["status"] = "blocked_canonical_reward_unreliable"
+            existing["verification_note"] = (
+                "GitHub and Opire display different advertised reward amounts. "
+                "Do not treat either amount as payable until the organizer confirms the amount and currency."
+            )
+        elif not existing.get("advertised_cash_reward"):
+            existing["advertised_cash_reward"] = incoming["advertised_cash_reward"]
+    return existing
+
+
 def canonical_reward_currencies(body):
     """Return explicit currencies stated near reward/payout headings in a source."""
     currencies = set()
@@ -199,6 +327,34 @@ def advertised_reward_currency(reward):
     return None
 
 
+def advertised_reward_signature(reward):
+    """Normalize an advertised amount for duplicate-source comparison only."""
+    currency = advertised_reward_currency(reward)
+    match = re.search(r"[0-9][0-9.,]*", str(reward or ""))
+    if not currency or not match:
+        return None
+    numeric = match.group(0)
+    if "." in numeric and "," in numeric:
+        if numeric.rfind(".") > numeric.rfind(","):
+            numeric = numeric.replace(",", "")
+        else:
+            numeric = numeric.replace(".", "").replace(",", ".")
+    elif "," in numeric:
+        decimals = len(numeric.rsplit(",", 1)[1])
+        numeric = numeric.replace(",", ".") if 0 < decimals <= 2 else numeric.replace(",", "")
+    elif "." in numeric:
+        decimals = len(numeric.rsplit(".", 1)[1])
+        if decimals > 2:
+            numeric = numeric.replace(".", "")
+    try:
+        amount = float(numeric)
+    except ValueError:
+        return None
+    if not (0 < amount <= 1_000_000):
+        return None
+    return (currency, round(amount, 2))
+
+
 def has_uncommitted_payment_terms(body):
     """Detect explicit source language that makes the advertised payment unreliable."""
     return bool(re.search(
@@ -210,10 +366,10 @@ def has_uncommitted_payment_terms(body):
     ))
 
 
-def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_reference):
+def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_reference, include_candidate_url=False):
     """Attach canonical source state and block closed or already-submitted listings."""
     sources = []
-    for url in linked_github_refs(body, candidate.get("url", "")):
+    for url in linked_github_refs(body, "" if include_candidate_url else candidate.get("url", "")):
         try:
             source = reference_fetcher(url)
             if not isinstance(source, dict):
@@ -362,7 +518,7 @@ def score(item):
     return max(0, points)
 
 
-def scan(fetcher=fetch, reference_fetcher=fetch_github_reference):
+def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=None):
     found = {}
     source_bodies = {}
     succeeded = 0
@@ -374,34 +530,80 @@ def scan(fetcher=fetch, reference_fetcher=fetch_github_reference):
             for issue in issues:
                 candidate = candidate_from_issue(issue)
                 if candidate:
-                    found[candidate["url"]] = candidate
-                    source_bodies[candidate["url"]] = issue.get("body", "") or ""
+                    url = candidate["url"]
+                    found[url] = candidate
+                    source_bodies[url] = issue.get("body", "") or ""
         except Exception as exc:  # Keep partial successful scans, record failures.
             failures.append({"query": query, "error": str(exc)[:300]})
             print("Warning: query failed: " + str(exc), file=sys.stderr)
 
-    if succeeded == 0:
-        raise RuntimeError("All GitHub search queries failed; existing report was not replaced.")
+    # Tests that inject a fake GitHub query fetcher stay fully offline unless
+    # they explicitly supply an Opire fetcher.
+    if opire_fetcher is None and fetcher is fetch:
+        opire_fetcher = fetch_opire_rewards
+    opire_rewards_checked = 0
+    opire_candidates_found = 0
+    opire_source_succeeded = False
+    if opire_fetcher is not None:
+        try:
+            rewards = opire_fetcher()
+            if not isinstance(rewards, list):
+                raise TypeError("Opire fetcher must return a list.")
+            opire_source_succeeded = True
+            opire_rewards_checked = len(rewards)
+            for reward in rewards[:200]:
+                candidate = opire_candidate_from_reward(reward)
+                if not candidate:
+                    continue
+                opire_candidates_found += 1
+                url = candidate["url"]
+                if url in found:
+                    found[url] = merge_opire_metadata(found[url], candidate)
+                    source_bodies[url] = url
+                else:
+                    found[url] = candidate
+                    source_bodies[url] = url
+        except Exception as exc:
+            failures.append({"source": "opire", "error": str(exc)[:300]})
+            print("Warning: Opire source failed: " + str(exc), file=sys.stderr)
+
+    if succeeded == 0 and not opire_source_succeeded:
+        raise RuntimeError("All opportunity sources failed; existing report was not replaced.")
 
     items = sorted(
         found.values(),
         key=lambda x: (x["score"], -(x["comments"] or 0), x["updated_at"] or ""),
         reverse=True,
     )
-    # Verify direct source links only for the five highest-ranked candidates to
-    # keep public API traffic bounded. Every candidate remains unverified unless
-    # it has an explicitly safe state; closed sources and linked PRs are gated.
+    # Canonical lookups are bounded to the five highest-ranked candidates.
+    # An Opire entry's own GitHub issue URL is the canonical source, not a mirror.
     for candidate in items[:5]:
-        source_body = source_bodies.get(candidate["url"], "")
-        verify_canonical_sources(candidate, source_body, reference_fetcher)
+        is_opire = "Opire" in (candidate.get("source_platforms") or [candidate.get("source_platform")])
+        source_body = candidate["url"] if is_opire else source_bodies.get(candidate["url"], "")
+        verify_canonical_sources(candidate, source_body, reference_fetcher, include_candidate_url=is_opire)
+        sources = candidate.get("canonical_sources") or []
+        if sources:
+            candidate["comments"] = max(
+                int(candidate.get("comments") or 0),
+                max(int(source.get("comments") or 0) for source in sources),
+            )
+        if is_opire and candidate.get("status") == "unverified_manual_review_required":
+            if int(candidate.get("opire_claimer_count") or 0) or int(candidate.get("opire_trying_count") or 0):
+                candidate["status"] = "blocked_opire_claimed_or_in_progress"
+                candidate["verification_note"] = (
+                    "Opire reports an existing claimer or active attempt; do not treat this listing as available."
+                )
+
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source": "GitHub public issue search",
+        "source": "GitHub public issue search + Opire public rewards API",
         "scope": (
             "Unverified candidates only. Verify issue availability, unclaimed status, "
             "funded reward, eligibility, deadline and payout terms at the original source."
         ),
         "queries_succeeded": succeeded,
+        "opire_rewards_checked": opire_rewards_checked,
+        "opire_candidates_found": opire_candidates_found,
         "query_failures": failures,
         "count": len(items),
         "opportunities": items[:100],

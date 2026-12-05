@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, scan, verify_canonical_sources, write_report
+from opportunity_hunter import candidate_from_issue, cash_reward, linked_github_refs, merge_opire_metadata, opire_candidate_from_reward, scan, verify_canonical_sources, write_report
 
 
 def issue(body, title="[bounty] Example issue", **overrides):
@@ -26,7 +26,92 @@ def issue(body, title="[bounty] Example issue", **overrides):
     return data
 
 
+
+
+def opire_reward(**overrides):
+    data = {
+        "id": "01TESTOPIRE0000000000000000",
+        "title": "Fix a reproducible TypeScript bug",
+        "url": "https://github.com/example/project/issues/42",
+        "platform": "GitHub",
+        "claimerUsers": [],
+        "tryingUsers": [],
+        "createdAt": 1796450900000,
+        "pendingPrice": {"value": 12500, "unit": "USD_CENT"},
+        "project": {"name": "project", "isPublic": True},
+    }
+    data.update(overrides)
+    return data
+
+
 class ScannerTests(unittest.TestCase):
+    def test_opire_reward_is_normalized_from_cents_and_limited_to_public_github_issues(self):
+        candidate = opire_candidate_from_reward(opire_reward())
+        self.assertIsNotNone(candidate)
+        self.assertEqual(candidate["advertised_cash_reward"], "$125.00")
+        self.assertEqual(candidate["source_platform"], "Opire")
+        self.assertEqual(candidate["repository"], "example/project")
+        self.assertEqual(candidate["status"], "unverified_manual_review_required")
+        self.assertEqual(candidate["opire_claimer_count"], 0)
+
+    def test_duplicate_github_and_opire_rewards_compare_numeric_amounts(self):
+        same = merge_opire_metadata(
+            {"advertised_cash_reward": "$125.00", "status": "unverified_manual_review_required"},
+            opire_candidate_from_reward(opire_reward()),
+        )
+        self.assertEqual(same["status"], "unverified_manual_review_required")
+        self.assertEqual(same["advertised_cash_reward"], "$125.00")
+        self.assertEqual(same["opire_advertised_cash_reward"], "$125.00")
+
+    def test_duplicate_github_and_opire_rewards_with_different_amounts_are_blocked(self):
+        incoming = opire_candidate_from_reward(opire_reward(
+            pendingPrice={"value": 15000, "unit": "USD_CENT"}
+        ))
+        merged = merge_opire_metadata(
+            {"advertised_cash_reward": "$125.00", "status": "unverified_manual_review_required"},
+            incoming,
+        )
+        self.assertEqual(merged["status"], "blocked_canonical_reward_unreliable")
+        self.assertIn("different advertised reward amounts", merged["verification_note"])
+
+    def test_opire_claimers_and_attempts_block_the_listing(self):
+        claimed = opire_candidate_from_reward(opire_reward(claimerUsers=[{"username": "worker"}]))
+        attempted = opire_candidate_from_reward(opire_reward(tryingUsers=[{"username": "worker"}]))
+        self.assertEqual(claimed["status"], "blocked_opire_claimed_or_in_progress")
+        self.assertEqual(attempted["status"], "blocked_opire_claimed_or_in_progress")
+
+    def test_opire_rejects_private_projects_non_github_platforms_and_unknown_price_units(self):
+        self.assertIsNone(opire_candidate_from_reward(opire_reward(project={"isPublic": False})))
+        self.assertIsNone(opire_candidate_from_reward(opire_reward(platform="Other")))
+        self.assertIsNone(opire_candidate_from_reward(opire_reward(pendingPrice={"value": 12500, "unit": "BTC"})))
+        self.assertIsNone(opire_candidate_from_reward(opire_reward(url="https://evil.example/issue/42")))
+
+    def test_scan_import_candidates_from_opire_only_after_canonical_issue_check(self):
+        report = scan(
+            fetcher=lambda query: [],
+            reference_fetcher=lambda url: {
+                "url": url,
+                "type": "issue",
+                "title": "Fix a reproducible TypeScript bug",
+                "state": "open",
+                "merged": False,
+                "closed_at": None,
+                "assignees_count": 0,
+                "labels": [],
+                "comments": 4,
+                "body": "Bounty reward: $125 USD after accepted work.",
+            },
+            opire_fetcher=lambda: [opire_reward()],
+        )
+        self.assertEqual(report["count"], 1)
+        candidate = report["opportunities"][0]
+        self.assertEqual(candidate["source_platform"], "Opire")
+        self.assertEqual(candidate["status"], "unverified_manual_review_required")
+        self.assertEqual(candidate["canonical_sources"][0]["state"], "open")
+        self.assertEqual(candidate["comments"], 4)
+        self.assertEqual(candidate["advertised_cash_reward"], "$125.00")
+
+
     def test_explicit_cash_bounty_is_detected(self):
         self.assertEqual(cash_reward("", "Recurring bug bounty: $10"), "$10")
 
