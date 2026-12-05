@@ -355,6 +355,23 @@ def advertised_reward_signature(reward):
     return (currency, round(amount, 2))
 
 
+def canonical_reward_signatures(body):
+    """Extract explicit USD/EUR reward amounts near canonical reward headings."""
+    signatures = set()
+    lines = (body or "").splitlines()
+    for index, line in enumerate(lines):
+        if not re.search(r"\b(?:bounty reward|reward|payout|payment)\b", line, re.I):
+            continue
+        # Include the heading and a few following lines; canonical issues often
+        # put the amount on a separate Markdown line.
+        for reward_line in lines[index:index + 4]:
+            normalized = cash_reward("", "Bounty reward: " + reward_line)
+            signature = advertised_reward_signature(normalized)
+            if signature:
+                signatures.add(signature)
+    return signatures
+
+
 def has_uncommitted_payment_terms(body):
     """Detect explicit source language that makes the advertised payment unreliable."""
     return bool(re.search(
@@ -385,6 +402,10 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "labels": [str(label)[:100] for label in (source.get("labels") or [])[:30]],
                 "comments": max(0, int(source.get("comments") or 0)),
                 "reward_currencies": sorted(canonical_reward_currencies(source.get("body", ""))),
+                "reward_signatures": [
+                    {"currency": currency, "amount": amount}
+                    for currency, amount in sorted(canonical_reward_signatures(source.get("body", "")))
+                ],
                 "payment_commitment_warning": has_uncommitted_payment_terms(source.get("body", "")),
             })
         except Exception:
@@ -399,6 +420,7 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "labels": [],
                 "comments": 0,
                 "reward_currencies": [],
+                "reward_signatures": [],
                 "payment_commitment_warning": False,
             })
     candidate["canonical_sources"] = sources
@@ -418,6 +440,19 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
         expected_currency and source_currencies and
         (expected_currency not in source_currencies or len(source_currencies) > 1)
     )
+    expected_signature = advertised_reward_signature(candidate.get("advertised_cash_reward"))
+    source_reward_signatures = {
+        (item.get("currency"), round(float(item.get("amount")), 2))
+        for source in sources
+        for item in source.get("reward_signatures", [])
+        if isinstance(item, dict)
+        and item.get("currency")
+        and isinstance(item.get("amount"), (int, float))
+    }
+    reward_amount_mismatch = bool(
+        expected_signature and source_reward_signatures
+        and any(signature != expected_signature for signature in source_reward_signatures)
+    )
     payment_commitment_warning = any(
         source.get("payment_commitment_warning") for source in sources
     )
@@ -435,11 +470,15 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
     elif claimed_issue:
         candidate["status"] = "blocked_canonical_source_claimed"
         candidate["verification_note"] = "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
-    elif reward_currency_mismatch or payment_commitment_warning:
+    elif reward_currency_mismatch or reward_amount_mismatch or payment_commitment_warning:
         reasons = []
         if reward_currency_mismatch:
             reasons.append(
                 "the canonical source payout currency conflicts with the mirrored advertised reward"
+            )
+        if reward_amount_mismatch:
+            reasons.append(
+                "the canonical source payout amount conflicts with the mirrored advertised reward"
             )
         if payment_commitment_warning:
             reasons.append(
