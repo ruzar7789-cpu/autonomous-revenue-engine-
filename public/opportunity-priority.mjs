@@ -23,7 +23,7 @@ export function scoreOpportunityPriority(deal) {
   if (metrics && Number.isFinite(Number(metrics.effectiveHourlyRate)) &&
       Number.isFinite(Number(metrics.minimumHourlyRate)) &&
       Number(metrics.netBeforeTax) >= 0 &&
-      !["capacity_not_feasible", "below_minimum_rate", "insufficient_inputs"].includes(decision)) {
+      decision === "manual_review_required") {
     const floor = Number(metrics.minimumHourlyRate);
     const rate = Number(metrics.effectiveHourlyRate);
     economicsPoints = floor > 0 ? 25 * clamp(rate / floor, 0, 1) : 25;
