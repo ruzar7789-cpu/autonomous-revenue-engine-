@@ -63,6 +63,7 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
 import { normalizeDealEvidence, isValidEvidenceReference } from "/deal-evidence.mjs";
 import { qualificationReady } from "/qualification.mjs";
 import { scoreOpportunityReadiness } from "/opportunity-readiness.mjs";
+import { evaluateOpportunityFeasibility } from "/opportunity-feasibility.mjs";
 (function(){
 "use strict";
 const STORE="are_ops_v3";
@@ -571,6 +572,18 @@ function saveVerification(d){
  if(amount)d.amount=Math.max(0,Number(amount.value)||0);
  if(currency)d.currency=currency.value;
  if(deadline)d.deadline=deadline.value;
+ d.feasibility={
+  grossAmount:d.amount,
+  currency:$( "feasCurrency")?.value||"",
+  costCurrency:$( "feasCurrency")?.value||"",
+  estimatedHours:$( "feasHours")?.value??"",
+  directCosts:$( "feasCosts")?.value??"",
+  platformFeePercent:$( "feasFee")?.value??"",
+  availableHours:$( "feasAvailable")?.value??"",
+  daysUntilDeadline:$( "feasDays")?.value??"",
+  hoursPerDay:$( "feasPerDay")?.value??"",
+  minimumHourlyRate:$( "feasMinimum")?.value??""
+ };
  const keys=["funded","available","eligibility","payout","criteria"];
  d.verification.evidenceByCheck=d.verification.evidenceByCheck||{};
  keys.forEach(k=>{
@@ -586,11 +599,13 @@ function saveVerification(d){
 }
 function verificationWorkspace(d){
  const readiness=scoreOpportunityReadiness(d);
+ const feasibility=evaluateOpportunityFeasibility(d.feasibility||{});
+ const feasibilityLabels={insufficient_inputs:"Doplň ekonomické vstupy",capacity_not_feasible:"Kapacita nebo termín nevyhovuje",below_minimum_rate:"Pod minimální hodinovou sazbou",verification_incomplete:"Čeká na ruční ověření",manual_review_required:"Vhodné k ručnímu posouzení"};
  const missingLabels={source:"Důvěryhodný HTTPS odkaz",scope:"Podrobný rozsah práce (min. 80 znaků)",deliverables:"Konkrétní výstupy (min. 20 znaků)",budget:"Výslovná kladná odměna a měna",deadline:"Platný budoucí termín"};
  const scoreColor=readiness.score===100?"green":readiness.score>=60?"amber":"red";
  return '<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>Ověřovací brána</h3><p>'+esc(d.name)+'</p></div>'+stageBadge(d.status)+'</div><p class="tiny">Otevři původní zadání a potvrď každý bod na základě zdroje. Nikdy nezaškrtávej podle odhadu nebo jen podle textu scanneru.</p>'+
  '<div class="panel" style="margin:12px 0;background:#0b192a"><div class="row between"><strong>Skóre připravenosti</strong><span class="badge '+scoreColor+'">'+readiness.score+'/100 · '+(readiness.score===100?"Úplné podklady":readiness.score>=60?"Vyžaduje doplnění":"Nedostatek údajů")+'</span></div><div class="progress" style="margin:9px 0"><span style="width:'+readiness.score+'%"></span></div>'+(readiness.missing.length?'<p class="tiny">Chybí: '+readiness.missing.map(k=>esc(missingLabels[k])).join(" · ")+'</p>':'<p class="tiny">Všech pět informačních polí je vyplněno.</p>')+'<p class="tiny">Toto skóre měří pouze úplnost vstupních údajů. Nepotvrzuje financování, dostupnost, způsobilost, výplatu ani přijetí zakázky a není zárukou příjmu.</p></div>'+
- '<div class="formgrid"><label class="wide">Popis a rozsah práce<textarea id="readinessDescription" maxlength="5000">'+esc(d.description||"")+'</textarea></label><label class="wide">Požadované výstupy / deliverables<input id="readinessDeliverables" maxlength="1000" value="'+esc(d.deliverables||"")+'" placeholder="Např. implementace, testy, dokumentace a předání"></label><label>Odměna (pouze potvrzená)<input id="readinessAmount" type="number" min="0" step="0.01" value="'+Number(d.amount||0)+'"></label><label>Měna<select id="readinessCurrency">'+["EUR","USD","GBP"].map(c=>'<option value="'+c+'" '+(d.currency===c?"selected":"")+'>'+c+'</option>').join("")+'</select></label><label>Termín dokončení<input id="readinessDeadline" type="date" value="'+esc(d.deadline||"")+'"></label></div>'+
+ '<div class="panel" style="margin:12px 0;background:#0b192a"><strong>Ekonomická a časová proveditelnost</strong><p class="tiny">Vyplň pouze údaje podložené zadáním a vlastním odhadem. Výsledek je orientační, před zdaněním a nikdy automaticky nepřijímá zakázku.</p><div class="formgrid"><label>Odhad práce (hodiny)<input id="feasHours" type="number" min="0.1" step="0.1" value="'+esc(d.feasibility?.estimatedHours??"")+'"></label><label>Přímé náklady<input id="feasCosts" type="number" min="0" step="0.01" value="'+esc(d.feasibility?.directCosts??"")+'"></label><label>Poplatek platformy (%)<input id="feasFee" type="number" min="0" max="100" step="0.1" value="'+esc(d.feasibility?.platformFeePercent??"")+'"></label><label>Dostupné hodiny celkem<input id="feasAvailable" type="number" min="0" step="0.5" value="'+esc(d.feasibility?.availableHours??"")+'"></label><label>Dní do termínu<input id="feasDays" type="number" min="0" step="1" value="'+esc(d.feasibility?.daysUntilDeadline??"")+'"></label><label>Hodin denně<input id="feasPerDay" type="number" min="0" step="0.5" value="'+esc(d.feasibility?.hoursPerDay??"")+'"></label><label>Minimální čistá hodinová sazba<input id="feasMinimum" type="number" min="0" step="0.5" value="'+esc(d.feasibility?.minimumHourlyRate??"")+'"></label><label class="wide">Měna nákladů (musí odpovídat odměně)<select id="feasCurrency"><option value="">Vyber měnu</option>'+["EUR","USD","GBP"].map(c=>'<option value="'+c+'" '+(d.feasibility?.currency===c?"selected":"")+'>'+c+'</option>').join("")+'</select></label></div><div class="tiny">Stav: '+esc(feasibilityLabels[feasibility.decision]||feasibility.decision)+'</div>'+(feasibility.metrics?'<p class="tiny">Čistý výsledek před zdaněním: '+feasibility.metrics.netBeforeTax.toFixed(2)+' '+esc(feasibility.metrics.currency)+' · Efektivní sazba: '+feasibility.metrics.effectiveHourlyRate.toFixed(2)+' '+esc(feasibility.metrics.currency)+'/h · Kapacita: '+feasibility.metrics.usableCapacityHours+' h</p>':'<p class="tiny">Výpočet zatím není dostupný: '+esc(feasibility.missing.join(", "))+'</p>')+(feasibility.blockers.length?'<p class="tiny">'+feasibility.blockers.map(esc).join(" ")+'</p>':'')+'<p class="tiny">'+esc(feasibility.disclaimer)+'</p></div><div class="formgrid"><label class="wide">Popis a rozsah práce<textarea id="readinessDescription" maxlength="5000">'+esc(d.description||"")+'</textarea></label><label class="wide">Požadované výstupy / deliverables<input id="readinessDeliverables" maxlength="1000" value="'+esc(d.deliverables||"")+'" placeholder="Např. implementace, testy, dokumentace a předání"></label><label>Odměna (pouze potvrzená)<input id="readinessAmount" type="number" min="0" step="0.01" value="'+Number(d.amount||0)+'"></label><label>Měna<select id="readinessCurrency">'+["EUR","USD","GBP"].map(c=>'<option value="'+c+'" '+(d.currency===c?"selected":"")+'>'+c+'</option>').join("")+'</select></label><label>Termín dokončení<input id="readinessDeadline" type="date" value="'+esc(d.deadline||"")+'"></label></div>'+
  (safeHttpsUrl(d.sourceUrl)?'<p><a href="'+esc(safeHttpsUrl(d.sourceUrl))+'" target="_blank" rel="noopener noreferrer">Otevřít původní zadání ↗</a></p>':'')+
  [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<div class="checkline"><label><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><strong>'+x[1]+'</strong></label><input id="verifyEvidence_'+x[0]+'" value="'+esc((d.verification.evidenceByCheck||{})[x[0]]||"")+'" placeholder="Samostatná URL / ID důkazu pro tuto podmínku"></div>').join("")+
  '<p class="tiny">Každý bod vyžaduje vlastní dohledatelnou referenci. Jedna obecná URL nestačí. Ani skóre 100/100 nenahrazuje těchto pět kontrol.</p><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit podklady a ověření</button></div></div>';
