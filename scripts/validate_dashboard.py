@@ -16,7 +16,7 @@ def main():
         raise SystemExit("index.html and public/index.html are out of sync")
 
     required = [
-        'id="metrics"', 'id="tabs"', 'id="page"', 'opportunities.json',
+        'id="metrics"', 'id="tabs"', 'id="page"', '/api/scanner',
         "function pagePipeline()", "function pageDelivery()", "function pageQA()",
         "function pageFinance()", "function pageAI()", "function verificationWorkspace(d)",
         "function buildOffer(d,language)", "function defaultTasks(d)", "scoreOpportunityReadiness", "scoreOpportunityPriority", "Priorita:", "Skóre připravenosti", "evidenceByCheck", "blocked_canonical_reward_unreliable", "ODMĚNA NESOUHLASÍ", "canPrepareOffer", "availabilityVerified", "fundingVerified", "eligibilityVerified", "payoutVerified", "scopeConfirmed", "loginGitHub", "logoutGitHub", "runAI", "are_ops_v3",
@@ -40,7 +40,7 @@ def main():
             Path(path).unlink(missing_ok=True)
 
     api_files = sorted((ROOT / "api").glob("*.mjs"))
-    required_api = {"agent.mjs", "health.mjs", "auth-start.mjs", "auth-callback.mjs", "auth-status.mjs", "auth-logout.mjs"}
+    required_api = {"agent.mjs", "health.mjs", "auth-start.mjs", "auth-callback.mjs", "auth-status.mjs", "auth-logout.mjs", "scanner.mjs"}
     present_api = {path.name for path in api_files}
     if not required_api.issubset(present_api):
         raise SystemExit("Missing server-side API functions: " + ", ".join(sorted(required_api - present_api)))

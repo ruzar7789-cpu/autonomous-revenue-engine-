@@ -25,6 +25,9 @@
     },
     "api/sync.mjs": {
       "maxDuration": 15
+    },
+    "api/scanner.mjs": {
+      "maxDuration": 15
     }
   }
 }
