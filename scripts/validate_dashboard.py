@@ -40,7 +40,7 @@ def main():
             Path(path).unlink(missing_ok=True)
 
     api_files = sorted((ROOT / "api").glob("*.mjs"))
-    required_api = {"agent.mjs", "health.mjs", "auth-start.mjs", "auth-callback.mjs", "auth-status.mjs", "auth-logout.mjs"}
+    required_api = {"agent.mjs", "health.mjs", "auth-start.mjs", "auth-callback.mjs", "auth-status.mjs", "auth-logout.mjs", "scanner.mjs"}
     present_api = {path.name for path in api_files}
     if not required_api.issubset(present_api):
         raise SystemExit("Missing server-side API functions: " + ", ".join(sorted(required_api - present_api)))
