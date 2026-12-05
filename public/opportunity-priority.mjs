@@ -42,7 +42,7 @@ export function scoreOpportunityPriority(deal) {
   if (d.scannerStatus && d.scannerStatus === "unverified_manual_review_required") reliabilityPoints += 0;
   let riskPenalty = 0;
   const status = String(d.scannerStatus || "");
-  if (["blocked_canonical_source_closed", "blocked_canonical_source_claimed", "blocked_opire_claimed_or_in_progress"].includes(status)) riskPenalty += 40;
+  if (["blocked_canonical_source_closed", "blocked_canonical_source_claimed", "blocked_opire_claimed_or_in_progress", "blocked_canonical_reward_unreliable"].includes(status)) riskPenalty += 40;
   if (status === "multiple_canonical_sources_review_required") riskPenalty += 20;
   if (status === "duplicate_review_required") riskPenalty += 15;
   if (status === "canonical_source_lookup_failed") riskPenalty += 20;
