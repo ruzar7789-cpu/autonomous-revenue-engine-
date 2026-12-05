@@ -598,6 +598,11 @@ function saveVerification(d){
   const ref=$("verifyEvidence_"+k);
   d.verification.evidenceByCheck[k]=ref?ref.value.trim():"";
  });
+ d.feasibility.fundingVerified=d.verification.funded===true&&isValidEvidenceReference(d.verification.evidenceByCheck.funded);
+ d.feasibility.availabilityVerified=d.verification.available===true&&isValidEvidenceReference(d.verification.evidenceByCheck.available);
+ d.feasibility.eligibilityVerified=d.verification.eligibility===true&&isValidEvidenceReference(d.verification.evidenceByCheck.eligibility);
+ d.feasibility.payoutVerified=d.verification.payout===true&&isValidEvidenceReference(d.verification.evidenceByCheck.payout);
+ d.feasibility.scopeConfirmed=d.verification.criteria===true&&isValidEvidenceReference(d.verification.evidenceByCheck.criteria);
  const readiness=scoreOpportunityReadiness(d);
  if(qualifies(d)){d.status="qualified";addEvent(d,"Příležitost kvalifikována","Všech pět podmínek má samostatný důkaz. Skóre připravenosti: "+readiness.score+"/100.");}
  else{d.status="verifying";addEvent(d,"Ověření uloženo","Skóre připravenosti "+readiness.score+"/100; každá podmínka musí mít vlastní platnou referenci; případ zatím nelze nabídnout.");}
