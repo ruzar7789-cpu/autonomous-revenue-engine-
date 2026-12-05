@@ -19,7 +19,7 @@ def main():
         'id="metrics"', 'id="tabs"', 'id="page"', 'opportunities.json',
         "function pagePipeline()", "function pageDelivery()", "function pageQA()",
         "function pageFinance()", "function pageAI()", "function verificationWorkspace(d)",
-        "function buildOffer(d,language)", "function defaultTasks(d)", "scoreOpportunityReadiness", "Skóre připravenosti", "evidenceByCheck", "loginGitHub", "logoutGitHub", "runAI", "are_ops_v3",
+        "function buildOffer(d,language)", "function defaultTasks(d)", "scoreOpportunityReadiness", "scoreOpportunityPriority", "Priorita:", "Skóre připravenosti", "evidenceByCheck", "loginGitHub", "logoutGitHub", "runAI", "are_ops_v3",
     ]
     missing = [term for term in required if term not in root]
     if missing:
@@ -49,6 +49,8 @@ def main():
     subprocess.run(["node", "--check", str(ROOT / "public" / "deal-evidence.mjs")], check=True, capture_output=True, text=True)
     subprocess.run(["node", "--check", str(ROOT / "public" / "qualification.mjs")], check=True, capture_output=True, text=True)
     subprocess.run(["node", "--check", str(ROOT / "public" / "opportunity-readiness.mjs")], check=True, capture_output=True, text=True)
+    subprocess.run(["node", "--check", str(ROOT / "public" / "opportunity-feasibility.mjs")], check=True, capture_output=True, text=True)
+    subprocess.run(["node", "--check", str(ROOT / "public" / "opportunity-priority.mjs")], check=True, capture_output=True, text=True)
 
     print("Dashboard integrity OK: mirrored entrypoints, evidence gates, AI routes, and JavaScript syntax verified.")
 
