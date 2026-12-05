@@ -40,4 +40,8 @@ test("offer preparation requires all evidence plus a passing feasibility decisio
   assert.equal(canPrepareOffer(verification,{decision:"below_minimum_rate"},valid),false);
   assert.equal(canPrepareOffer(verification,{decision:"capacity_not_feasible"},valid),false);
   assert.equal(canPrepareOffer(verification,{decision:"insufficient_inputs"},valid),false);
+  assert.equal(canPrepareOffer(verification,{decision:"manual_review_required"},valid,"blocked_canonical_reward_unreliable"),false);
+  assert.equal(canPrepareOffer(verification,{decision:"manual_review_required"},valid,"blocked_canonical_source_claimed"),false);
+  assert.equal(canPrepareOffer(verification,{decision:"manual_review_required"},valid,"duplicate_review_required"),false);
+  assert.equal(canPrepareOffer(verification,{decision:"manual_review_required"},valid,"candidate_not_in_latest_scan"),false);
 });
