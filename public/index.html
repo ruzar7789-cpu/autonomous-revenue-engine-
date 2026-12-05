@@ -64,6 +64,7 @@ import { normalizeDealEvidence, isValidEvidenceReference } from "/deal-evidence.
 import { qualificationReady } from "/qualification.mjs";
 import { scoreOpportunityReadiness } from "/opportunity-readiness.mjs";
 import { evaluateOpportunityFeasibility } from "/opportunity-feasibility.mjs";
+import { scoreOpportunityPriority } from "/opportunity-priority.mjs";
 (function(){
 "use strict";
 const STORE="are_ops_v3";
@@ -268,11 +269,15 @@ function pageOpportunities(){
 }
 function dealCard(d,actions){
  const progress=progressFor(d);
- return '<article class="deal-card"><div class="row between"><div class="deal-title">'+esc(d.name)+'</div>'+stageBadge(d.status)+'</div><div class="deal-meta"><span class="badge">'+money(d.amount,d.currency)+'</span><span class="badge">'+esc(d.source||"Manuálně")+'</span></div><div class="progress"><span style="width:'+progress+'%"></span></div><p>'+esc((d.description||d.notes||"Bez popisu").slice(0,180))+'</p><div class="toolbar">'+actions+'</div></article>';
+ const priority=scoreOpportunityPriority({sourceUrl:d.sourceUrl,readinessScore:scoreOpportunityReadiness(d).score,feasibility:evaluateOpportunityFeasibility(d.feasibility||{}),verification:d.verification,rewardVerified:d.rewardVerified===true,scannerStatus:d.scannerStatus,rewardMismatch:d.rewardMismatch===true,riskFlags:d.riskFlags});
+ return '<article class="deal-card"><div class="row between"><div class="deal-title">'+esc(d.name)+'</div>'+stageBadge(d.status)+'</div><div class="tiny">Priorita: <strong>'+priority.score+'/100</strong> · '+esc(priority.label)+'</div><div class="deal-meta"><span class="badge">'+money(d.amount,d.currency)+'</span><span class="badge">'+esc(d.source||"Manuálně")+'</span></div><div class="progress"><span style="width:'+progress+'%"></span></div><p>'+esc((d.description||d.notes||"Bez popisu").slice(0,180))+'</p><div class="toolbar">'+actions+'</div></article>';
 }
 function progressFor(d){const i=STAGES.findIndex(s=>s.id===d.status);return d.status==="rejected"?0:d.status==="paid"?100:Math.max(5,Math.round((i/10)*100));}
 function pagePipeline(){
- const list=state.deals.filter(d=>!["paid","rejected"].includes(d.status));
+ const list=state.deals.filter(d=>!["paid","rejected"].includes(d.status)).sort((a,b)=>{
+  const rank=d=>scoreOpportunityPriority({sourceUrl:d.sourceUrl,readinessScore:scoreOpportunityReadiness(d).score,feasibility:evaluateOpportunityFeasibility(d.feasibility||{}),verification:d.verification,rewardVerified:d.rewardVerified===true,scannerStatus:d.scannerStatus,rewardMismatch:d.rewardMismatch===true,riskFlags:d.riskFlags}).score;
+  return rank(b)-rank(a);
+ });
  const closed=state.deals.filter(d=>["paid","rejected"].includes(d.status));
  const selected=activeDeal();
  let workspace="";
@@ -283,7 +288,7 @@ function pagePipeline(){
  }else if(selected){
   workspace='<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>'+esc(selected.name)+'</h3><p>Další krok: '+esc(nextAction(selected))+'</p></div>'+stageBadge(selected.status)+'</div><button class="primary" data-open-deal="'+esc(selected.id)+'">Otevřít pracovní modul</button></div>';
  }
- return '<div class="section-head"><div><h2>Obchodní pipeline</h2><p>Vyber případ. Ověření a návrh nabídky jsou součástí tohoto workflow.</p></div><button data-page="overview">+ Nová příležitost</button></div>'+
+ return '<div class="section-head"><div><h2>Obchodní pipeline</h2><p>Případy jsou seřazeny podle důkazů, ekonomiky, úplnosti a rizik. Pořadí je pouze pomůcka pro ruční kontrolu.</p></div><button data-page="overview">+ Nová příležitost</button></div>'+
  (list.length?'<div class="grid two">'+list.map(d=>dealCard(d,'<button class="small primary" data-open-deal="'+esc(d.id)+'">Otevřít případ</button>')).join("")+'</div>':'<div class="empty">Pipeline je prázdná. Přidej vlastní poptávku nebo importuj kandidáta.</div>')+
  (workspace?'<div class="section">'+workspace+'</div>':'')+
  '<div class="section"><div class="section-head"><h2>Uzavřené případy</h2><span class="badge">'+closed.length+'</span></div>'+(closed.length?'<div class="list">'+closed.map(d=>dealCard(d,'<button class="small ghost" data-open-deal="'+esc(d.id)+'">Detail</button>')).join("")+'</div>':'<div class="empty">Zatím žádné uzavřené případy.</div>')+'</div>';
