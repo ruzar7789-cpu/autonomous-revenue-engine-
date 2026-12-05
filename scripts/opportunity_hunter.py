@@ -508,32 +508,33 @@ def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=
 
     # Tests that inject a fake GitHub query fetcher stay fully offline unless
     # they explicitly supply an Opire fetcher.
-    if opire_fetcher is None:
-        opire_fetcher = fetch_opire_rewards if fetcher is fetch else (lambda: [])
+    if opire_fetcher is None and fetcher is fetch:
+        opire_fetcher = fetch_opire_rewards
     opire_rewards_checked = 0
     opire_candidates_found = 0
     opire_source_succeeded = False
-    try:
-        rewards = opire_fetcher()
-        if not isinstance(rewards, list):
-            raise TypeError("Opire fetcher must return a list.")
-        opire_source_succeeded = True
-        opire_rewards_checked = len(rewards)
-        for reward in rewards[:200]:
-            candidate = opire_candidate_from_reward(reward)
-            if not candidate:
-                continue
-            opire_candidates_found += 1
-            url = candidate["url"]
-            if url in found:
-                found[url] = merge_opire_metadata(found[url], candidate)
-                source_bodies[url] = url
-            else:
-                found[url] = candidate
-                source_bodies[url] = url
-    except Exception as exc:
-        failures.append({"source": "opire", "error": str(exc)[:300]})
-        print("Warning: Opire source failed: " + str(exc), file=sys.stderr)
+    if opire_fetcher is not None:
+        try:
+            rewards = opire_fetcher()
+            if not isinstance(rewards, list):
+                raise TypeError("Opire fetcher must return a list.")
+            opire_source_succeeded = True
+            opire_rewards_checked = len(rewards)
+            for reward in rewards[:200]:
+                candidate = opire_candidate_from_reward(reward)
+                if not candidate:
+                    continue
+                opire_candidates_found += 1
+                url = candidate["url"]
+                if url in found:
+                    found[url] = merge_opire_metadata(found[url], candidate)
+                    source_bodies[url] = url
+                else:
+                    found[url] = candidate
+                    source_bodies[url] = url
+        except Exception as exc:
+            failures.append({"source": "opire", "error": str(exc)[:300]})
+            print("Warning: Opire source failed: " + str(exc), file=sys.stderr)
 
     if succeeded == 0 and not opire_source_succeeded:
         raise RuntimeError("All opportunity sources failed; existing report was not replaced.")
