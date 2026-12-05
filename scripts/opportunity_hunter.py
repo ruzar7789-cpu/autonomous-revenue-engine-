@@ -512,10 +512,12 @@ def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=
         opire_fetcher = fetch_opire_rewards if fetcher is fetch else (lambda: [])
     opire_rewards_checked = 0
     opire_candidates_found = 0
+    opire_source_succeeded = False
     try:
         rewards = opire_fetcher()
         if not isinstance(rewards, list):
             raise TypeError("Opire fetcher must return a list.")
+        opire_source_succeeded = True
         opire_rewards_checked = len(rewards)
         for reward in rewards[:200]:
             candidate = opire_candidate_from_reward(reward)
@@ -533,7 +535,7 @@ def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=
         failures.append({"source": "opire", "error": str(exc)[:300]})
         print("Warning: Opire source failed: " + str(exc), file=sys.stderr)
 
-    if succeeded == 0 and opire_rewards_checked == 0:
+    if succeeded == 0 and not opire_source_succeeded:
         raise RuntimeError("All opportunity sources failed; existing report was not replaced.")
 
     items = sorted(
