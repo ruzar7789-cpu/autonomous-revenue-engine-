@@ -19,7 +19,7 @@ def main():
         'id="metrics"', 'id="tabs"', 'id="page"', 'opportunities.json',
         "function pagePipeline()", "function pageDelivery()", "function pageQA()",
         "function pageFinance()", "function pageAI()", "function verificationWorkspace(d)",
-        "function buildOffer(d,language)", "function defaultTasks(d)", "loginGitHub", "logoutGitHub", "runAI", "are_ops_v3",
+        "function buildOffer(d,language)", "function defaultTasks(d)", "scoreOpportunityReadiness", "Skóre připravenosti", "evidenceByCheck", "loginGitHub", "logoutGitHub", "runAI", "are_ops_v3",
     ]
     missing = [term for term in required if term not in root]
     if missing:
