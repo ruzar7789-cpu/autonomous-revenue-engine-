@@ -48,6 +48,7 @@ export function evaluateOpportunityFeasibility(input) {
   const ratePass = netBeforeTax >= 0 && effectiveHourlyRate >= Number(d.minimumHourlyRate);
   const verification = {
     funding: d.fundingVerified === true,
+    availability: d.availabilityVerified === true,
     payout: d.payoutVerified === true,
     eligibility: d.eligibilityVerified === true,
     scope: d.scopeConfirmed === true
