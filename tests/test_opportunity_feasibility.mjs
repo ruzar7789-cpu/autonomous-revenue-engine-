@@ -76,3 +76,18 @@ test("does not claim to include taxes or guarantee income", () => {
   assert.match(result.disclaimer, /excludes taxes/);
   assert.match(result.disclaimer, /do not verify actual payment/);
 });
+
+test("blank and null numeric inputs are rejected rather than coerced to zero", () => {
+  for (const patch of [
+    {estimatedHours: ""},
+    {grossAmount: null},
+    {directCosts: ""},
+    {platformFeePercent: ""},
+    {availableHours: null},
+    {daysUntilDeadline: ""},
+    {hoursPerDay: null},
+    {minimumHourlyRate: ""}
+  ]) {
+    assert.equal(evaluateOpportunityFeasibility({...base, ...patch}).decision, "insufficient_inputs");
+  }
+});
