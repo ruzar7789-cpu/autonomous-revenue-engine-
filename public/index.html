@@ -226,7 +226,7 @@ function pageOverview(){
  '<div class="grid two"><section class="panel"><div class="kicker">Další doporučený krok</div><h2 style="margin:7px 0">'+(d?esc(d.name):"Čeká se na první příležitost")+'</h2><p class="muted smalltext">'+esc(nextAction(d))+'</p>'+(d?'<div class="deal-meta">'+stageBadge(d.status)+'</div><button class="primary" data-open-deal="'+esc(d.id)+'">Pokračovat v případu</button>':'<button class="primary" data-page="opportunities">Projít nalezené kandidáty</button>')+'</section>'+
  '<section class="panel"><div class="kicker">Automatické vyhledávání</div><h2 style="margin:7px 0">'+state.scanner.opportunities.length+' kandidátů z posledního skenu</h2><p class="muted smalltext">Poslední změna výsledků: '+esc(dateLabel(state.scanner.generatedAt))+'</p><p class="tiny">Hodinový sken běží přes GitHub Actions. Report se přepisuje jen při skutečné změně kandidátů nebo jejich stavu; pouhá změna času nevytváří nový deployment. Financování a nárok na odměnu se ověřují u původního zadavatele.</p><button data-page="opportunities">Zkontrolovat kandidáty</button></section></div>'+
  '<div class="section"><div class="section-head"><div><h2>Pracovní moduly</h2><p>Každý modul provádí konkrétní krok, ne jen zobrazuje stav.</p></div></div><div class="grid three">'+
- moduleCard("01","Opportunity Hunter","Pravidelný GitHub scan, filtr kandidátů, import do pipeline","Automatický scanner běží")+
+ moduleCard("01","Opportunity Hunter","Pravidelný GitHub/Opire scan, filtr kandidátů, import do pipeline","Automatický scanner běží")+
  moduleCard("02","Sales Agent","Generování návrhů nabídek, schválení a evidence odeslání","Pracovní návrhář")+
  moduleCard("03","Production Agent","Rozpad zakázky na úkoly, průběh a předávací balíček","Řízení realizace")+
  moduleCard("04","QA Agent","Akceptační kontrola, testy, bezpečnost a předání","Kontrolní brány")+
@@ -242,20 +242,22 @@ function candidateHTML(x){
   const url=typeof x.url==="string"&&x.url.startsWith("https://github.com/")?x.url:"";
   const canonical=Array.isArray(x.canonical_sources)?x.canonical_sources.find(item=>typeof item?.url==="string"&&item.url.startsWith("https://github.com/")):null;
   const imported=state.deals.some(d=>d.sourceUrl===url&&url);
-  const blocked=["blocked_canonical_source_closed","blocked_canonical_source_claimed"].includes(x.status);
+  const opireClaimed=x.status==="blocked_opire_claimed_or_in_progress";
+  const blocked=["blocked_canonical_source_closed","blocked_canonical_source_claimed","blocked_opire_claimed_or_in_progress"].includes(x.status);
   const duplicate=x.status==="duplicate_review_required";
   const lookupFailed=x.status==="canonical_source_lookup_failed";
   const multipleSources=x.status==="multiple_canonical_sources_review_required";
   const checked=Array.isArray(x.canonical_sources)&&x.canonical_sources.length>0&&!x.canonical_sources.some(ref=>["lookup_failed","unknown"].includes(ref?.state));
   const canImport=x.status==="unverified_manual_review_required"&&checked&&!imported;
-  const statusLabel=x.status==="blocked_canonical_source_claimed"?"PŮVODNÍ ÚKOL JIŽ PŘIDĚLEN":blocked?"PŮVODNÍ ISSUE UZAVŘENA":duplicate?"SOUBĚŽNÉ PR EXISTUJE":multipleSources?"VÍCE ÚKOLŮ — ROZDĚLIT":lookupFailed?"PŮVODNÍ ZDROJ NELZE OVĚŘIT":!checked?"ČEKÁ NA KONTROLU ZDROJE":"NEOVĚŘENO";
+  const statusLabel=opireClaimed?"OPIRE — JIŽ NĚKDO PRACUJE":x.status==="blocked_canonical_source_claimed"?"PŮVODNÍ ÚKOL JIŽ PŘIDĚLEN":blocked?"PŮVODNÍ ISSUE UZAVŘENA":duplicate?"SOUBĚŽNÉ PR EXISTUJE":multipleSources?"VÍCE ÚKOLŮ — ROZDĚLIT":lookupFailed?"PŮVODNÍ ZDROJ NELZE OVĚŘIT":!checked?"ČEKÁ NA KONTROLU ZDROJE":"NEOVĚŘENO";
   const statusClass=blocked||lookupFailed?"red":duplicate?"amber":"amber";
-  const buttonLabel=imported?"V PIPELINE":x.status==="blocked_canonical_source_claimed"?"Blokováno — úkol přidělen":blocked?"Blokováno — zdroj uzavřen":duplicate||multipleSources?"Vyžaduje ruční rozdělení":lookupFailed?"Zdroj nedostupný":!checked?"Čeká na ověření":canImport?"Přidat do pipeline":"+ Importovat";
-  return '<article class="candidate"><div class="row between"><span class="badge blue">'+esc(x.repository||"GitHub")+'</span><span class="badge '+statusClass+'">'+statusLabel+'</span></div><h3>'+esc(x.title)+'</h3><div class="deal-meta"><span class="badge">'+esc(x.advertised_cash_reward||"Odměna neurčena")+'</span><span class="badge">Skóre '+Number(x.score||0)+'/9</span><span class="badge">'+Number(x.comments||0)+' komentářů</span></div><p class="tiny">Aktualizováno: '+esc(dateLabel(x.updated_at))+'</p>'+(x.verification_note?'<p class="tiny">'+esc(x.verification_note)+'</p>':'')+'<div class="candidate-foot">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Otevřít nalezený záznam ↗</a>':'<span class="tiny">Odkaz nedostupný</span>')+(canonical?'<a href="'+esc(canonical.url)+'" target="_blank" rel="noopener noreferrer">Původní zdroj ↗</a>':'')+'<button class="small '+(canImport?"primary":"ghost")+'" '+(!canImport?"disabled":'data-import-candidate="'+esc(url)+'"')+'>'+buttonLabel+'</button></div><p class="tiny">Bezpečně ověřený kandidát se při načtení automaticky zaeviduje jako nový případ. Financování, způsobilost a platební podmínky se stále ověřují ručně.</p></article>';
+  const buttonLabel=imported?"V PIPELINE":opireClaimed?"Blokováno — jiný zájemce":x.status==="blocked_canonical_source_claimed"?"Blokováno — úkol přidělen":blocked?"Blokováno — zdroj uzavřen":duplicate||multipleSources?"Vyžaduje ruční rozdělení":lookupFailed?"Zdroj nedostupný":!checked?"Čeká na ověření":canImport?"Přidat do pipeline":"+ Importovat";
+  const sourceLabel=Array.isArray(x.source_platforms)&&x.source_platforms.length?x.source_platforms.join(" + "):(x.source_platform||"GitHub");
+  return '<article class="candidate"><div class="row between"><span class="badge blue">'+esc(sourceLabel)+' · '+esc(x.repository||"GitHub")+'</span><span class="badge '+statusClass+'">'+statusLabel+'</span></div><h3>'+esc(x.title)+'</h3><div class="deal-meta"><span class="badge">'+esc(x.advertised_cash_reward||"Odměna neurčena")+'</span><span class="badge">Skóre '+Number(x.score||0)+'/9</span><span class="badge">'+Number(x.comments||0)+' komentářů</span></div><p class="tiny">Aktualizováno: '+esc(dateLabel(x.updated_at))+'</p>'+(x.verification_note?'<p class="tiny">'+esc(x.verification_note)+'</p>':'')+'<div class="candidate-foot">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Otevřít nalezený záznam ↗</a>':'<span class="tiny">Odkaz nedostupný</span>')+(canonical?'<a href="'+esc(canonical.url)+'" target="_blank" rel="noopener noreferrer">Původní zdroj ↗</a>':'')+'<button class="small '+(canImport?"primary":"ghost")+'" '+(!canImport?"disabled":'data-import-candidate="'+esc(url)+'"')+'>'+buttonLabel+'</button></div><p class="tiny">Bezpečně ověřený kandidát se při načtení automaticky zaeviduje jako nový případ. Financování, způsobilost a platební podmínky se stále ověřují ručně.</p></article>';
 }
 function pageOpportunities(){
  const list=state.scanner.opportunities||[];
- return '<div class="section-head"><div><h2>Opportunity Hunter</h2><p>Veřejná GitHub zadání s kandidátní odměnou. Ověřené kandidáty automaticky zaevidujeme jako nové případy; žádné automatické claimování ani závazné přihlášky.</p></div><div class="row"><button class="primary" id="refreshScan" '+(scanLoading?"disabled":"")+'>'+(scanLoading?"Načítám…":"Obnovit sken")+'</button></div></div>'+
+ return '<div class="section-head"><div><h2>Opportunity Hunter</h2><p>Veřejná GitHub bounty a Opire odměny. Ověřené zdrojové issue zaevidujeme jako neověřené případy; žádné automatické claimování ani závazné přihlášky.</p></div><div class="row"><button class="primary" id="refreshScan" '+(scanLoading?"disabled":"")+'>'+(scanLoading?"Načítám…":"Obnovit sken")+'</button></div></div>'+
  '<div class="notice">Před importem nebo nabídkou ověř u původního zdroje, že úkol není obsazený, odměna je dostupná a financovaná, jsme způsobilí, termín je reálný a způsob výplaty vyhovuje. Sken tyto skutečnosti neumí plně potvrdit.</div>'+
  '<div class="row between" style="margin:14px 0"><div class="tiny">Poslední změna reportu: '+esc(dateLabel(state.scanner.generatedAt))+' · Nalezeno: '+list.length+'</div><div class="row"><button class="small primary" id="importAllCandidates" '+(!list.some(x=>x.status==="unverified_manual_review_required"&&x.url&&Array.isArray(x.canonical_sources)&&!x.canonical_sources.some(ref=>["lookup_failed","unknown"].includes(ref?.state))&&!state.deals.some(d=>d.sourceUrl===x.url))?'disabled':'')+'>Importovat nové do pipeline</button><a href="https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/actions" target="_blank" rel="noopener noreferrer">Stav GitHub Actions ↗</a></div>'+
  (list.length?'<div class="grid two">'+list.map(candidateHTML).join("")+'</div>':'<div class="empty">Scanner zatím nemá žádné kandidáty. Zkus obnovit seznam nebo počkej na další hodinový běh.</div>')+
@@ -430,7 +432,9 @@ function candidateHasVerifiedSourceCheck(c){
   const url=typeof c?.url==="string"&&c.url.startsWith("https://github.com/")?c.url:"";
   if(!url||!candidateHasVerifiedSourceCheck(c)||state.deals.some(d=>d.sourceUrl===url))return null;
   const currency=String(c.advertised_cash_reward||"").includes("€")?"EUR":String(c.advertised_cash_reward||"").includes("£")?"GBP":"USD";
-  const d=defaultDeal({name:c.title,source:"GitHub Opportunity Hunter",sourceUrl:url,amount:0,currency,description:"Neověřený kandidát ze scanneru. Inzerovaná částka není potvrzená odměna ani hodnota pipeline. Před kvalifikací ověřit financování, dostupnost, způsobilost, akceptační kritéria a výplatu.",notes:"Scanner score: "+Number(c.score||0)+"/9; advertised reward (unverified): "+String(c.advertised_cash_reward||"not stated")+"; comments: "+Number(c.comments||0)+"; canonical source checked: "+String(c.canonical_sources.length)+" linked references."});
+  const sourceName=c.source_platform==="Opire"?"Opire":"GitHub Opportunity Hunter";
+  const d=defaultDeal({name:c.title,source:sourceName,sourceUrl:url,amount:0,currency,description:"Neověřený kandidát ze scanneru. Inzerovaná částka není potvrzená odměna ani hodnota pipeline. Před kvalifikací ověřit financování, dostupnost, způsobilost, akceptační kritéria a výplatu.",notes:"Scanner platform: "+String(c.source_platform||"GitHub")+"; score: "+Number(c.score||0)+"/9; advertised reward (unverified): "+String(c.advertised_cash_reward||"not stated")+"; comments: "+Number(c.comments||0)+"; canonical source checked: "+String(c.canonical_sources.length)+" linked references."});
+  d.scannerPlatform=String(c.source_platform||"GitHub");
   d.advertisedReward=String(c.advertised_cash_reward||"");
   d.rewardVerified=false;
   d.scannerStatus=c.status;
@@ -448,10 +452,11 @@ function candidateHasVerifiedSourceCheck(c){
     if(existing.scannerStatus!==incomingStatus){
      existing.scannerStatus=incomingStatus;
      existing.updatedAt=new Date().toISOString();
-     if(["blocked_canonical_source_closed","blocked_canonical_source_claimed"].includes(c.status)&&["new","verifying"].includes(existing.status)){
+     if(["blocked_canonical_source_closed","blocked_canonical_source_claimed","blocked_opire_claimed_or_in_progress"].includes(c.status)&&["new","verifying"].includes(existing.status)){
       existing.status="rejected";
-      existing.notes=(existing.notes?existing.notes+"\n":"")+"Automaticky zablokováno: původní zdrojová issue je uzavřená. "+String(c.verification_note||"");
-      addEvent(existing,"Kandidát zablokován","Scanner zjistil uzavřený původní zdroj. Žádná práce nebyla zahájena.");
+      const blockedNote=c.status==="blocked_opire_claimed_or_in_progress"?"Opire eviduje existujícího zájemce nebo aktivní pokus. ":"Původní zdrojová issue je uzavřená nebo již přidělená. ";
+      existing.notes=(existing.notes?existing.notes+"\n":"")+"Automaticky zablokováno: "+blockedNote+String(c.verification_note||"");
+      addEvent(existing,"Kandidát zablokován","Scanner zjistil, že úkol není volně dostupný. Žádná práce nebyla zahájena.");
       blocked++;changed=true;
      }else if(["duplicate_review_required","multiple_canonical_sources_review_required","canonical_source_lookup_failed"].includes(c.status)){
       if(existing.status==="new")existing.status="verifying";
@@ -472,7 +477,7 @@ function candidateHasVerifiedSourceCheck(c){
   }
   const currentScannerUrls=new Set((state.scanner.opportunities||[]).map(c=>String(c?.url||"")).filter(Boolean));
   for(const existing of state.deals){
-   if(existing.source!=="GitHub Opportunity Hunter")continue;
+   if(!["GitHub Opportunity Hunter","Opire"].includes(existing.source))continue;
    if(existing.rewardVerified!==true&&Number(existing.amount)!==0){
     const rewardMatch=String(existing.notes||"").match(/advertised reward(?: \(unverified\))?:\s*([^;\n]+)/i);
     if(!existing.advertisedReward&&rewardMatch)existing.advertisedReward=rewardMatch[1].trim();
