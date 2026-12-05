@@ -360,7 +360,7 @@ def canonical_reward_signatures(body):
     signatures = set()
     lines = (body or "").splitlines()
     for index, line in enumerate(lines):
-        if not re.search(r"\\b(?:bounty reward|reward|payout|payment)\\b", line, re.I):
+        if not re.search(r"\b(?:bounty reward|reward|payout|payment)\b", line, re.I):
             continue
         # Include the heading and a few following lines; canonical issues often
         # put the amount on a separate Markdown line.
