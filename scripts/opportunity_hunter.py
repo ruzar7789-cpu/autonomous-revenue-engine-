@@ -164,6 +164,66 @@ def fetch_github_reference(url):
 
 
 
+CLAIM_COMMENT_PATTERNS = tuple(re.compile(pattern, re.I) for pattern in (
+    r"^\s*/(?:opire\s+try|attempt)\b",
+    r"\b(?:i am|i'm)\s+(?:now\s+)?claiming\s+(?:this|the|[a-z0-9_.-]+)",
+    r"\bclaiming\s+(?:this|the)\s+(?:bounty|task|issue)\b",
+    r"\b(?:i am|i'm)\s+(?:now\s+)?taking\s+(?:this|the)\s+(?:bounty|task)\b",
+    r"\b(?:i am|i'm|i have|i've)\s+(?:now\s+)?(?:starting|started)\s+(?:work|implementation)\b",
+    r"\bstarting work on (?:this|the) (?:bounty|task)\b",
+    r"\bworking on (?:this|the) bounty\b",
+))
+
+
+def is_explicit_claim_comment(body):
+    """Return true only for a clear claim/start signal, not tentative interest."""
+    text = str(body or "").strip()
+    return bool(text and any(pattern.search(text) for pattern in CLAIM_COMMENT_PATTERNS))
+
+
+def fetch_github_issue_comments(url):
+    """Read public discussion comments, including PR conversation comments, without credentials."""
+    match = re.fullmatch(
+        r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(?:issues|pull)/([1-9][0-9]*)",
+        url or "",
+    )
+    if not match:
+        raise ValueError("Unsupported GitHub discussion URL.")
+    owner, repository, number = match.groups()
+    base = (
+        "https://api.github.com/repos/"
+        + urllib.parse.quote(owner, safe="")
+        + "/"
+        + urllib.parse.quote(repository, safe="")
+        + "/issues/"
+        + number
+        + "/comments"
+    )
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "autonomous-revenue-engine-discussion-verifier",
+    }
+    comments = []
+    for page in range(1, 11):
+        request = urllib.request.Request(
+            base + "?" + urllib.parse.urlencode({"per_page": 100, "page": page}),
+            headers=headers,
+        )
+        with urllib.request.urlopen(request, timeout=12) as response:
+            payload = json.load(response)
+        if not isinstance(payload, list):
+            raise ValueError("GitHub comments endpoint returned an invalid response.")
+        comments.extend(
+            item for item in payload
+            if isinstance(item, dict) and isinstance(item.get("body"), str)
+        )
+        if len(payload) < 100:
+            return comments
+    raise RuntimeError("Discussion exceeds the safe 1,000-comment verification limit.")
+
+
+
 OPIRE_REWARDS_API = "https://api.opire.dev/rewards"
 GITHUB_ISSUE_URL = re.compile(
     r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/issues/([1-9][0-9]*)"
@@ -383,7 +443,7 @@ def has_uncommitted_payment_terms(body):
     ))
 
 
-def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_reference, include_candidate_url=False):
+def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_reference, include_candidate_url=False, comments_fetcher=None):
     """Attach canonical source state and block closed or already-submitted listings."""
     sources = []
     for url in linked_github_refs(body, "" if include_candidate_url else candidate.get("url", "")):
@@ -407,7 +467,49 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                     for currency, amount in sorted(canonical_reward_signatures(source.get("body", "")))
                 ],
                 "payment_commitment_warning": has_uncommitted_payment_terms(source.get("body", "")),
+                "discussion_checked": comments_fetcher is not None,
+                "discussion_lookup_failed": False,
+                "discussion_claim_detected": False,
+                "discussion_claim_comments": [],
+                "discussion_pull_requests": [],
             })
+            if comments_fetcher is not None:
+                try:
+                    discussion_comments = comments_fetcher(url)
+                    claim_comments = [
+                        {
+                            "url": str(comment.get("html_url") or "")[:500],
+                            "user": str((comment.get("user") or {}).get("login") or "")[:100],
+                            "body": str(comment.get("body") or "")[:2_000],
+                        }
+                        for comment in discussion_comments
+                        if isinstance(comment, dict) and is_explicit_claim_comment(comment.get("body"))
+                    ]
+                    discussion_pr_urls = []
+                    for comment in discussion_comments:
+                        if not isinstance(comment, dict):
+                            continue
+                        for match in GITHUB_ISSUE_OR_PR_URL.finditer(str(comment.get("body") or "")):
+                            if match.group(3) == "pull":
+                                pr_url = match.group(0).rstrip(".,;)")
+                                if pr_url not in discussion_pr_urls and pr_url != url:
+                                    discussion_pr_urls.append(pr_url)
+                    discussion_prs = []
+                    for pr_url in discussion_pr_urls[:5]:
+                        pr = reference_fetcher(pr_url)
+                        if not isinstance(pr, dict) or pr.get("type") != "pull_request":
+                            raise ValueError("Discussion pull request could not be verified.")
+                        discussion_prs.append({
+                            "url": pr_url,
+                            "title": str(pr.get("title") or "")[:300],
+                            "state": pr.get("state", "lookup_failed"),
+                            "merged": bool(pr.get("merged", False)),
+                        })
+                    sources[-1]["discussion_claim_detected"] = bool(claim_comments)
+                    sources[-1]["discussion_claim_comments"] = claim_comments[:10]
+                    sources[-1]["discussion_pull_requests"] = discussion_prs
+                except Exception:
+                    sources[-1]["discussion_lookup_failed"] = True
         except Exception:
             sources.append({
                 "url": url,
@@ -422,6 +524,11 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
                 "reward_currencies": [],
                 "reward_signatures": [],
                 "payment_commitment_warning": False,
+                "discussion_checked": comments_fetcher is not None,
+                "discussion_lookup_failed": comments_fetcher is not None,
+                "discussion_claim_detected": False,
+                "discussion_claim_comments": [],
+                "discussion_pull_requests": [],
             })
     candidate["canonical_sources"] = sources
     if not sources:
@@ -460,8 +567,17 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
     claimed_issue = any(
         x["type"] == "issue" and (
             int(x.get("assignees_count") or 0) > 0 or
-            any(str(label).strip().lower() in claimed_labels for label in x.get("labels", []))
+            any(str(label).strip().lower() in claimed_labels for label in x.get("labels", [])) or
+            bool(x.get("discussion_claim_detected"))
         )
+        for x in sources
+    )
+    discussion_pull_request = any(
+        x.get("discussion_pull_requests")
+        for x in sources
+    )
+    discussion_lookup_failed = any(
+        x.get("discussion_lookup_failed")
         for x in sources
     )
     if closed_issue:
@@ -470,6 +586,12 @@ def verify_canonical_sources(candidate, body, reference_fetcher=fetch_github_ref
     elif claimed_issue:
         candidate["status"] = "blocked_canonical_source_claimed"
         candidate["verification_note"] = "Linked canonical source issue is assigned or marked claimed/in progress; do not import until the maintainer confirms availability."
+    elif discussion_lookup_failed:
+        candidate["status"] = "canonical_source_comments_lookup_failed"
+        candidate["verification_note"] = "Could not fully verify public discussion comments; do not treat the task as available until the comment check succeeds."
+    elif discussion_pull_request:
+        candidate["status"] = "duplicate_review_required"
+        candidate["verification_note"] = "A pull request was linked in the canonical discussion; obtain maintainer confirmation before considering new work."
     elif reward_currency_mismatch or reward_amount_mismatch or payment_commitment_warning:
         reasons = []
         if reward_currency_mismatch:
@@ -557,7 +679,7 @@ def score(item):
     return max(0, points)
 
 
-def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=None):
+def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=None, comments_fetcher=None):
     found = {}
     source_bodies = {}
     succeeded = 0
@@ -577,9 +699,12 @@ def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=
             print("Warning: query failed: " + str(exc), file=sys.stderr)
 
     # Tests that inject a fake GitHub query fetcher stay fully offline unless
-    # they explicitly supply an Opire fetcher.
-    if opire_fetcher is None and fetcher is fetch:
-        opire_fetcher = fetch_opire_rewards
+    # they explicitly supply external source fetchers.
+    if fetcher is fetch:
+        if opire_fetcher is None:
+            opire_fetcher = fetch_opire_rewards
+        if comments_fetcher is None:
+            comments_fetcher = fetch_github_issue_comments
     opire_rewards_checked = 0
     opire_candidates_found = 0
     opire_source_succeeded = False
@@ -619,7 +744,13 @@ def scan(fetcher=fetch, reference_fetcher=fetch_github_reference, opire_fetcher=
     for candidate in items[:5]:
         is_opire = "Opire" in (candidate.get("source_platforms") or [candidate.get("source_platform")])
         source_body = candidate["url"] if is_opire else source_bodies.get(candidate["url"], "")
-        verify_canonical_sources(candidate, source_body, reference_fetcher, include_candidate_url=is_opire)
+        verify_canonical_sources(
+            candidate,
+            source_body,
+            reference_fetcher,
+            include_candidate_url=is_opire,
+            comments_fetcher=comments_fetcher,
+        )
         sources = candidate.get("canonical_sources") or []
         if sources:
             candidate["comments"] = max(
