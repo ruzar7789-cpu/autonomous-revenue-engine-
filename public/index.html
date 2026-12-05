@@ -61,6 +61,10 @@ input,textarea,select{width:100%;margin-top:5px;border:1px solid #344d6c;border-
 </div>
 <script type="module">
 import { normalizeDealEvidence, isValidEvidenceReference } from "/deal-evidence.mjs";
+import { qualificationReady, canPrepareOffer } from "/qualification.mjs";
+import { scoreOpportunityReadiness } from "/opportunity-readiness.mjs";
+import { evaluateOpportunityFeasibility } from "/opportunity-feasibility.mjs";
+import { scoreOpportunityPriority } from "/opportunity-priority.mjs";
 (function(){
 "use strict";
 const STORE="are_ops_v3";
@@ -156,8 +160,16 @@ async function syncWorkspaceNow(){
 
 function reconcileStoredDeal(d){
  const result=normalizeDealEvidence(d);
- if(result.changed)addEvent(result.deal,"Stav zakázky vrácen do bezpečné fáze",result.reason+" ("+result.from+" → "+result.to+"). Původní důkaz nebyl úplný nebo platný.");
- return result.deal;
+ const deal=result.deal;
+ if(result.changed)addEvent(deal,"Stav zakázky vrácen do bezpečné fáze",result.reason+" ("+result.from+" → "+result.to+"). Původní důkaz nebyl úplný nebo platný.");
+ if(["qualified","offer_draft"].includes(deal.status)){
+  const feasibility=evaluateOpportunityFeasibility(deal.feasibility||{});
+  if(!canPrepareOffer(deal.verification,feasibility,isValidEvidenceReference,deal.scannerStatus)){
+   const from=deal.status;deal.status="verifying";
+   addEvent(deal,"Dodatečná ověřovací brána","Případ "+from+" byl vrácen k ověření, protože nemá všech pět individuálních důkazů a vyhovující ekonomickou i časovou proveditelnost. Uložený koncept nabídky zůstává zachován.");
+  }
+ }
+ return deal;
 }
 function save(){
  try{
@@ -243,15 +255,16 @@ function candidateHTML(x){
   const canonical=Array.isArray(x.canonical_sources)?x.canonical_sources.find(item=>typeof item?.url==="string"&&item.url.startsWith("https://github.com/")):null;
   const imported=state.deals.some(d=>d.sourceUrl===url&&url);
   const opireClaimed=x.status==="blocked_opire_claimed_or_in_progress";
-  const blocked=["blocked_canonical_source_closed","blocked_canonical_source_claimed","blocked_opire_claimed_or_in_progress"].includes(x.status);
+  const rewardUnreliable=x.status==="blocked_canonical_reward_unreliable";
+  const blocked=["blocked_canonical_source_closed","blocked_canonical_source_claimed","blocked_opire_claimed_or_in_progress","blocked_canonical_reward_unreliable"].includes(x.status);
   const duplicate=x.status==="duplicate_review_required";
   const lookupFailed=x.status==="canonical_source_lookup_failed";
   const multipleSources=x.status==="multiple_canonical_sources_review_required";
   const checked=Array.isArray(x.canonical_sources)&&x.canonical_sources.length>0&&!x.canonical_sources.some(ref=>["lookup_failed","unknown"].includes(ref?.state));
   const canImport=x.status==="unverified_manual_review_required"&&checked&&!imported;
-  const statusLabel=opireClaimed?"OPIRE — JIŽ NĚKDO PRACUJE":x.status==="blocked_canonical_source_claimed"?"PŮVODNÍ ÚKOL JIŽ PŘIDĚLEN":blocked?"PŮVODNÍ ISSUE UZAVŘENA":duplicate?"SOUBĚŽNÉ PR EXISTUJE":multipleSources?"VÍCE ÚKOLŮ — ROZDĚLIT":lookupFailed?"PŮVODNÍ ZDROJ NELZE OVĚŘIT":!checked?"ČEKÁ NA KONTROLU ZDROJE":"NEOVĚŘENO";
+  const statusLabel=rewardUnreliable?"ODMĚNA NESOUHLASÍ / PLATEBNÍ PODMÍNKY NEJASNÉ":opireClaimed?"OPIRE — JIŽ NĚKDO PRACUJE":x.status==="blocked_canonical_source_claimed"?"PŮVODNÍ ÚKOL JIŽ PŘIDĚLEN":blocked?"PŮVODNÍ ISSUE UZAVŘENA":duplicate?"SOUBĚŽNÉ PR EXISTUJE":multipleSources?"VÍCE ÚKOLŮ — ROZDĚLIT":lookupFailed?"PŮVODNÍ ZDROJ NELZE OVĚŘIT":!checked?"ČEKÁ NA KONTROLU ZDROJE":"NEOVĚŘENO";
   const statusClass=blocked||lookupFailed?"red":duplicate?"amber":"amber";
-  const buttonLabel=imported?"V PIPELINE":opireClaimed?"Blokováno — jiný zájemce":x.status==="blocked_canonical_source_claimed"?"Blokováno — úkol přidělen":blocked?"Blokováno — zdroj uzavřen":duplicate||multipleSources?"Vyžaduje ruční rozdělení":lookupFailed?"Zdroj nedostupný":!checked?"Čeká na ověření":canImport?"Přidat do pipeline":"+ Importovat";
+  const buttonLabel=rewardUnreliable?"Blokováno — odměnu ověřit":opireClaimed?"Blokováno — jiný zájemce":x.status==="blocked_canonical_source_claimed"?"Blokováno — úkol přidělen":blocked?"Blokováno — zdroj uzavřen":imported?"V PIPELINE":duplicate||multipleSources?"Vyžaduje ruční rozdělení":lookupFailed?"Zdroj nedostupný":!checked?"Čeká na ověření":canImport?"Přidat do pipeline":"+ Importovat";
   const sourceLabel=Array.isArray(x.source_platforms)&&x.source_platforms.length?x.source_platforms.join(" + "):(x.source_platform||"GitHub");
   return '<article class="candidate"><div class="row between"><span class="badge blue">'+esc(sourceLabel)+' · '+esc(x.repository||"GitHub")+'</span><span class="badge '+statusClass+'">'+statusLabel+'</span></div><h3>'+esc(x.title)+'</h3><div class="deal-meta"><span class="badge">'+esc(x.advertised_cash_reward||"Odměna neurčena")+'</span><span class="badge">Skóre '+Number(x.score||0)+'/9</span><span class="badge">'+Number(x.comments||0)+' komentářů</span></div><p class="tiny">Aktualizováno: '+esc(dateLabel(x.updated_at))+'</p>'+(x.verification_note?'<p class="tiny">'+esc(x.verification_note)+'</p>':'')+'<div class="candidate-foot">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Otevřít nalezený záznam ↗</a>':'<span class="tiny">Odkaz nedostupný</span>')+(canonical?'<a href="'+esc(canonical.url)+'" target="_blank" rel="noopener noreferrer">Původní zdroj ↗</a>':'')+'<button class="small '+(canImport?"primary":"ghost")+'" '+(!canImport?"disabled":'data-import-candidate="'+esc(url)+'"')+'>'+buttonLabel+'</button></div><p class="tiny">Bezpečně ověřený kandidát se při načtení automaticky zaeviduje jako nový případ. Financování, způsobilost a platební podmínky se stále ověřují ručně.</p></article>';
 }
@@ -265,11 +278,15 @@ function pageOpportunities(){
 }
 function dealCard(d,actions){
  const progress=progressFor(d);
- return '<article class="deal-card"><div class="row between"><div class="deal-title">'+esc(d.name)+'</div>'+stageBadge(d.status)+'</div><div class="deal-meta"><span class="badge">'+money(d.amount,d.currency)+'</span><span class="badge">'+esc(d.source||"Manuálně")+'</span></div><div class="progress"><span style="width:'+progress+'%"></span></div><p>'+esc((d.description||d.notes||"Bez popisu").slice(0,180))+'</p><div class="toolbar">'+actions+'</div></article>';
+ const priority=scoreOpportunityPriority({sourceUrl:d.sourceUrl,readinessScore:scoreOpportunityReadiness(d).score,feasibility:evaluateOpportunityFeasibility(d.feasibility||{}),verification:d.verification,rewardVerified:d.rewardVerified===true,scannerStatus:d.scannerStatus,rewardMismatch:d.rewardMismatch===true,riskFlags:d.riskFlags});
+ return '<article class="deal-card"><div class="row between"><div class="deal-title">'+esc(d.name)+'</div>'+stageBadge(d.status)+'</div><div class="tiny">Priorita: <strong>'+priority.score+'/100</strong> · '+esc(priority.label)+'</div><div class="deal-meta"><span class="badge">'+money(d.amount,d.currency)+'</span><span class="badge">'+esc(d.source||"Manuálně")+'</span></div><div class="progress"><span style="width:'+progress+'%"></span></div><p>'+esc((d.description||d.notes||"Bez popisu").slice(0,180))+'</p><div class="toolbar">'+actions+'</div></article>';
 }
 function progressFor(d){const i=STAGES.findIndex(s=>s.id===d.status);return d.status==="rejected"?0:d.status==="paid"?100:Math.max(5,Math.round((i/10)*100));}
 function pagePipeline(){
- const list=state.deals.filter(d=>!["paid","rejected"].includes(d.status));
+ const list=state.deals.filter(d=>!["paid","rejected"].includes(d.status)).sort((a,b)=>{
+  const rank=d=>scoreOpportunityPriority({sourceUrl:d.sourceUrl,readinessScore:scoreOpportunityReadiness(d).score,feasibility:evaluateOpportunityFeasibility(d.feasibility||{}),verification:d.verification,rewardVerified:d.rewardVerified===true,scannerStatus:d.scannerStatus,rewardMismatch:d.rewardMismatch===true,riskFlags:d.riskFlags}).score;
+  return rank(b)-rank(a);
+ });
  const closed=state.deals.filter(d=>["paid","rejected"].includes(d.status));
  const selected=activeDeal();
  let workspace="";
@@ -280,7 +297,7 @@ function pagePipeline(){
  }else if(selected){
   workspace='<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>'+esc(selected.name)+'</h3><p>Další krok: '+esc(nextAction(selected))+'</p></div>'+stageBadge(selected.status)+'</div><button class="primary" data-open-deal="'+esc(selected.id)+'">Otevřít pracovní modul</button></div>';
  }
- return '<div class="section-head"><div><h2>Obchodní pipeline</h2><p>Vyber případ. Ověření a návrh nabídky jsou součástí tohoto workflow.</p></div><button data-page="overview">+ Nová příležitost</button></div>'+
+ return '<div class="section-head"><div><h2>Obchodní pipeline</h2><p>Případy jsou seřazeny podle důkazů, ekonomiky, úplnosti a rizik. Pořadí je pouze pomůcka pro ruční kontrolu.</p></div><button data-page="overview">+ Nová příležitost</button></div>'+
  (list.length?'<div class="grid two">'+list.map(d=>dealCard(d,'<button class="small primary" data-open-deal="'+esc(d.id)+'">Otevřít případ</button>')).join("")+'</div>':'<div class="empty">Pipeline je prázdná. Přidej vlastní poptávku nebo importuj kandidáta.</div>')+
  (workspace?'<div class="section">'+workspace+'</div>':'')+
  '<div class="section"><div class="section-head"><h2>Uzavřené případy</h2><span class="badge">'+closed.length+'</span></div>'+(closed.length?'<div class="list">'+closed.map(d=>dealCard(d,'<button class="small ghost" data-open-deal="'+esc(d.id)+'">Detail</button>')).join("")+'</div>':'<div class="empty">Zatím žádné uzavřené případy.</div>')+'</div>';
@@ -452,9 +469,9 @@ function candidateHasVerifiedSourceCheck(c){
     if(existing.scannerStatus!==incomingStatus){
      existing.scannerStatus=incomingStatus;
      existing.updatedAt=new Date().toISOString();
-     if(["blocked_canonical_source_closed","blocked_canonical_source_claimed","blocked_opire_claimed_or_in_progress"].includes(c.status)&&["new","verifying"].includes(existing.status)){
+     if(["blocked_canonical_source_closed","blocked_canonical_source_claimed","blocked_opire_claimed_or_in_progress","blocked_canonical_reward_unreliable"].includes(c.status)&&["new","verifying"].includes(existing.status)){
       existing.status="rejected";
-      const blockedNote=c.status==="blocked_opire_claimed_or_in_progress"?"Opire eviduje existujícího zájemce nebo aktivní pokus. ":"Původní zdrojová issue je uzavřená nebo již přidělená. ";
+      const blockedNote=c.status==="blocked_canonical_reward_unreliable"?"Nesoulad odměny nebo nejisté platební podmínky u původního zdroje. ":c.status==="blocked_opire_claimed_or_in_progress"?"Opire eviduje existujícího zájemce nebo aktivní pokus. ":"Původní zdrojová issue je uzavřená nebo již přidělená. ";
       existing.notes=(existing.notes?existing.notes+"\n":"")+"Automaticky zablokováno: "+blockedNote+String(c.verification_note||"");
       addEvent(existing,"Kandidát zablokován","Scanner zjistil, že úkol není volně dostupný. Žádná práce nebyla zahájena.");
       blocked++;changed=true;
@@ -560,22 +577,66 @@ function verifyDeal(d){
  d.status="verifying";save();goto("pipeline");
 }
 function qualifies(d){
- const v=d.verification||{};
- return ["funded","available","eligibility","payout","criteria"].every(k=>v[k]===true)&&String(v.evidence||"").trim().length>=5;
+ return qualificationReady(d.verification||{},isValidEvidenceReference);
 }
 function saveVerification(d){
+ const description=$("readinessDescription"),deliverables=$("readinessDeliverables"),amount=$("readinessAmount"),currency=$("readinessCurrency"),deadline=$("readinessDeadline");
+ if(description)d.description=description.value.trim();
+ if(deliverables)d.deliverables=deliverables.value.trim();
+ if(amount)d.amount=Math.max(0,Number(amount.value)||0);
+ if(currency)d.currency=currency.value;
+ if(deadline)d.deadline=deadline.value;
+ d.feasibility={
+  grossAmount:d.amount,
+  currency:$( "feasCurrency")?.value||"",
+  dealCurrency:d.currency||"",
+  costCurrency:$( "feasCurrency")?.value||"",
+  estimatedHours:$( "feasHours")?.value??"",
+  directCosts:$( "feasCosts")?.value??"",
+  platformFeePercent:$( "feasFee")?.value??"",
+  availableHours:$( "feasAvailable")?.value??"",
+  daysUntilDeadline:$( "feasDays")?.value??"",
+  hoursPerDay:$( "feasPerDay")?.value??"",
+  minimumHourlyRate:$( "feasMinimum")?.value??""
+ };
  const keys=["funded","available","eligibility","payout","criteria"];
- keys.forEach(k=>{const el=$("verify_"+k);d.verification[k]=!!(el&&el.checked);});
- d.verification.evidence=$("verifyEvidence").value.trim();
- if(qualifies(d)){d.status="qualified";addEvent(d,"Příležitost kvalifikována","Všechny kontrolní body byly ručně potvrzeny. Reference: "+d.verification.evidence);}
- else{d.status="verifying";addEvent(d,"Ověření uloženo","Ověření stále není úplné; případ nelze nabídnout.");}
+ d.verification.evidenceByCheck=d.verification.evidenceByCheck||{};
+ keys.forEach(k=>{
+  const el=$("verify_"+k);
+  d.verification[k]=!!(el&&el.checked);
+  const ref=$("verifyEvidence_"+k);
+  d.verification.evidenceByCheck[k]=ref?ref.value.trim():"";
+ });
+ d.feasibility.fundingVerified=d.verification.funded===true&&isValidEvidenceReference(d.verification.evidenceByCheck.funded);
+ d.feasibility.availabilityVerified=d.verification.available===true&&isValidEvidenceReference(d.verification.evidenceByCheck.available);
+ d.feasibility.eligibilityVerified=d.verification.eligibility===true&&isValidEvidenceReference(d.verification.evidenceByCheck.eligibility);
+ d.feasibility.payoutVerified=d.verification.payout===true&&isValidEvidenceReference(d.verification.evidenceByCheck.payout);
+ d.feasibility.scopeConfirmed=d.verification.criteria===true&&isValidEvidenceReference(d.verification.evidenceByCheck.criteria);
+ d.rewardVerified=d.feasibility.fundingVerified===true&&Number(d.amount)>0&&/^[A-Z]{3}$/.test(String(d.currency||""));
+ const readiness=scoreOpportunityReadiness(d);
+ const feasibility=evaluateOpportunityFeasibility(d.feasibility);
+ if(canPrepareOffer(d.verification,feasibility,isValidEvidenceReference,d.scannerStatus)){
+  d.status="qualified";
+  addEvent(d,"Příležitost kvalifikována","Všech pět podmínek má samostatný důkaz a kapacita i ekonomika vyhovují. Skóre připravenosti: "+readiness.score+"/100.");
+ }else{
+  d.status="verifying";
+  const reason=!qualifies(d)?"Každá z pěti podmínek vyžaduje vlastní platnou referenci.":feasibility.decision!=="manual_review_required"?"Ekonomická nebo časová proveditelnost není potvrzena ("+feasibility.decision+").":"Původní zdroj je blokován, zastaralý nebo vyžaduje ruční rozdělení ("+String(d.scannerStatus||"unknown")+").";
+  addEvent(d,"Ověření uloženo","Skóre připravenosti "+readiness.score+"/100. "+reason+" Nabídku zatím nelze připravit.");
+ }
  save();render();
 }
 function verificationWorkspace(d){
+ const readiness=scoreOpportunityReadiness(d);
+ const feasibility=evaluateOpportunityFeasibility(d.feasibility||{});
+ const feasibilityLabels={insufficient_inputs:"Doplň ekonomické vstupy",capacity_not_feasible:"Kapacita nebo termín nevyhovuje",below_minimum_rate:"Pod minimální hodinovou sazbou",verification_incomplete:"Čeká na ruční ověření",manual_review_required:"Vhodné k ručnímu posouzení"};
+ const missingLabels={source:"Důvěryhodný HTTPS odkaz",scope:"Podrobný rozsah práce (min. 80 znaků)",deliverables:"Konkrétní výstupy (min. 20 znaků)",budget:"Výslovná kladná odměna a měna",deadline:"Platný budoucí termín"};
+ const scoreColor=readiness.score===100?"green":readiness.score>=60?"amber":"red";
  return '<div class="panel" style="margin-top:12px"><div class="section-head"><div><h3>Ověřovací brána</h3><p>'+esc(d.name)+'</p></div>'+stageBadge(d.status)+'</div><p class="tiny">Otevři původní zadání a potvrď každý bod na základě zdroje. Nikdy nezaškrtávej podle odhadu nebo jen podle textu scanneru.</p>'+
+ '<div class="panel" style="margin:12px 0;background:#0b192a"><div class="row between"><strong>Skóre připravenosti</strong><span class="badge '+scoreColor+'">'+readiness.score+'/100 · '+(readiness.score===100?"Úplné podklady":readiness.score>=60?"Vyžaduje doplnění":"Nedostatek údajů")+'</span></div><div class="progress" style="margin:9px 0"><span style="width:'+readiness.score+'%"></span></div>'+(readiness.missing.length?'<p class="tiny">Chybí: '+readiness.missing.map(k=>esc(missingLabels[k])).join(" · ")+'</p>':'<p class="tiny">Všech pět informačních polí je vyplněno.</p>')+'<p class="tiny">Toto skóre měří pouze úplnost vstupních údajů. Nepotvrzuje financování, dostupnost, způsobilost, výplatu ani přijetí zakázky a není zárukou příjmu.</p></div>'+
+ '<div class="panel" style="margin:12px 0;background:#0b192a"><strong>Ekonomická a časová proveditelnost</strong><p class="tiny">Vyplň pouze údaje podložené zadáním a vlastním odhadem. Výsledek je orientační, před zdaněním a nikdy automaticky nepřijímá zakázku.</p><div class="formgrid"><label>Odhad práce (hodiny)<input id="feasHours" type="number" min="0.1" step="0.1" value="'+esc(d.feasibility?.estimatedHours??"")+'"></label><label>Přímé náklady<input id="feasCosts" type="number" min="0" step="0.01" value="'+esc(d.feasibility?.directCosts??"")+'"></label><label>Poplatek platformy (%)<input id="feasFee" type="number" min="0" max="100" step="0.1" value="'+esc(d.feasibility?.platformFeePercent??"")+'"></label><label>Dostupné hodiny celkem<input id="feasAvailable" type="number" min="0" step="0.5" value="'+esc(d.feasibility?.availableHours??"")+'"></label><label>Dní do termínu<input id="feasDays" type="number" min="0" step="1" value="'+esc(d.feasibility?.daysUntilDeadline??"")+'"></label><label>Hodin denně<input id="feasPerDay" type="number" min="0" step="0.5" value="'+esc(d.feasibility?.hoursPerDay??"")+'"></label><label>Minimální čistá hodinová sazba<input id="feasMinimum" type="number" min="0" step="0.5" value="'+esc(d.feasibility?.minimumHourlyRate??"")+'"></label><label class="wide">Měna nákladů (musí odpovídat odměně)<select id="feasCurrency"><option value="">Vyber měnu</option>'+["EUR","USD","GBP"].map(c=>'<option value="'+c+'" '+(d.feasibility?.currency===c?"selected":"")+'>'+c+'</option>').join("")+'</select></label></div><div class="tiny">Stav: '+esc(feasibilityLabels[feasibility.decision]||feasibility.decision)+'</div>'+(feasibility.metrics?'<p class="tiny">Čistý výsledek před zdaněním: '+feasibility.metrics.netBeforeTax.toFixed(2)+' '+esc(feasibility.metrics.currency)+' · Efektivní sazba: '+feasibility.metrics.effectiveHourlyRate.toFixed(2)+' '+esc(feasibility.metrics.currency)+'/h · Kapacita: '+feasibility.metrics.usableCapacityHours+' h</p>':'<p class="tiny">Výpočet zatím není dostupný: '+esc(feasibility.missing.join(", "))+'</p>')+(feasibility.blockers.length?'<p class="tiny">'+feasibility.blockers.map(esc).join(" ")+'</p>':'')+'<p class="tiny">'+esc(feasibility.disclaimer)+'</p></div><div class="formgrid"><label class="wide">Popis a rozsah práce<textarea id="readinessDescription" maxlength="5000">'+esc(d.description||"")+'</textarea></label><label class="wide">Požadované výstupy / deliverables<input id="readinessDeliverables" maxlength="1000" value="'+esc(d.deliverables||"")+'" placeholder="Např. implementace, testy, dokumentace a předání"></label><label>Odměna (pouze potvrzená)<input id="readinessAmount" type="number" min="0" step="0.01" value="'+Number(d.amount||0)+'"></label><label>Měna<select id="readinessCurrency">'+["EUR","USD","GBP"].map(c=>'<option value="'+c+'" '+(d.currency===c?"selected":"")+'>'+c+'</option>').join("")+'</select></label><label>Termín dokončení<input id="readinessDeadline" type="date" value="'+esc(d.deadline||"")+'"></label></div>'+
  (safeHttpsUrl(d.sourceUrl)?'<p><a href="'+esc(safeHttpsUrl(d.sourceUrl))+'" target="_blank" rel="noopener noreferrer">Otevřít původní zadání ↗</a></p>':'')+
- [["funded","Odměna je skutečně financovaná / escrow potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<label class="checkline"><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><span><strong>'+x[1]+'</strong><span>Potvrď pouze po ověření u původního zadavatele.</span></span></label>').join("")+
- '<label style="margin-top:10px">Reference ověření / URL důkazu<input id="verifyEvidence" value="'+esc(d.verification.evidence||"")+'" placeholder="Odkaz na escrow, oficiální bounty stránku, podmínky výplaty…"></label><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit ověření</button></div></div>';
+ [["funded","Odměna i financování odpovídají zdroji / escrow je potvrzené"],["available","Úkol stále dostupný a nepřidělený"],["eligibility","Způsobilost pro německé podnikání a způsob práce ověřeny"],["payout","Způsob výplaty dostupný a vyhovující"],["criteria","Rozsah a akceptační kritéria jsou srozumitelné"]].map(x=>'<div class="checkline"><label><input id="verify_'+x[0]+'" type="checkbox" '+(d.verification[x[0]]?"checked":"")+'><strong>'+x[1]+'</strong></label><input id="verifyEvidence_'+x[0]+'" value="'+esc((d.verification.evidenceByCheck||{})[x[0]]||"")+'" placeholder="Samostatná URL / ID důkazu pro tuto podmínku"></div>').join("")+
+ '<p class="tiny">Každý bod vyžaduje vlastní dohledatelnou referenci. Jedna obecná URL nestačí. Ani skóre 100/100 nenahrazuje těchto pět kontrol.</p><div class="toolbar">'+(d.status==="new"?'<button class="ghost" id="startVerification">Zahájit ověřování</button>':'')+'<button class="primary" id="saveVerification">Uložit podklady a ověření</button></div></div>';
 }
 function saveDealEdits(d){
  const desc=$("dealDescription");if(desc)d.description=desc.value.trim();
@@ -664,10 +725,10 @@ $("page").addEventListener("click",async e=>{
  if(e.target.id==="generateOffer"&&d){saveDealEdits(d);d.offerLanguage=$("offerLanguage").value;d.offerText=buildOffer(d,d.offerLanguage);$("offerText").value=d.offerText;save();return;}
  if(e.target.id==="copyOffer"){const t=$("offerText");if(t){t.select();try{await navigator.clipboard.writeText(t.value);alert("Návrh zkopírován.");}catch{alert("Označ text a zkopíruj jej ručně.");}}return;}
  if(e.target.id==="saveOffer"&&d){saveDealEdits(d);d.offerText=$("offerText").value;addEvent(d,"Návrh nabídky uložen","Text zůstává konceptem, nebyl odeslán.");save();render();return;}
- if(e.target.id==="markOfferReady"&&d){saveDealEdits(d);d.offerText=$("offerText").value;d.status="offer_draft";addEvent(d,"Nabídka připravena","Návrh je uložen; před odesláním vyžaduje kontrolu člověkem.");save();render();return;}
- if(e.target.id==="markOfferSent"&&d){const ref=$("offerSentRef").value.trim();if(!isValidEvidenceReference(ref)){alert("Doplň platnou referenci skutečně odeslané nabídky (alespoň 6 znaků).");return;}d.offerSentRef=ref;d.status="offer_sent";addEvent(d,"Nabídka odeslána","Operátor potvrdil skutečné ruční odeslání. Reference: "+ref);save();render();return;}
- if(e.target.id==="confirmAcceptance"&&d){const accept=$("buyerAcceptanceRef").value.trim(),fund=$("fundingTermsRef").value.trim();if(!isValidEvidenceReference(accept)||!isValidEvidenceReference(fund)){alert("Doplň platnou referenci písemného přijetí i funding/platebních podmínek (alespoň 6 znaků, nikoli zástupný text).");return;}if(!confirm("Potvrzuješ, že zadavatel písemně přijal nabídku a že platební podmínky/escrow byly skutečně ověřeny?"))return;d.buyerAcceptanceRef=accept;d.fundingTermsRef=fund;d.acceptanceConfirmed=true;d.status="accepted";addEvent(d,"Zakázka přijata","Operátor potvrdil písemné přijetí a ověřené platební podmínky; reference jsou uloženy.");save();goto("delivery");return;}
- if(e.target.id==="createPlan"&&d){if(!d.acceptanceConfirmed||!isValidEvidenceReference(d.buyerAcceptanceRef)||!isValidEvidenceReference(d.fundingTermsRef)){alert("Chybí potvrzené písemné přijetí nebo ověřené platební podmínky.");return;}d.tasks=defaultTasks(d);d.status="in_progress";addEvent(d,"Realizace zahájena","Vytvořen základní plán šesti úkolů po doloženém přijetí.");save();render();return;}
+ if(e.target.id==="markOfferReady"&&d){if(!canPrepareOffer(d.verification,evaluateOpportunityFeasibility(d.feasibility||{}),isValidEvidenceReference,d.scannerStatus)){alert("Nabídka zůstává blokována: ověř důkazy, ekonomickou proveditelnost a dostupnost původního zdroje.");return;}saveDealEdits(d);d.offerText=$("offerText").value;d.status="offer_draft";addEvent(d,"Nabídka připravena","Návrh je uložen; před odesláním vyžaduje kontrolu člověkem.");save();render();return;}
+ if(e.target.id==="markOfferSent"&&d){if(!canPrepareOffer(d.verification,evaluateOpportunityFeasibility(d.feasibility||{}),isValidEvidenceReference,d.scannerStatus)){alert("Odeslání nabídky je blokováno: některá ověřovací brána již není splněna.");return;}const ref=$("offerSentRef").value.trim();if(!isValidEvidenceReference(ref)){alert("Doplň platnou referenci skutečně odeslané nabídky (alespoň 6 znaků).");return;}d.offerSentRef=ref;d.status="offer_sent";addEvent(d,"Nabídka odeslána","Operátor potvrdil skutečné ruční odeslání. Reference: "+ref);save();render();return;}
+ if(e.target.id==="confirmAcceptance"&&d){if(!canPrepareOffer(d.verification,evaluateOpportunityFeasibility(d.feasibility||{}),isValidEvidenceReference,d.scannerStatus)){alert("Přijetí nelze potvrdit: chybí důkazy, ekonomická/časová proveditelnost nebo původní zdroj vykazuje blokaci. Znovu ověř původní zadání.");return;}const accept=$("buyerAcceptanceRef").value.trim(),fund=$("fundingTermsRef").value.trim();if(!isValidEvidenceReference(accept)||!isValidEvidenceReference(fund)){alert("Doplň platnou referenci písemného přijetí i funding/platebních podmínek (alespoň 6 znaků, nikoli zástupný text).");return;}if(!confirm("Potvrzuješ, že zadavatel písemně přijal nabídku a že platební podmínky/escrow byly skutečně ověřeny?"))return;d.buyerAcceptanceRef=accept;d.fundingTermsRef=fund;d.acceptanceConfirmed=true;d.status="accepted";addEvent(d,"Zakázka přijata","Operátor potvrdil písemné přijetí a ověřené platební podmínky; reference jsou uloženy.");save();goto("delivery");return;}
+ if(e.target.id==="createPlan"&&d){if(!canPrepareOffer(d.verification,evaluateOpportunityFeasibility(d.feasibility||{}),isValidEvidenceReference,d.scannerStatus)){alert("Realizaci nelze zahájit: ověřovací nebo ekonomická brána již není splněna.");return;}if(!d.acceptanceConfirmed||!isValidEvidenceReference(d.buyerAcceptanceRef)||!isValidEvidenceReference(d.fundingTermsRef)){alert("Chybí potvrzené písemné přijetí nebo ověřené platební podmínky.");return;}d.tasks=defaultTasks(d);d.status="in_progress";addEvent(d,"Realizace zahájena","Vytvořen základní plán šesti úkolů po doloženém přijetí.");save();render();return;}
  if(e.target.id==="addTask"&&d){const name=$("newTaskName").value.trim();const detail=$("newTaskDetail").value.trim();if(!name){alert("Zadej název vlastního úkolu.");return;}if(d.status!=="in_progress"){alert("Vlastní úkoly lze přidávat pouze během realizace.");return;}d.tasks.push({id:mkId(),name,detail:detail||"Dokončit a ověřit výsledek úkolu.",done:false});addEvent(d,"Přidán vlastní úkol",name);save();render();return;}
  if(e.target.id==="resetTasks"&&d){if(!confirm("Obnovit realizační plán? Již dokončené úkoly se resetují."))return;d.tasks=defaultTasks(d);addEvent(d,"Plán obnoven","Úkoly byly vráceny do výchozího stavu.");save();render();return;}
  if(e.target.id==="moveToQA"&&d){if(!d.tasks.length||d.tasks.some(t=>!t.done)){alert("Nejdřív dokonči všechny úkoly.");return;}d.status="qa";d.qa={};addEvent(d,"Předáno do QA","Realizační plán dokončen; čeká na kontrolu.");save();goto("qa");return;}

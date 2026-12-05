@@ -116,7 +116,14 @@ export function createSyncHandler(options = {}) {
       if (!owner || typeof owner !== "string") {
         return json({ error: "Authorized GitHub sign-in required." }, 401);
       }
-      if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      // Vercel Blob OIDC uses the short-lived VERCEL_OIDC_TOKEN together with
+      // BLOB_STORE_ID. Keep the static token as a migration/local fallback, but
+      // fail closed unless one complete credential mode is available.
+      const hasOidcCredentials = Boolean(
+        process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID
+      );
+      const hasStaticCredentials = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+      if (!hasOidcCredentials && !hasStaticCredentials) {
         return json({ error: "Private sync storage is not configured." }, 503);
       }
 
