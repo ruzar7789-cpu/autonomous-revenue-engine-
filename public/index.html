@@ -270,7 +270,7 @@ function candidateHTML(x){
 }
 function pageOpportunities(){
  const list=state.scanner.opportunities||[];
- return '<div class="section-head"><div><h2>Opportunity Hunter</h2><p>Veřejná GitHub bounty a Opire odměny. Ověřené zdrojové issue zaevidujeme jako neověřené případy; žádné automatické claimování ani závazné přihlášky.</p></div><div class="row"><button class="primary" id="refreshScan" '+(scanLoading?"disabled":"")+'>'+(scanLoading?"Načítám…":"Obnovit sken")+'</button></div></div>'+
+ return '<div class="section-head"><div><h2>Opportunity Hunter</h2><p>Veřejná GitHub bounty a Opire odměny. Ověřené zdrojové issue zaevidujeme jako neověřené případy; žádné automatické claimování ani závazné přihlášky.</p></div><div class="row"><button class="primary" id="refreshScan" '+(scanLoading?"disabled":"")+'>'+(scanLoading?"Skenuji…":"Spustit nový sken")+'</button></div></div>'+
  '<div class="notice">Před importem nebo nabídkou ověř u původního zdroje, že úkol není obsazený, odměna je dostupná a financovaná, jsme způsobilí, termín je reálný a způsob výplaty vyhovuje. Sken tyto skutečnosti neumí plně potvrdit.</div>'+
  '<div class="row between" style="margin:14px 0"><div class="tiny">Poslední změna reportu: '+esc(dateLabel(state.scanner.generatedAt))+' · Nalezeno: '+list.length+'</div><div class="row"><button class="small primary" id="importAllCandidates" '+(!list.some(x=>x.status==="unverified_manual_review_required"&&x.url&&Array.isArray(x.canonical_sources)&&!x.canonical_sources.some(ref=>["lookup_failed","unknown"].includes(ref?.state))&&!state.deals.some(d=>d.sourceUrl===x.url))?'disabled':'')+'>Importovat nové do pipeline</button><a href="https://github.com/ruzar7789-cpu/autonomous-revenue-engine-/actions" target="_blank" rel="noopener noreferrer">Stav GitHub Actions ↗</a></div>'+
  (list.length?'<div class="grid two">'+list.map(candidateHTML).join("")+'</div>':'<div class="empty">Scanner zatím nemá žádné kandidáty. Zkus obnovit seznam nebo počkej na další hodinový běh.</div>')+
@@ -563,14 +563,36 @@ function candidateHasVerifiedSourceCheck(c){
  }
  if(state.activePage==="ai")render();
 }
-async function loadScanner(){
+async function loadScanner(runNow=false){
  if(scanLoading)return;scanLoading=true;render();
+ const previousGeneratedAt=state.scanner.generatedAt;
+ const readReport=async()=>{
+  const response=await fetch("/api/scanner?ts="+Date.now(),{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok)throw new Error("Načtení reportu HTTP "+response.status);
+  return response.json();
+ };
  try{
-  const r=await fetch("/opportunities.json?ts="+Date.now(),{cache:"no-store"});
-  if(!r.ok)throw new Error("Scanner report HTTP "+r.status);
-  const x=await r.json();state.scanner={generatedAt:x.generated_at||null,count:Number(x.count)||0,opportunities:Array.isArray(x.opportunities)?x.opportunities:[]};
-   reconcileScannerPipeline();
- }catch(e){state.scanner.opportunities=[];state.scanner.error=String(e.message||e);}
+  if(runNow){
+   const trigger=await fetch("/api/scanner",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"});
+   const queued=await trigger.json().catch(()=>({}));
+   if(!trigger.ok)throw new Error(queued.error||"Spuštění skenu HTTP "+trigger.status);
+   let latest=null;
+   for(let attempt=0;attempt<24;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    latest=await readReport();
+    if(latest.generated_at&&latest.generated_at!==previousGeneratedAt)break;
+   }
+   if(!latest)latest=await readReport();
+   state.scanner={generatedAt:latest.generated_at||null,count:Number(latest.count)||0,opportunities:Array.isArray(latest.opportunities)?latest.opportunities:[]};
+   state.scanner.scanMessage=latest.generated_at&&latest.generated_at!==previousGeneratedAt
+    ?"Nový report byl načten z "+(latest.report_branch||"GitHub")+"."
+    :"Sken byl spuštěn. Nový report zatím není publikován; může ještě běžet.";
+  }else{
+   const latest=await readReport();
+   state.scanner={generatedAt:latest.generated_at||null,count:Number(latest.count)||0,opportunities:Array.isArray(latest.opportunities)?latest.opportunities:[]};
+  }
+  reconcileScannerPipeline();
+ }catch(e){state.scanner.error=String(e.message||e);}
  scanLoading=false;save();render();
 }
 function verifyDeal(d){
@@ -718,7 +740,7 @@ $("page").addEventListener("click",async e=>{
  }
  if(e.target.id==="copyAI"){try{await navigator.clipboard.writeText(aiUi.output);alert("AI výstup zkopírován.");}catch{alert("Zkopíruj výstup ručně.");}return;}
  if(e.target.id==="saveAIToDeal"){const target=getDeal(aiUi.dealId||state.activeDealId);if(!target||!aiUi.output)return;target.aiNotes=(target.aiNotes?target.aiNotes+"\n\n--- AI "+new Date().toLocaleString("cs-CZ")+" ---\n":"")+aiUi.output;addEvent(target,"AI výstup uložen do případu",aiUi.agent+" · pouze návrh");save();alert("Výstup uložen do lokálního případu.");return;}
- if(e.target.id==="refreshScan"){loadScanner();return;}
+ if(e.target.id==="refreshScan"){loadScanner(true);return;}
  if(e.target.id==="importAllCandidates"){importAllCandidates();return;}
  if(e.target.id==="startVerification"&&d){d.status="verifying";addEvent(d,"Zahájeno ověření","Kontrolní body se nyní ověřují u původního zadavatele.");save();render();return;}
  if(e.target.id==="saveVerification"&&d){saveVerification(d);return;}
