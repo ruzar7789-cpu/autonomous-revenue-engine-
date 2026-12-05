@@ -356,6 +356,7 @@ class ScannerTests(unittest.TestCase):
         self.assertFalse(is_explicit_claim_comment("Could you confirm whether this is still available?"))
         self.assertTrue(is_explicit_claim_comment("/opire try"))
         self.assertTrue(is_explicit_claim_comment("I'm claiming this task."))
+        self.assertTrue(is_explicit_claim_comment("Hi — claiming this one per BOUNTIES.md."))
         self.assertTrue(is_explicit_claim_comment("I am starting work on the bounty now."))
 
     def test_pull_request_linked_in_discussion_requires_duplicate_review(self):
