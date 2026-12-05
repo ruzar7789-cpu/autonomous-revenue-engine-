@@ -14,6 +14,7 @@ const base = {
   hoursPerDay: 3,
   minimumHourlyRate: 20,
   fundingVerified: true,
+  availabilityVerified: true,
   payoutVerified: true,
   eligibilityVerified: true,
   scopeConfirmed: true
@@ -47,6 +48,11 @@ test("unverified funding, payout, eligibility or scope prevents green light", ()
   const result = evaluateOpportunityFeasibility({...base, fundingVerified: false, payoutVerified: false});
   assert.equal(result.decision, "verification_incomplete");
   assert.deepEqual(result.missingVerification, ["funding", "payout"]);
+});
+test("unverified availability also prevents manual-review readiness", () => {
+  const result = evaluateOpportunityFeasibility({...base, availabilityVerified: false});
+  assert.equal(result.decision, "verification_incomplete");
+  assert.deepEqual(result.missingVerification, ["availability"]);
 });
 test("currency mismatch fails closed", () => {
   const result = evaluateOpportunityFeasibility({...base, costCurrency: "USD"});
