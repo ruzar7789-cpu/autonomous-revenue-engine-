@@ -589,6 +589,7 @@ function saveVerification(d){
  d.feasibility={
   grossAmount:d.amount,
   currency:$( "feasCurrency")?.value||"",
+  dealCurrency:d.currency||"",
   costCurrency:$( "feasCurrency")?.value||"",
   estimatedHours:$( "feasHours")?.value??"",
   directCosts:$( "feasCosts")?.value??"",
