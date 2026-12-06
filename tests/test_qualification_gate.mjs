@@ -11,7 +11,7 @@ const complete = {
 test("qualification requires six affirmative checks and six individual evidence references",()=>{
  assert.equal(qualificationReady(complete,validRef),true);
 });
-test("a single missing evidence reference blocks qualification",()=>{
+test("a missing device compatibility evidence reference blocks qualification",()=>{
  const value=structuredClone(complete); delete value.evidenceByCheck.deviceFit;
  assert.equal(qualificationReady(value,validRef),false);
 });
@@ -33,7 +33,7 @@ test("invalid validator fails closed",()=>{
 
 
 test("offer preparation requires all evidence plus a passing feasibility decision", () => {
-  const verification = {funded:true,available:true,eligibility:true,payout:true,criteria:true,evidenceByCheck:Object.fromEntries(["funded","available","eligibility","payout","criteria","deviceFit"].map(key=>[key,"https://example.com/"+key]))};
+  const verification = {funded:true,available:true,eligibility:true,payout:true,criteria:true,deviceFit:true,evidenceByCheck:Object.fromEntries(["funded","available","eligibility","payout","criteria","deviceFit"].map(key=>[key,"https://example.com/"+key]))};
   const valid = value => typeof value === "string" && value.startsWith("https://");
   assert.equal(canPrepareOffer(verification,{decision:"manual_review_required"},valid),true);
   assert.equal(canPrepareOffer(verification,{decision:"verification_incomplete"},valid),false);
