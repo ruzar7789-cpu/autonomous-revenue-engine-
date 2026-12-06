@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T01:08:24.531011+00:00",
+  "generated_at": "2026-12-06T01:14:09.253916+00:00",
   "source": "GitHub public issue search + Opire public rewards API",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
@@ -42,7 +42,12 @@
           "comments": 1,
           "reward_currencies": [],
           "reward_signatures": [],
-          "payment_commitment_warning": false
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": false,
+          "discussion_claim_detected": false,
+          "discussion_claim_comments": [],
+          "discussion_pull_requests": []
         }
       ],
       "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
@@ -81,10 +86,97 @@
           "comments": 120,
           "reward_currencies": [],
           "reward_signatures": [],
-          "payment_commitment_warning": false
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": false,
+          "discussion_claim_detected": true,
+          "discussion_claim_comments": [
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4457111864",
+              "user": "shuibui",
+              "body": "/opire try"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4457159806",
+              "user": "shuibui",
+              "body": "/opire try"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4465197868",
+              "user": "Ikalus1988",
+              "body": "/opire try"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4551592586",
+              "user": "shehzada9933",
+              "body": "/opire try"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4609870108",
+              "user": "sharmao07",
+              "body": "/opire try"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4707038114",
+              "user": "XananasX7",
+              "body": "/try\n\nWorking on this bounty. I'll be submitting a comprehensive Windows support research document including WinFsp architecture, build plan, and implementation roadmap."
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4753905489",
+              "user": "swaastik360",
+              "body": "/attempt \r\n"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-5861023939",
+              "user": "kaiserimperor0001-max",
+              "body": "/opire try"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-5933278177",
+              "user": "oriondrayke",
+              "body": "/opire try"
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-6082856891",
+              "user": "Liladizilla",
+              "body": "/opire try"
+            }
+          ],
+          "discussion_pull_requests": [
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/20",
+              "title": "feat: add Windows WinFsp research — typed stub module + comprehensive docs",
+              "state": "open",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/3",
+              "title": "docs: add Windows support implementation research",
+              "state": "open",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/56",
+              "title": "docs: add Windows support implementation research",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/58",
+              "title": "feat(windows): add WinFsp mount bridge helpers and implementation architecture",
+              "state": "open",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/radumarias/rencfs/pull/64",
+              "title": "docs: add Windows support implementation research note (#3)",
+              "state": "closed",
+              "merged": false
+            }
+          ]
         }
       ],
-      "verification_note": "A linked implementation pull request exists; obtain maintainer confirmation before considering new work."
+      "verification_note": "A pull request was linked in the canonical discussion; obtain maintainer confirmation before considering new work."
     },
     {
       "title": "💰 Toyol Paid Tasks — kerja ejen, bukan iklan jawatan kosong",
@@ -96,7 +188,7 @@
       "labels": [],
       "advertised_cash_reward": "$200",
       "score": 6,
-      "status": "multiple_canonical_sources_review_required",
+      "status": "duplicate_review_required",
       "canonical_sources": [
         {
           "url": "https://github.com/BasedHardware/omi/issues/14453",
@@ -113,7 +205,25 @@
           "comments": 7,
           "reward_currencies": [],
           "reward_signatures": [],
-          "payment_commitment_warning": false
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": false,
+          "discussion_claim_detected": false,
+          "discussion_claim_comments": [],
+          "discussion_pull_requests": [
+            {
+              "url": "https://github.com/BasedHardware/omi/pull/20502",
+              "title": "feat: 14453",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/BasedHardware/omi/pull/21133",
+              "title": "Fix #14453: [Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
+              "state": "open",
+              "merged": false
+            }
+          ]
         },
         {
           "url": "https://github.com/dictation-toolbox/Caster/issues/814",
@@ -131,7 +241,12 @@
           "comments": 24,
           "reward_currencies": [],
           "reward_signatures": [],
-          "payment_commitment_warning": false
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": false,
+          "discussion_claim_detected": false,
+          "discussion_claim_comments": [],
+          "discussion_pull_requests": []
         },
         {
           "url": "https://github.com/gajus/flow-runtime/issues/165",
@@ -148,10 +263,15 @@
           "comments": 6,
           "reward_currencies": [],
           "reward_signatures": [],
-          "payment_commitment_warning": false
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": false,
+          "discussion_claim_detected": false,
+          "discussion_claim_comments": [],
+          "discussion_pull_requests": []
         }
       ],
-      "verification_note": "Multiple distinct original tasks are linked; split and qualify each task individually before any pipeline admission."
+      "verification_note": "A pull request was linked in the canonical discussion; obtain maintainer confirmation before considering new work."
     },
     {
       "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
@@ -189,7 +309,43 @@
           "comments": 16,
           "reward_currencies": [],
           "reward_signatures": [],
-          "payment_commitment_warning": false
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": false,
+          "discussion_claim_detected": false,
+          "discussion_claim_comments": [],
+          "discussion_pull_requests": [
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/6",
+              "title": "Add Mastra pre-pay x402 check example",
+              "state": "closed",
+              "merged": true
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/8",
+              "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/11",
+              "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/13",
+              "title": "examples: Mastra agent checks an x402 endpoint before paying",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/15",
+              "title": "feat(examples): add Mastra pre-pay check for an x402 endpoint",
+              "state": "closed",
+              "merged": false
+            }
+          ]
         }
       ],
       "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
@@ -230,7 +386,43 @@
           "comments": 20,
           "reward_currencies": [],
           "reward_signatures": [],
-          "payment_commitment_warning": false
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": false,
+          "discussion_claim_detected": false,
+          "discussion_claim_comments": [],
+          "discussion_pull_requests": [
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/4",
+              "title": "Example: CrewAI pre-pay check of an x402 endpoint",
+              "state": "closed",
+              "merged": true
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/5",
+              "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/7",
+              "title": "Example: CrewAI pre-pay check of an x402 endpoint",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/9",
+              "title": "feat(examples): CrewAI agent checks an x402 endpoint before paying",
+              "state": "closed",
+              "merged": false
+            },
+            {
+              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/10",
+              "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
+              "state": "closed",
+              "merged": false
+            }
+          ]
         }
       ],
       "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
