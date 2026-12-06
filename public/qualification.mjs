@@ -1,4 +1,4 @@
-export const QUALIFICATION_CHECKS = ["funded","available","eligibility","payout","criteria"];
+export const QUALIFICATION_CHECKS = ["funded","available","eligibility","payout","criteria","deviceFit"];
 
 export function qualificationReady(verification, isValidReference) {
   const value = verification && typeof verification === "object" ? verification : {};
