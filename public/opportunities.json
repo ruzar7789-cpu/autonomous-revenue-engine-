@@ -1,13 +1,61 @@
 {
-  "generated_at": "2026-12-06T01:14:09.253916+00:00",
+  "generated_at": "2026-12-12T08:17:02.184886+00:00",
   "source": "GitHub public issue search + Opire public rewards API",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
-  "opire_rewards_checked": 5,
-  "opire_candidates_found": 5,
+  "opire_rewards_checked": 6,
+  "opire_candidates_found": 6,
   "query_failures": [],
-  "count": 6,
+  "count": 10,
   "opportunities": [
+    {
+      "title": "Add pagination to Application List view page",
+      "url": "https://github.com/HHS/simpler-grants-gov/issues/6832",
+      "repository": "HHS/simpler-grants-gov",
+      "created_at": "2025-10-23T17:10:50Z",
+      "updated_at": "2026-12-11T15:15:30Z",
+      "comments": 10,
+      "labels": [
+        "enhancement",
+        "good first issue",
+        "bounty",
+        "bounty:M",
+        "status: open bounty"
+      ],
+      "advertised_cash_reward": "$150",
+      "score": 7,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
+    {
+      "title": "[bounty] benchmark-ingest",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1843",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-12T08:04:51Z",
+      "updated_at": "2026-12-12T08:04:51Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$250",
+      "score": 6,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
+    {
+      "title": "[bounty] Binary64 conversion makes an invertible integer matrix singular",
+      "url": "https://github.com/bad-antics/lateralus-lang/issues/1842",
+      "repository": "bad-antics/lateralus-lang",
+      "created_at": "2026-12-12T08:01:45Z",
+      "updated_at": "2026-12-12T08:01:45Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$10",
+      "score": 6,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
     {
       "title": "c1work",
       "url": "https://github.com/rodrigompy/bugb/issues/1",
@@ -58,7 +106,7 @@
       "repository": "radumarias/rencfs",
       "created_at": "2024-07-30T17:46:26.532000+00:00",
       "updated_at": "2024-07-30T17:46:26.532000+00:00",
-      "comments": 120,
+      "comments": 131,
       "labels": [
         "Opire"
       ],
@@ -83,7 +131,7 @@
           "closed_at": null,
           "assignees_count": 0,
           "labels": [],
-          "comments": 120,
+          "comments": 131,
           "reward_currencies": [],
           "reward_signatures": [],
           "payment_commitment_warning": false,
@@ -183,95 +231,36 @@
       "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/4",
       "repository": "ilhamraduanbis-source/toyol-digital",
       "created_at": "2026-11-10T02:36:32Z",
-      "updated_at": "2026-12-05T23:58:11Z",
-      "comments": 24,
+      "updated_at": "2026-12-12T05:45:04Z",
+      "comments": 1,
       "labels": [],
-      "advertised_cash_reward": "$200",
+      "advertised_cash_reward": "$300",
       "score": 6,
-      "status": "duplicate_review_required",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/BasedHardware/omi/issues/14453",
-          "type": "issue",
-          "title": "[Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "retrieval-action",
-            "p2"
-          ],
-          "comments": 7,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": [
-            {
-              "url": "https://github.com/BasedHardware/omi/pull/20502",
-              "title": "feat: 14453",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/BasedHardware/omi/pull/21133",
-              "title": "Fix #14453: [Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
-              "state": "open",
-              "merged": false
-            }
-          ]
-        },
-        {
-          "url": "https://github.com/dictation-toolbox/Caster/issues/814",
-          "type": "issue",
-          "title": "Integration with OS accessibility APIs",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "New Feature",
-            "Accessibility",
-            ":dollar: Funded on Issuehunt"
-          ],
-          "comments": 24,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": []
-        },
-        {
-          "url": "https://github.com/gajus/flow-runtime/issues/165",
-          "type": "issue",
-          "title": "webpack loader",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "enhancement",
-            ":dollar: Funded on Issuehunt"
-          ],
-          "comments": 6,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": []
-        }
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Example: an agent framework buys a job with a seller bond and claims it when nothing arrives",
+      "url": "https://github.com/agent402-dev/agent402-toolkit/issues/26",
+      "repository": "agent402-dev/agent402-toolkit",
+      "created_at": "2026-12-08T14:08:24.356000+00:00",
+      "updated_at": "2026-12-08T14:08:24.356000+00:00",
+      "comments": 0,
+      "labels": [
+        "Opire"
       ],
-      "verification_note": "A pull request was linked in the canonical discussion; obtain maintainer confirmation before considering new work."
+      "advertised_cash_reward": "$100.00",
+      "score": 2,
+      "status": "blocked_opire_claimed_or_in_progress",
+      "source_platform": "Opire",
+      "source_platforms": [
+        "Opire"
+      ],
+      "opire_listing_id": "01M9AZQW943VYMC9ND6JS80Y4V",
+      "opire_claimer_count": 22,
+      "opire_trying_count": 35,
+      "opire_reward_currency": "USD",
+      "canonical_sources": [],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
     },
     {
       "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
@@ -279,76 +268,23 @@
       "repository": "agent402-dev/agent402-toolkit",
       "created_at": "2026-12-05T09:30:13.002000+00:00",
       "updated_at": "2026-12-05T09:30:13.002000+00:00",
-      "comments": 16,
+      "comments": 0,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$50.00",
       "score": 2,
-      "status": "blocked_canonical_source_closed",
+      "status": "blocked_opire_claimed_or_in_progress",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
       ],
       "opire_listing_id": "01M92RMB4A8R14MEQ87QXFGK8M",
-      "opire_claimer_count": 7,
-      "opire_trying_count": 10,
+      "opire_claimer_count": 9,
+      "opire_trying_count": 13,
       "opire_reward_currency": "USD",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/agent402-dev/agent402-toolkit/issues/3",
-          "type": "issue",
-          "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
-          "state": "closed",
-          "merged": false,
-          "closed_at": "2026-12-05T14:40:21Z",
-          "assignees_count": 0,
-          "labels": [
-            "💰 Reward"
-          ],
-          "comments": 16,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": [
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/6",
-              "title": "Add Mastra pre-pay x402 check example",
-              "state": "closed",
-              "merged": true
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/8",
-              "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/11",
-              "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/13",
-              "title": "examples: Mastra agent checks an x402 endpoint before paying",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/15",
-              "title": "feat(examples): add Mastra pre-pay check for an x402 endpoint",
-              "state": "closed",
-              "merged": false
-            }
-          ]
-        }
-      ],
-      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
+      "canonical_sources": [],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
     },
     {
       "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
@@ -356,76 +292,23 @@
       "repository": "agent402-dev/agent402-toolkit",
       "created_at": "2026-12-05T09:29:46.059000+00:00",
       "updated_at": "2026-12-05T09:29:46.059000+00:00",
-      "comments": 20,
+      "comments": 0,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$100.00",
       "score": 2,
-      "status": "blocked_canonical_source_closed",
+      "status": "blocked_opire_claimed_or_in_progress",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
       ],
       "opire_listing_id": "01M92RKGTBVWPVEBWFHKWJ8R8Z",
-      "opire_claimer_count": 9,
-      "opire_trying_count": 14,
+      "opire_claimer_count": 11,
+      "opire_trying_count": 22,
       "opire_reward_currency": "USD",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/agent402-dev/agent402-toolkit/issues/2",
-          "type": "issue",
-          "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
-          "state": "closed",
-          "merged": false,
-          "closed_at": "2026-12-05T12:37:13Z",
-          "assignees_count": 0,
-          "labels": [
-            "💰 Reward"
-          ],
-          "comments": 20,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": [
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/4",
-              "title": "Example: CrewAI pre-pay check of an x402 endpoint",
-              "state": "closed",
-              "merged": true
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/5",
-              "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/7",
-              "title": "Example: CrewAI pre-pay check of an x402 endpoint",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/9",
-              "title": "feat(examples): CrewAI agent checks an x402 endpoint before paying",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/10",
-              "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
-              "state": "closed",
-              "merged": false
-            }
-          ]
-        }
-      ],
-      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
+      "canonical_sources": [],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
     },
     {
       "title": "500 Server Error - Auto Solve hcapcha",
@@ -445,8 +328,8 @@
         "Opire"
       ],
       "opire_listing_id": "01HW8CK374Y67WDDZG22BYVZQ4",
-      "opire_claimer_count": 36,
-      "opire_trying_count": 56,
+      "opire_claimer_count": 39,
+      "opire_trying_count": 61,
       "opire_reward_currency": "USD",
       "canonical_sources": [],
       "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
