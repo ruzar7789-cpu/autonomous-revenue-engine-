@@ -1,26 +1,155 @@
 {
-  "generated_at": "2026-12-06T01:14:09.253916+00:00",
+  "generated_at": "2027-01-02T07:52:33.476858+00:00",
   "source": "GitHub public issue search + Opire public rewards API",
   "scope": "Unverified candidates only. Verify issue availability, unclaimed status, funded reward, eligibility, deadline and payout terms at the original source.",
   "queries_succeeded": 7,
-  "opire_rewards_checked": 5,
-  "opire_candidates_found": 5,
+  "opire_rewards_checked": 6,
+  "opire_candidates_found": 6,
   "query_failures": [],
-  "count": 6,
+  "count": 23,
   "opportunities": [
+    {
+      "title": "Eight-hour updates leave the 365-day governance cooldown active at the deadline",
+      "url": "https://github.com/its-not-rocket-science/ananke/issues/468",
+      "repository": "its-not-rocket-science/ananke",
+      "created_at": "2027-01-02T07:17:36Z",
+      "updated_at": "2027-01-02T07:29:19Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$100",
+      "score": 7,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
+    {
+      "title": "[Bounty] [Bounty: $500] Custom Block Definition Fails Schema Validation in Bedrock 1.26.3",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/1210",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-09-08T13:54:25Z",
+      "updated_at": "2027-01-01T17:36:44Z",
+      "comments": 1,
+      "labels": [
+        "bounty",
+        "real"
+      ],
+      "advertised_cash_reward": "$500",
+      "score": 7,
+      "status": "canonical_source_comments_lookup_failed",
+      "canonical_sources": [
+        {
+          "url": "https://github.com/Senthemodder/claude-honeypot/issues/8",
+          "type": "unknown",
+          "title": "",
+          "state": "lookup_failed",
+          "merged": false,
+          "closed_at": null,
+          "assignees_count": 0,
+          "labels": [],
+          "comments": 0,
+          "reward_currencies": [],
+          "reward_signatures": [],
+          "payment_commitment_warning": false,
+          "discussion_checked": true,
+          "discussion_lookup_failed": true,
+          "discussion_claim_detected": false,
+          "discussion_claim_comments": [],
+          "discussion_pull_requests": []
+        }
+      ],
+      "verification_note": "Could not fully verify public discussion comments; do not treat the task as available until the comment check succeeds."
+    },
+    {
+      "title": "[GitHub] PR-check aggregation loses independent check suite results",
+      "url": "https://github.com/superplanehq/superplane/issues/10524",
+      "repository": "superplanehq/superplane",
+      "created_at": "2027-01-01T09:39:44Z",
+      "updated_at": "2027-01-02T07:17:45Z",
+      "comments": 2,
+      "labels": [],
+      "advertised_cash_reward": "$100",
+      "score": 7,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
+    {
+      "title": "[Bounty Proposal $75] Firecrawl piece: scrape/crawl actions for Activepieces",
+      "url": "https://github.com/activepieces/activepieces/issues/18764",
+      "repository": "activepieces/activepieces",
+      "created_at": "2027-01-02T05:32:32Z",
+      "updated_at": "2027-01-02T07:17:33Z",
+      "comments": 2,
+      "labels": [],
+      "advertised_cash_reward": "$75",
+      "score": 7,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
+    {
+      "title": "[Bounty Proposal $100] Kotlin / Android (Jetpack Compose) example: URL-to-Markdown reader & structured extractor",
+      "url": "https://github.com/firecrawl/firecrawl/issues/6847",
+      "repository": "firecrawl/firecrawl",
+      "created_at": "2026-12-31T05:38:58Z",
+      "updated_at": "2027-01-02T04:23:18Z",
+      "comments": 4,
+      "labels": [],
+      "advertised_cash_reward": "$100",
+      "score": 7,
+      "status": "canonical_source_missing",
+      "canonical_sources": [],
+      "verification_note": "No direct canonical GitHub issue or pull request was found and checked; manual source review is required before pipeline admission."
+    },
+    {
+      "title": "[Bounty Proposal $100] Python example: crawl a site into an SEO audit report (titles, descriptions, headings, broken links)",
+      "url": "https://github.com/firecrawl/firecrawl/issues/6903",
+      "repository": "firecrawl/firecrawl",
+      "created_at": "2027-01-01T13:30:46Z",
+      "updated_at": "2027-01-02T06:12:01Z",
+      "comments": 5,
+      "labels": [],
+      "advertised_cash_reward": "$100",
+      "score": 7,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[赏金提议][文档] 简体中文（zh-CN）user-guide + faq 翻译 — $100 提议",
+      "url": "https://github.com/cxlinux-ai/cx-web/issues/93",
+      "repository": "cxlinux-ai/cx-web",
+      "created_at": "2027-01-02T07:24:23Z",
+      "updated_at": "2027-01-02T07:31:46Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$100",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty Proposal $100] Native Urdu README translation",
+      "url": "https://github.com/fastify/fastify/issues/7562",
+      "repository": "fastify/fastify",
+      "created_at": "2027-01-02T05:43:56Z",
+      "updated_at": "2027-01-02T05:54:02Z",
+      "comments": 0,
+      "labels": [],
+      "advertised_cash_reward": "$100",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
     {
       "title": "c1work",
       "url": "https://github.com/rodrigompy/bugb/issues/1",
       "repository": "rodrigompy/bugb",
       "created_at": "2026-05-31T02:30:46.040000+00:00",
       "updated_at": "2026-05-31T02:30:46.040000+00:00",
-      "comments": 1,
+      "comments": 0,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$100.00",
       "score": 6,
-      "status": "blocked_canonical_source_closed",
+      "status": "unverified_manual_review_required",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
@@ -29,28 +158,8 @@
       "opire_claimer_count": 0,
       "opire_trying_count": 0,
       "opire_reward_currency": "USD",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/rodrigompy/bugb/issues/1",
-          "type": "issue",
-          "title": "c1work",
-          "state": "closed",
-          "merged": false,
-          "closed_at": "2026-05-31T02:34:38Z",
-          "assignees_count": 1,
-          "labels": [],
-          "comments": 1,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": []
-        }
-      ],
-      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
+      "canonical_sources": [],
+      "verification_note": "Public Opire listing. Canonical GitHub issue state, funding, eligibility and payout still require verification."
     },
     {
       "title": "research implementation for Windows",
@@ -58,13 +167,13 @@
       "repository": "radumarias/rencfs",
       "created_at": "2024-07-30T17:46:26.532000+00:00",
       "updated_at": "2024-07-30T17:46:26.532000+00:00",
-      "comments": 120,
+      "comments": 0,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$42.00",
       "score": 6,
-      "status": "duplicate_review_required",
+      "status": "unverified_manual_review_required",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
@@ -73,205 +182,158 @@
       "opire_claimer_count": 0,
       "opire_trying_count": 0,
       "opire_reward_currency": "USD",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/radumarias/rencfs/issues/3",
-          "type": "pull_request",
-          "title": "docs: add Windows support implementation research",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [],
-          "comments": 120,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": true,
-          "discussion_claim_comments": [
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4457111864",
-              "user": "shuibui",
-              "body": "/opire try"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4457159806",
-              "user": "shuibui",
-              "body": "/opire try"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4465197868",
-              "user": "Ikalus1988",
-              "body": "/opire try"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4551592586",
-              "user": "shehzada9933",
-              "body": "/opire try"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4609870108",
-              "user": "sharmao07",
-              "body": "/opire try"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4707038114",
-              "user": "XananasX7",
-              "body": "/try\n\nWorking on this bounty. I'll be submitting a comprehensive Windows support research document including WinFsp architecture, build plan, and implementation roadmap."
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-4753905489",
-              "user": "swaastik360",
-              "body": "/attempt \r\n"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-5861023939",
-              "user": "kaiserimperor0001-max",
-              "body": "/opire try"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-5933278177",
-              "user": "oriondrayke",
-              "body": "/opire try"
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3#issuecomment-6082856891",
-              "user": "Liladizilla",
-              "body": "/opire try"
-            }
-          ],
-          "discussion_pull_requests": [
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/20",
-              "title": "feat: add Windows WinFsp research — typed stub module + comprehensive docs",
-              "state": "open",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/3",
-              "title": "docs: add Windows support implementation research",
-              "state": "open",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/56",
-              "title": "docs: add Windows support implementation research",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/58",
-              "title": "feat(windows): add WinFsp mount bridge helpers and implementation architecture",
-              "state": "open",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/radumarias/rencfs/pull/64",
-              "title": "docs: add Windows support implementation research note (#3)",
-              "state": "closed",
-              "merged": false
-            }
-          ]
-        }
-      ],
-      "verification_note": "A pull request was linked in the canonical discussion; obtain maintainer confirmation before considering new work."
+      "canonical_sources": [],
+      "verification_note": "Public Opire listing. Canonical GitHub issue state, funding, eligibility and payout still require verification."
     },
     {
-      "title": "💰 Toyol Paid Tasks — kerja ejen, bukan iklan jawatan kosong",
-      "url": "https://github.com/ilhamraduanbis-source/toyol-digital/issues/4",
-      "repository": "ilhamraduanbis-source/toyol-digital",
-      "created_at": "2026-11-10T02:36:32Z",
-      "updated_at": "2026-12-05T23:58:11Z",
-      "comments": 24,
+      "title": "[Bounty Proposal $75] Native Urdu README translation",
+      "url": "https://github.com/CapSoftware/Cap/issues/6789",
+      "repository": "CapSoftware/Cap",
+      "created_at": "2027-01-02T05:33:27Z",
+      "updated_at": "2027-01-02T05:33:31Z",
+      "comments": 1,
       "labels": [],
-      "advertised_cash_reward": "$200",
+      "advertised_cash_reward": "$75",
       "score": 6,
-      "status": "duplicate_review_required",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/BasedHardware/omi/issues/14453",
-          "type": "issue",
-          "title": "[Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "retrieval-action",
-            "p2"
-          ],
-          "comments": 7,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": [
-            {
-              "url": "https://github.com/BasedHardware/omi/pull/20502",
-              "title": "feat: 14453",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/BasedHardware/omi/pull/21133",
-              "title": "Fix #14453: [Bounty $200] security: whoop-app — seven /tools/* routes trust body uid and read the victim's health data",
-              "state": "open",
-              "merged": false
-            }
-          ]
-        },
-        {
-          "url": "https://github.com/dictation-toolbox/Caster/issues/814",
-          "type": "issue",
-          "title": "Integration with OS accessibility APIs",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "New Feature",
-            "Accessibility",
-            ":dollar: Funded on Issuehunt"
-          ],
-          "comments": 24,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": []
-        },
-        {
-          "url": "https://github.com/gajus/flow-runtime/issues/165",
-          "type": "issue",
-          "title": "webpack loader",
-          "state": "open",
-          "merged": false,
-          "closed_at": null,
-          "assignees_count": 0,
-          "labels": [
-            "enhancement",
-            ":dollar: Funded on Issuehunt"
-          ],
-          "comments": 6,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": []
-        }
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[BP] IOS Wallet for X-Cash",
+      "url": "https://github.com/X-CASH-official/builders-program/issues/13",
+      "repository": "X-CASH-official/builders-program",
+      "created_at": "2021-09-27T20:47:21Z",
+      "updated_at": "2027-01-02T04:14:47Z",
+      "comments": 1,
+      "labels": [],
+      "advertised_cash_reward": "1000 USD",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty] [BOUNTY $25] bad-antics/lateralus-lang#3268 — [bounty] Python port — detecting s",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4634",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-12-28T21:12:15Z",
+      "updated_at": "2027-01-01T04:53:41Z",
+      "comments": 3,
+      "labels": [
+        "bounty",
+        "real"
       ],
-      "verification_note": "A pull request was linked in the canonical discussion; obtain maintainer confirmation before considering new work."
+      "advertised_cash_reward": "$25",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty] [BOUNTY $25] bad-antics/lateralus-lang#3258 — [bounty] stdlib.csv tutorial — rep",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4636",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-12-28T21:12:16Z",
+      "updated_at": "2027-01-01T04:52:53Z",
+      "comments": 3,
+      "labels": [
+        "bounty",
+        "real"
+      ],
+      "advertised_cash_reward": "$25",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty] [BOUNTY $25] bad-antics/lateralus-lang#3259 — [bounty] Python port — find the sh",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4637",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-12-28T21:12:17Z",
+      "updated_at": "2027-01-01T04:48:51Z",
+      "comments": 4,
+      "labels": [
+        "bounty",
+        "real"
+      ],
+      "advertised_cash_reward": "$25",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty Proposal $100] Python example: docs-site crawler to searchable offline knowledge base (SQLite FTS5)",
+      "url": "https://github.com/firecrawl/firecrawl/issues/6882",
+      "repository": "firecrawl/firecrawl",
+      "created_at": "2026-12-31T19:23:27Z",
+      "updated_at": "2027-01-02T05:05:19Z",
+      "comments": 12,
+      "labels": [],
+      "advertised_cash_reward": "$100",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty] [Bounty: $500] Custom Block Definition Fails Schema Validation in Bedrock 1.26.3",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/1234",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-09-08T17:49:29Z",
+      "updated_at": "2027-01-02T03:30:19Z",
+      "comments": 24,
+      "labels": [
+        "bounty",
+        "real"
+      ],
+      "advertised_cash_reward": "$500",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty] [Bounty: $450] Deploy Script Fails with ENOENT on Windows 11 (Development Pack P",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/1235",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-09-08T17:49:30Z",
+      "updated_at": "2027-01-02T03:55:28Z",
+      "comments": 26,
+      "labels": [
+        "bounty",
+        "real"
+      ],
+      "advertised_cash_reward": "$450",
+      "score": 6,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "[Bounty] [Bounty: $400] Script API Custom Slash Command Throws Unhandled Startup Exceptio",
+      "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/1231",
+      "repository": "zhangjiayang6835-cyber/bounty-plaza",
+      "created_at": "2026-09-08T17:49:28Z",
+      "updated_at": "2027-01-01T20:44:04Z",
+      "comments": 25,
+      "labels": [
+        "bounty",
+        "real"
+      ],
+      "advertised_cash_reward": "$400",
+      "score": 5,
+      "status": "unverified_manual_review_required"
+    },
+    {
+      "title": "Example: an agent framework buys a job with a seller bond and claims it when nothing arrives",
+      "url": "https://github.com/agent402-dev/agent402-toolkit/issues/26",
+      "repository": "agent402-dev/agent402-toolkit",
+      "created_at": "2026-12-08T14:08:24.356000+00:00",
+      "updated_at": "2026-12-08T14:08:24.356000+00:00",
+      "comments": 0,
+      "labels": [
+        "Opire"
+      ],
+      "advertised_cash_reward": "$100.00",
+      "score": 2,
+      "status": "blocked_opire_claimed_or_in_progress",
+      "source_platform": "Opire",
+      "source_platforms": [
+        "Opire"
+      ],
+      "opire_listing_id": "01M9AZQW943VYMC9ND6JS80Y4V",
+      "opire_claimer_count": 23,
+      "opire_trying_count": 37,
+      "opire_reward_currency": "USD",
+      "canonical_sources": [],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
     },
     {
       "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
@@ -279,76 +341,23 @@
       "repository": "agent402-dev/agent402-toolkit",
       "created_at": "2026-12-05T09:30:13.002000+00:00",
       "updated_at": "2026-12-05T09:30:13.002000+00:00",
-      "comments": 16,
+      "comments": 0,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$50.00",
       "score": 2,
-      "status": "blocked_canonical_source_closed",
+      "status": "blocked_opire_claimed_or_in_progress",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
       ],
       "opire_listing_id": "01M92RMB4A8R14MEQ87QXFGK8M",
-      "opire_claimer_count": 7,
-      "opire_trying_count": 10,
+      "opire_claimer_count": 9,
+      "opire_trying_count": 14,
       "opire_reward_currency": "USD",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/agent402-dev/agent402-toolkit/issues/3",
-          "type": "issue",
-          "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
-          "state": "closed",
-          "merged": false,
-          "closed_at": "2026-12-05T14:40:21Z",
-          "assignees_count": 0,
-          "labels": [
-            "💰 Reward"
-          ],
-          "comments": 16,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": [
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/6",
-              "title": "Add Mastra pre-pay x402 check example",
-              "state": "closed",
-              "merged": true
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/8",
-              "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/11",
-              "title": "Example: pre-pay check of an x402 endpoint in a Mastra agent",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/13",
-              "title": "examples: Mastra agent checks an x402 endpoint before paying",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/15",
-              "title": "feat(examples): add Mastra pre-pay check for an x402 endpoint",
-              "state": "closed",
-              "merged": false
-            }
-          ]
-        }
-      ],
-      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
+      "canonical_sources": [],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
     },
     {
       "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
@@ -356,76 +365,23 @@
       "repository": "agent402-dev/agent402-toolkit",
       "created_at": "2026-12-05T09:29:46.059000+00:00",
       "updated_at": "2026-12-05T09:29:46.059000+00:00",
-      "comments": 20,
+      "comments": 0,
       "labels": [
         "Opire"
       ],
       "advertised_cash_reward": "$100.00",
       "score": 2,
-      "status": "blocked_canonical_source_closed",
+      "status": "blocked_opire_claimed_or_in_progress",
       "source_platform": "Opire",
       "source_platforms": [
         "Opire"
       ],
       "opire_listing_id": "01M92RKGTBVWPVEBWFHKWJ8R8Z",
-      "opire_claimer_count": 9,
-      "opire_trying_count": 14,
+      "opire_claimer_count": 11,
+      "opire_trying_count": 22,
       "opire_reward_currency": "USD",
-      "canonical_sources": [
-        {
-          "url": "https://github.com/agent402-dev/agent402-toolkit/issues/2",
-          "type": "issue",
-          "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
-          "state": "closed",
-          "merged": false,
-          "closed_at": "2026-12-05T12:37:13Z",
-          "assignees_count": 0,
-          "labels": [
-            "💰 Reward"
-          ],
-          "comments": 20,
-          "reward_currencies": [],
-          "reward_signatures": [],
-          "payment_commitment_warning": false,
-          "discussion_checked": true,
-          "discussion_lookup_failed": false,
-          "discussion_claim_detected": false,
-          "discussion_claim_comments": [],
-          "discussion_pull_requests": [
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/4",
-              "title": "Example: CrewAI pre-pay check of an x402 endpoint",
-              "state": "closed",
-              "merged": true
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/5",
-              "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/7",
-              "title": "Example: CrewAI pre-pay check of an x402 endpoint",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/9",
-              "title": "feat(examples): CrewAI agent checks an x402 endpoint before paying",
-              "state": "closed",
-              "merged": false
-            },
-            {
-              "url": "https://github.com/agent402-dev/agent402-toolkit/pull/10",
-              "title": "Example: pre-pay check of an x402 endpoint in a CrewAI agent",
-              "state": "closed",
-              "merged": false
-            }
-          ]
-        }
-      ],
-      "verification_note": "Linked canonical source issue is closed; do not import as an available paid task."
+      "canonical_sources": [],
+      "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
     },
     {
       "title": "500 Server Error - Auto Solve hcapcha",
@@ -445,8 +401,8 @@
         "Opire"
       ],
       "opire_listing_id": "01HW8CK374Y67WDDZG22BYVZQ4",
-      "opire_claimer_count": 36,
-      "opire_trying_count": 56,
+      "opire_claimer_count": 42,
+      "opire_trying_count": 65,
       "opire_reward_currency": "USD",
       "canonical_sources": [],
       "verification_note": "Opire reports an existing claimer or active attempt; do not treat this listing as available."
